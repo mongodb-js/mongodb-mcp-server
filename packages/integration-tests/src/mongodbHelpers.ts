@@ -34,7 +34,7 @@ const CONNECT_RETRY_INTERVAL = 1000;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const testDataDumpPath = path.join(__dirname, "..", "..", "..", "accuracy-tests", "src", "test-data-dumps");
+const testDataDumpPath = path.join(__dirname, "..", "..", "accuracy-tests", "src", "test-data-dumps");
 
 const testDataPaths = [
     {
