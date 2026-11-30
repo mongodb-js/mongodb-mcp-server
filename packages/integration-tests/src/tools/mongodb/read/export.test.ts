@@ -691,7 +691,7 @@ describeWithMongoDB({
                     contentWithResourceURILink(content)?.uri as string
                 );
                 expect(spy).toHaveBeenCalledOnce();
-                const options = spy.mock.calls[0]?.[3] as { timeoutMS?: number } | undefined;
+                const options = spy.mock.calls[0]?.[3];
                 expect(options?.timeoutMS).toEqual(60_000);
             });
         }

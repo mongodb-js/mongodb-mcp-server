@@ -383,7 +383,9 @@ const ServerConfigSchema = z.object({
     exportTimeoutMs: z.coerce
         .number()
         .default(300_000)
-        .describe("Time in milliseconds after which an export is considered expired and eligible for cleanup.")
+        .describe(
+            "Time in milliseconds after which an export is considered expired and eligible for cleanup. It is also used as the operation timeout for the export tool's find and aggregate cursors, overriding `timeoutMs` for exports."
+        )
         .register(configRegistry, { overrideBehavior: onlyLowerThanBaseValueOverride() }),
     exportCleanupIntervalMs: z.coerce
         .number()

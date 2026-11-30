@@ -165,7 +165,7 @@
         },
         {
           "name": "MDB_MCP_EXPORT_TIMEOUT_MS",
-          "description": "Time in milliseconds after which an export is considered expired and eligible for cleanup.",
+          "description": "Time in milliseconds after which an export is considered expired and eligible for cleanup. It is also used as the operation timeout for the export tool's find and aggregate cursors, overriding `timeoutMs` for exports.",
           "isRequired": false,
           "format": "number",
           "isSecret": false
@@ -525,7 +525,7 @@
         {
           "type": "named",
           "name": "--exportTimeoutMs",
-          "description": "Time in milliseconds after which an export is considered expired and eligible for cleanup.",
+          "description": "Time in milliseconds after which an export is considered expired and eligible for cleanup. It is also used as the operation timeout for the export tool's find and aggregate cursors, overriding `timeoutMs` for exports.",
           "isRequired": false,
           "format": "number"
         },
@@ -890,7 +890,7 @@
         },
         {
           "name": "MDB_MCP_EXPORT_TIMEOUT_MS",
-          "description": "Time in milliseconds after which an export is considered expired and eligible for cleanup.",
+          "description": "Time in milliseconds after which an export is considered expired and eligible for cleanup. It is also used as the operation timeout for the export tool's find and aggregate cursors, overriding `timeoutMs` for exports.",
           "isRequired": false,
           "format": "number",
           "isSecret": false
@@ -1250,7 +1250,7 @@
         {
           "type": "named",
           "name": "--exportTimeoutMs",
-          "description": "Time in milliseconds after which an export is considered expired and eligible for cleanup.",
+          "description": "Time in milliseconds after which an export is considered expired and eligible for cleanup. It is also used as the operation timeout for the export tool's find and aggregate cursors, overriding `timeoutMs` for exports.",
           "isRequired": false,
           "format": "number"
         },
