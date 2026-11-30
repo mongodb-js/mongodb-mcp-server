@@ -18,6 +18,7 @@ export { DropDatabaseTool, type DropDatabaseOutput } from "./delete/dropDatabase
 export { DropCollectionTool, type DropCollectionOutput } from "./delete/dropCollection.js";
 export { ExplainTool, type ExplainOutput } from "./metadata/explain.js";
 export { CreateCollectionTool, type CreateCollectionOutput } from "./create/createCollection.js";
+export { CreateViewTool, type CreateViewOutput } from "./create/createView.js";
 export { LogsTool, type LogsOutput } from "./metadata/logs.js";
 export { ExportTool } from "./read/export.js";
 export { DropIndexTool, type DropIndexOutput } from "./delete/dropIndex.js";

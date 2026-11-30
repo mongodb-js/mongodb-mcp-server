@@ -132,6 +132,7 @@ import {
 import {
     CreateIndexTool,
     CreateCollectionTool,
+    CreateViewTool,
     DropCollectionTool,
     DropDatabaseTool,
     RenameCollectionTool,
@@ -158,6 +159,7 @@ export const MongoDBTools: ToolClass<MongoDBToolServer>[] = [
     CountTool,
     CreateCollectionTool,
     CreateIndexTool,
+    CreateViewTool,
     DbStatsTool,
     DeleteManyTool,
     DisconnectTool,

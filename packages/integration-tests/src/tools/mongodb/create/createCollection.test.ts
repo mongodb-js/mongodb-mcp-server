@@ -15,7 +15,7 @@ describeWithMongoDB({
             integration,
             name: "create-collection",
             description:
-                "Creates a new collection in a database. If the database doesn't exist, it will be created automatically.",
+                "Creates a new collection in a database. If the database doesn't exist, it will be created automatically. To create a view, use the create-view tool instead.",
             operationType: "create",
             parameters: databaseCollectionParameters,
         });

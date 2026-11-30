@@ -334,8 +334,9 @@ For custom HTTP clients and hosts, see the library guide's [HTTP compatibility r
 - `collection-storage-size` - Gets the size of the collection
 - `connect` - Connect to a MongoDB instance
 - `count` - Gets the number of documents in a MongoDB collection using db.collection.count() and query as an optional filter parameter
-- `create-collection` - Creates a new collection in a database. If the database doesn't exist, it will be created automatically.
+- `create-collection` - Creates a new collection in a database. If the database doesn't exist, it will be created automatically. To create a view, use the create-view tool instead.
 - `create-index` - Create an index for a collection
+- `create-view` - Creates a read-only view in a database. A view is defined by an aggregation pipeline that runs on a source collection or view in the same database. Use this tool, not create-collection, whenever the user asks for a view.
 - `db-stats` - Returns statistics that reflect the use state of a single database
 - `delete-many` - Removes all documents that match the filter from a MongoDB collection
 - `disconnect` - Close a MongoDB connection and revoke its connectionId.

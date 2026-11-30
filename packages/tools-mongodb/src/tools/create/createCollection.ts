@@ -16,7 +16,7 @@ const CreateCollectionArgsShapeVariants = connectionScopedArgsShape(CollOperatio
 export class CreateCollectionTool extends MongoDBToolBase {
     static toolName = "create-collection";
     public description =
-        "Creates a new collection in a database. If the database doesn't exist, it will be created automatically.";
+        "Creates a new collection in a database. If the database doesn't exist, it will be created automatically. To create a view, use the create-view tool instead.";
     public argsShape(): typeof CreateCollectionArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(CreateCollectionArgsShapeVariants);
     }
