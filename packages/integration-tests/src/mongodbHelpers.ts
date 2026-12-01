@@ -204,7 +204,7 @@ export function setupMongoDBIntegrationTest(
 
     beforeAll(async function () {
         mongoCluster = await MongoDBClusterProcess.spinUp(configuration);
-    }, 120_000);
+    }, 300_000);
 
     afterAll(async function () {
         await mongoCluster?.close();
