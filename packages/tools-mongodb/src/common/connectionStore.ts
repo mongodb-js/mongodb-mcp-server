@@ -44,6 +44,14 @@ export type ConnectionStoreConfig = ConnectionDriverConfig & {
      */
     connectionIdleTimeoutMs: number;
     /**
+     * Milliseconds a connection may stay in the `connecting` state before the
+     * reaper closes it, so a stalled dial cannot pin a connection forever. `0`
+     * disables it. Separate from `connectionIdleTimeoutMs` so lowering the idle
+     * timeout does not abort a legitimate multi-minute OIDC flow. Optional;
+     * defaults to {@link DEFAULT_CONNECTION_CONNECT_TIMEOUT_MS}.
+     */
+    connectionConnectTimeoutMs?: number;
+    /**
      * Milliseconds a configured (pinned) connection may stay unused before the
      * idle reaper closes its pool. Unlike {@link connectionIdleTimeoutMs} the
      * entry is kept, so its connectionId stays valid and the next resolve
@@ -57,6 +65,12 @@ export type ConnectionStoreConfig = ConnectionDriverConfig & {
     /** @deprecated Use `timeoutMs`. Resolved here so directly-constructed configs keep working. */
     maxTimeMS?: number;
 };
+
+/**
+ * Default deadline (ms) a connection may stay `connecting` before the reaper
+ * closes it. Shared with the CLI's `connectionConnectTimeoutMs` schema default.
+ */
+export const DEFAULT_CONNECTION_CONNECT_TIMEOUT_MS = 600_000;
 
 /**
  * Fallback server metadata used when the embedder does not supply any. The cli
@@ -111,6 +125,7 @@ export class MCPConnectionStore {
     private readonly deviceId: DeviceId;
     private readonly serverMetadata: ServerMetadata;
     private readonly connectionIdleTimeoutMs: number;
+    private readonly connectionConnectTimeoutMs: number;
     private readonly preconfiguredConnectionIdleTimeoutMs: number;
     private readonly keychain: Keychain;
     /** In-flight dial per pinned entry, keyed by connectionId, so concurrent resolves share one dial. */
@@ -128,6 +143,7 @@ export class MCPConnectionStore {
         this.deviceId = deviceId;
         this.serverMetadata = serverMetadata ?? DEFAULT_SERVER_METADATA;
         this.connectionIdleTimeoutMs = config.connectionIdleTimeoutMs;
+        this.connectionConnectTimeoutMs = config.connectionConnectTimeoutMs ?? DEFAULT_CONNECTION_CONNECT_TIMEOUT_MS;
         this.preconfiguredConnectionIdleTimeoutMs = config.preconfiguredConnectionIdleTimeoutMs ?? 0;
         this.keychain = keychain;
 
@@ -360,16 +376,17 @@ export class MCPConnectionStore {
      * {@link revoke} so temp-user cleanup, list-connections removal, and the
      * revocation log behave exactly as an LRU overflow.
      *
+     * A dial is left alone until it exceeds {@link connectionConnectTimeoutMs}.
+     *
      * Configured connections are pinned (auto-redial on next resolve), so they
      * are never revoked here. When {@link preconfiguredConnectionIdleTimeoutMs}
      * is set, an idle configured connection is only closed — the same as the
      * disconnect tool does for it — so its connectionId stays valid and the
-     * next tool call redials. An in-progress dial is left alone (it may take
-     * minutes).
+     * next tool call redials. An in-progress configured dial is left alone.
      */
     private async sweepIdleConnections(): Promise<void> {
         const now = Date.now();
-        const idle: ConnectionEntry[] = [];
+        const expired: ConnectionEntry[] = [];
         const idlePinned: ConnectionEntry[] = [];
         for (const { entry } of this.entries.values()) {
             if (entry.source === "preconfigured") {
@@ -379,13 +396,22 @@ export class MCPConnectionStore {
                 continue;
             }
             if (entry.state.tag === "connecting") {
+                // Measure from when the dial started, not lastUsedAt: resolving
+                // a stalled connection refreshes lastUsedAt and would reset the
+                // deadline.
+                if (
+                    this.connectionConnectTimeoutMs > 0 &&
+                    now - entry.state.startedAt > this.connectionConnectTimeoutMs
+                ) {
+                    expired.push(entry);
+                }
                 continue;
             }
             if (this.connectionIdleTimeoutMs > 0 && now - entry.lastUsedAt.getTime() > this.connectionIdleTimeoutMs) {
-                idle.push(entry);
+                expired.push(entry);
             }
         }
-        for (const entry of idle) {
+        for (const entry of expired) {
             this.entries.delete(entry.connectionId);
             await this.revoke(entry);
         }
@@ -449,31 +475,28 @@ export class MCPConnectionStore {
     }
 
     private startSweeper(): void {
-        // Reap on the shortest enabled timeout, so an entry is released within one
-        // interval of crossing its threshold. 0 disables a timeout; the schemas
-        // reject negatives, so a tiny but positive value here simply makes the
-        // reaper run more often.
-        const intervals = [this.connectionIdleTimeoutMs, this.preconfiguredConnectionIdleTimeoutMs].filter(
-            (ms) => ms > 0
-        );
-        if (intervals.length === 0) {
+        // Reap on the shortest enabled timeout's cadence; a `0` timeout disables its rule.
+        const cadences = [
+            this.connectionIdleTimeoutMs,
+            this.connectionConnectTimeoutMs,
+            this.preconfiguredConnectionIdleTimeoutMs,
+        ].filter((ms) => ms > 0);
+        if (cadences.length === 0) {
             return;
         }
-        this.sweepTimer = setInterval(
-            () => {
-                // A sweep awaits each close, which can outlast a short interval. The
-                // snapshot of a running sweep still holds entries it has not reaped
-                // yet, so an overlapping sweep would reap them a second time.
-                if (this.sweeping) {
-                    return;
-                }
-                this.sweeping = true;
-                void this.sweepIdleConnections().finally(() => {
-                    this.sweeping = false;
-                });
-            },
-            Math.min(...intervals)
-        );
+        const cadence = Math.min(...cadences);
+        this.sweepTimer = setInterval(() => {
+            // A sweep awaits each close, which can outlast a short interval. The
+            // snapshot of a running sweep still holds entries it has not reaped
+            // yet, so an overlapping sweep would reap them a second time.
+            if (this.sweeping) {
+                return;
+            }
+            this.sweeping = true;
+            void this.sweepIdleConnections().finally(() => {
+                this.sweeping = false;
+            });
+        }, cadence);
         // Browser-safe: unref() is a Node-only method that keeps the timer from
         // holding the process open; skip it when unavailable (e.g. in a web build).
         if (typeof this.sweepTimer?.unref === "function") {
