@@ -1257,8 +1257,8 @@ importers:
         specifier: workspace:*
         version: link:../types
       '@mongodb-js/mongodb-build-info':
-        specifier: ^1.9.19
-        version: 1.9.19(supports-color@10.2.2)
+        specifier: ^1.9.21
+        version: 1.9.21(supports-color@10.2.2)
       '@mongodb-js/mongodb-schema':
         specifier: ^12.8.16
         version: 12.8.16(@aws-sdk/credential-providers@3.1175.0)(gcp-metadata@7.0.1(supports-color@10.2.2))(kerberos@7.0.0)(mongodb-client-encryption@7.2.2)(socks@2.8.11)
@@ -2677,8 +2677,8 @@ packages:
     resolution: {integrity: sha512-fgX/njOT3ptE8YMLpGj7w/7EkgIV/GN1TF8bJv3pSXMHHJbUSU0JT29mEvXq40dKRP+vjiSpqUjmxdmw+Ujr5g==}
     hasBin: true
 
-  '@mongodb-js/mongodb-build-info@1.9.19':
-    resolution: {integrity: sha512-xCjvW+evu99Cuf6pJrZIOwBjLtSKQxv9fRmdDuOwtQEhQ6Kjk1/W8h1/noAhz8DVLlYkbY6yBW9S/sLn72KYxA==}
+  '@mongodb-js/mongodb-build-info@1.9.21':
+    resolution: {integrity: sha512-rjg+Kvcr0ss421Z0FsrBDjvYYPyNHTKKiVf+NWmbmiFT/e5R8mxXfmiVM3fivSNzQD8DFKJeY55YRuTfh4sUPg==}
 
   '@mongodb-js/mongodb-downloader@3.0.7':
     resolution: {integrity: sha512-SKkAg5p/hv2S6l4ddr4w18EBkfqzbHGbDXsuTShWOdTTkLKbUsxeZyulc8dViXQVEmA+ATvNZcKexhbbImgwKQ==}
@@ -8968,7 +8968,7 @@ snapshots:
       - encoding
       - supports-color
 
-  '@mongodb-js/mongodb-build-info@1.9.19(supports-color@10.2.2)':
+  '@mongodb-js/mongodb-build-info@1.9.21(supports-color@10.2.2)':
     dependencies:
       debug: 4.4.3(supports-color@10.2.2)
       mongodb-connection-string-url: 7.0.2
@@ -9107,7 +9107,7 @@ snapshots:
 
   '@mongosh/service-provider-core@5.6.2(@aws-sdk/credential-providers@3.1175.0)(gcp-metadata@7.0.1(supports-color@10.2.2))(kerberos@7.0.0)(mongodb-client-encryption@7.2.2)(socks@2.8.11)(supports-color@10.2.2)':
     dependencies:
-      '@mongodb-js/mongodb-build-info': 1.9.19(supports-color@10.2.2)
+      '@mongodb-js/mongodb-build-info': 1.9.21(supports-color@10.2.2)
       '@mongosh/errors': 2.6.0
       '@mongosh/shell-bson': 3.2.0(bson@7.3.1)
       bson: 7.3.1
@@ -9127,7 +9127,7 @@ snapshots:
     dependencies:
       '@aws-sdk/credential-providers': 3.1175.0
       '@mongodb-js/devtools-connect': 5.0.22(@mongodb-js/oidc-plugin@2.2.1(supports-color@10.2.2))(mongodb-log-writer@3.0.6)(mongodb@7.7.0(@aws-sdk/credential-providers@3.1175.0)(gcp-metadata@7.0.1(supports-color@10.2.2))(kerberos@7.0.0)(mongodb-client-encryption@7.2.2)(socks@2.8.11))(supports-color@10.2.2)
-      '@mongodb-js/mongodb-build-info': 1.9.19(supports-color@10.2.2)
+      '@mongodb-js/mongodb-build-info': 1.9.21(supports-color@10.2.2)
       '@mongodb-js/oidc-plugin': 2.2.1(supports-color@10.2.2)
       '@mongosh/errors': 2.6.0
       '@mongosh/service-provider-core': 5.6.2(@aws-sdk/credential-providers@3.1175.0)(gcp-metadata@7.0.1(supports-color@10.2.2))(kerberos@7.0.0)(mongodb-client-encryption@7.2.2)(socks@2.8.11)(supports-color@10.2.2)
