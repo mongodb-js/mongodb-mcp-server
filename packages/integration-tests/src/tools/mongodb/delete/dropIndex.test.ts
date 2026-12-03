@@ -323,7 +323,7 @@ describe("drop-index tool", () => {
                     const content = getResponseContent(response.content);
                     expect(response.isError).toBe(true);
                     expect(content).toContain(
-                        "The connected MongoDB deployment does not support vector search indexes"
+                        "The connected MongoDB deployment does not support Atlas Search or Vector Search indexes"
                     );
                 });
             },
