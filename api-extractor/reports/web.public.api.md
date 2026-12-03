@@ -416,7 +416,6 @@ export interface ConnectionStateErrored extends ConnectionState {
 export interface ConnectionStringInfo {
     // (undocumented)
     authType: ConnectionStringAuthType;
-    // (undocumented)
     hostname?: string;
     // (undocumented)
     hostType: ConnectionStringHostType;
