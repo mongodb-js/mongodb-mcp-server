@@ -325,7 +325,7 @@ const ServerConfigSchema = z.object({
         .min(0, "timeoutMs must be non-negative")
         .optional()
         .describe(
-            "The maximum time in milliseconds that MongoDB operations are allowed to run, applied as the driver's timeoutMS (client-side operation timeout, CSOT) on each connection. It bounds the entire operation, including server selection and network round trips."
+            "The maximum time in milliseconds that MongoDB operations are allowed to run, applied as the driver's timeoutMS (client-side operation timeout, CSOT) on each connection. It bounds the entire operation, including server selection and network round trips. Defaults to 120000 (2 minutes) when unset; set to 0 to disable."
         )
         .register(configRegistry, { overrideBehavior: "not-allowed" }),
     /** @deprecated Use `timeoutMs` instead. */
@@ -383,7 +383,9 @@ const ServerConfigSchema = z.object({
     exportTimeoutMs: z.coerce
         .number()
         .default(300_000)
-        .describe("Time in milliseconds after which an export is considered expired and eligible for cleanup.")
+        .describe(
+            "Time in milliseconds after which an export is considered expired and eligible for cleanup. It is also used as the operation timeout for the export tool's find and aggregate cursors, overriding `timeoutMs` for exports."
+        )
         .register(configRegistry, { overrideBehavior: onlyLowerThanBaseValueOverride() }),
     exportCleanupIntervalMs: z.coerce
         .number()

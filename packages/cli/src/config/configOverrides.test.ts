@@ -349,16 +349,28 @@ describe("configOverrides", () => {
                 ).toThrow("Cannot apply override for indexCheck: Can only set to true");
             });
 
-            describe("connectionIdleTimeoutMs (onlyLowerThanBaseValueOverride, non-negative)", () => {
-                it("should allow lowering the idle timeout and importing 0 to disable", () => {
+            describe("connectionIdleTimeoutMs (onlyLowerThanBaseValueOverride, positive)", () => {
+                it("should allow lowering the idle timeout to a positive value", () => {
                     const request: TransportRequestContext = {
-                        headers: { "x-mongodb-mcp-connection-idle-timeout-ms": "0" },
+                        headers: { "x-mongodb-mcp-connection-idle-timeout-ms": "300000" },
                     };
                     const result = applyConfigOverrides({
                         baseConfig: { ...baseConfig, connectionIdleTimeoutMs: 600_000 } as UserConfig,
                         request,
                     });
-                    expect(result.connectionIdleTimeoutMs).toBe(0);
+                    expect(result.connectionIdleTimeoutMs).toBe(300_000);
+                });
+
+                it("should reject 0 so a request cannot disable connection reaping", () => {
+                    const request: TransportRequestContext = {
+                        headers: { "x-mongodb-mcp-connection-idle-timeout-ms": "0" },
+                    };
+                    expect(() =>
+                        applyConfigOverrides({
+                            baseConfig: { ...baseConfig, connectionIdleTimeoutMs: 600_000 } as UserConfig,
+                            request,
+                        })
+                    ).toThrow("Cannot apply override for connectionIdleTimeoutMs: Can only set to a positive value");
                 });
 
                 it("should reject a negative idle timeout", () => {
@@ -385,6 +397,28 @@ describe("configOverrides", () => {
                     ).toThrow(
                         "Cannot apply override for connectionIdleTimeoutMs: Can only set to a value lower than the base value"
                     );
+                });
+            });
+
+            describe("exportTimeoutMs (onlyLowerThanBaseValueOverride, positive)", () => {
+                const overrideExportTimeout = (value: string): UserConfig =>
+                    applyConfigOverrides({
+                        baseConfig: { ...baseConfig, exportTimeoutMs: 300_000 } as UserConfig,
+                        request: { headers: { "x-mongodb-mcp-export-timeout-ms": value } },
+                    });
+
+                it("should allow lowering the export timeout to a positive value", () => {
+                    expect(overrideExportTimeout("60000").exportTimeoutMs).toBe(60_000);
+                });
+
+                it("should reject 0 so a request cannot disable the export operation timeout", () => {
+                    expect(() => overrideExportTimeout("0")).toThrow(
+                        "Cannot apply override for exportTimeoutMs: Can only set to a positive value"
+                    );
+                });
+
+                it("should reject a negative export timeout", () => {
+                    expect(() => overrideExportTimeout("-1")).toThrow(/exportTimeoutMs/);
                 });
             });
 

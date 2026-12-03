@@ -144,7 +144,11 @@ export function oneWayOverride<T>(allowedValue: T): CustomOverrideLogic {
     };
 }
 
-/** Allow overriding only to a value lower than the specified value */
+/**
+ * Allow overriding only to a positive value lower than the base value. Zero
+ * usually means "disabled" or "no limit", and negative values are invalid, so
+ * a request can only tighten the base limit, never remove it.
+ */
 export function onlyLowerThanBaseValueOverride(): CustomOverrideLogic {
     return (oldValue, newValue) => {
         if (typeof oldValue !== "number") {
@@ -152,6 +156,9 @@ export function onlyLowerThanBaseValueOverride(): CustomOverrideLogic {
         }
         if (typeof newValue !== "number") {
             throw new Error(`Unsupported type for new value for override: ${typeof newValue}`);
+        }
+        if (newValue <= 0) {
+            throw new Error(`Can only set to a positive value`);
         }
         if (newValue >= oldValue) {
             throw new Error(`Can only set to a value lower than the base value`);
