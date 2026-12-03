@@ -30,7 +30,7 @@ describeWithMongoDB({
                 });
                 const content = getResponseContent(response.content);
                 expect(content).toEqual(
-                    'Found 0 collections for the requested database. To create a collection, use the "create-collection" tool.'
+                    'Found 0 collections for the requested database. To create a collection, use the "create-collection" tool. To create a view, use the "create-view" tool.'
                 );
                 // Structured content should have empty array for empty database
                 const structuredContent = response.structuredContent as ListCollectionsOutput;
@@ -53,9 +53,10 @@ describeWithMongoDB({
                 const { collections: contentData } = JSON.parse(getDataFromUntrustedContent(items[1]?.text ?? "")) as {
                     collections: ListCollectionsOutput["collections"];
                 };
-                expect(contentData).toEqual([{ name: "collection-1" }]);
+                expect(contentData).toEqual([{ name: "collection-1", type: "collection" }]);
                 const structuredContent = response.structuredContent as ListCollectionsOutput;
                 expect(structuredContent.collections.map((c) => c.name)).toEqual(["collection-1"]);
+                expect(structuredContent.collections[0]).toEqual({ name: "collection-1", type: "collection" });
                 expect(structuredContent.totalCount).toBe(1);
                 await mongoClient.db(integration.randomDbName()).createCollection("collection-2");
                 const response2 = await integration.mcpClient().callTool({
@@ -82,13 +83,62 @@ describeWithMongoDB({
                 expect(structuredContent2.totalCount).toBe(2);
             });
         });
+        describe("with views and timeseries collections", () => {
+            it("returns views with their source and pipeline", async () => {
+                const db = integration.mongoClient().db(integration.randomDbName());
+                await db.createCollection("src");
+                await db.createCollection("v", {
+                    viewOn: "src",
+                    pipeline: [{ $match: { a: 1 } }, { $set: { when: new Date("2024-01-01T00:00:00Z") } }],
+                });
+                const connectionId = await integration.connectMcpClient();
+                const response = await integration.mcpClient().callTool({
+                    name: "list-collections",
+                    arguments: { connectionId, database: integration.randomDbName() },
+                });
+                const expectedView = {
+                    name: "v",
+                    type: "view",
+                    viewOn: "src",
+                    pipeline: [{ $match: { a: 1 } }, { $set: { when: { $date: "2024-01-01T00:00:00.000Z" } } }],
+                };
+                const structuredContent = response.structuredContent as ListCollectionsOutput;
+                // The server also lists the internal `system.views` collection, so look entries up by name.
+                expect(structuredContent.totalCount).toBe(structuredContent.collections.length);
+                expect(structuredContent.collections.find((c) => c.name === "v")).toEqual(expectedView);
+                expect(structuredContent.collections.find((c) => c.name === "src")).toEqual({
+                    name: "src",
+                    type: "collection",
+                });
+                const items = getResponseElements(response.content);
+                const { collections } = JSON.parse(getDataFromUntrustedContent(items[1]?.text ?? "")) as {
+                    collections: ListCollectionsOutput["collections"];
+                };
+                expect(collections.find((c) => c.name === "v")).toEqual(expectedView);
+                expect(collections.find((c) => c.name === "src")).toEqual({ name: "src", type: "collection" });
+            });
+            it("reports timeseries collections with type timeseries", async () => {
+                await integration
+                    .mongoClient()
+                    .db(integration.randomDbName())
+                    .createCollection("ts", { timeseries: { timeField: "t" } });
+                const connectionId = await integration.connectMcpClient();
+                const response = await integration.mcpClient().callTool({
+                    name: "list-collections",
+                    arguments: { connectionId, database: integration.randomDbName() },
+                });
+                const structuredContent = response.structuredContent as ListCollectionsOutput;
+                const ts = structuredContent.collections.find((c) => c.name === "ts");
+                expect(ts).toEqual({ name: "ts", type: "timeseries" });
+            });
+        });
         validateAutoConnectBehavior({
             integration,
             name: "list-collections",
             validation: () => {
                 return {
                     args: { database: integration.randomDbName() },
-                    expectedResponse: `Found 0 collections for the requested database. To create a collection, use the "create-collection" tool.`,
+                    expectedResponse: `Found 0 collections for the requested database. To create a collection, use the "create-collection" tool. To create a view, use the "create-view" tool.`,
                 };
             },
         });

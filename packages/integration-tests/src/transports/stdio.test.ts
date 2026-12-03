@@ -36,7 +36,7 @@ describeWithMongoDB({
                 const response = await client.listTools();
                 expect(response).toBeDefined();
                 expect(response.tools).toBeDefined();
-                expect(response.tools).toHaveLength(27);
+                expect(response.tools).toHaveLength(28);
                 const sortedTools = response.tools.sort((a, b) => a.name.localeCompare(b.name));
                 expect(sortedTools[0]?.name).toBe("aggregate");
                 expect(sortedTools[0]?.description).toBe("Run an aggregation against a MongoDB collection");
