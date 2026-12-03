@@ -232,6 +232,21 @@ describe("ConnectionEntry with MCPConnectionManager", () => {
             expect(await entry.isSearchSupported(logger)).toEqual(false);
         });
 
+        it("should return false when a pre-8.0 server reports $listSearchIndexes is Atlas-only", async () => {
+            getSearchIndexesMock.mockRejectedValue(
+                new MongoServerError({
+                    message: "$listSearchIndexes stage is only allowed on MongoDB Atlas",
+                    code: 6047401,
+                    codeName: "Location6047401",
+                })
+            );
+
+            const entry = await registry.connect({
+                settings: { connectionString: "mongodb://localhost:27017" },
+            });
+            expect(await entry.isSearchSupported(logger)).toEqual(false);
+        });
+
         it("should assume search is supported when the probe never sees SearchNotEnabled", async () => {
             getSearchIndexesMock.mockRejectedValue(new MongoServerError({ message: "not authorized on db", code: 13 }));
 
