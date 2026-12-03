@@ -54,8 +54,10 @@ export function getConnectionStringInfo({
     return {
         authType: getAuthType(connectionInfo, connectionString),
         hostType: hostType ?? getHostType(connectionString),
-        // Like Compass, only report hostnames for Atlas connection strings. The inferred type is used
-        // (not the override) so private/mesh addresses of Atlas clusters are never reported.
+        // Like Compass, only report hostnames for connection strings that point at Atlas domains. The type
+        // inferred from the connection string is used (not the override), so non-Atlas addresses (e.g. a
+        // custom DNS name for a private endpoint) are never reported. Atlas-managed hostnames, including
+        // private endpoint ones under mongodb.net, are reported.
         hostname: getHostType(connectionString) === "atlas" ? getHostname(connectionString) : undefined,
     };
 }
@@ -68,8 +70,9 @@ function getHostname(connectionString: string): string | undefined {
             return undefined;
         }
 
-        // Use URL normalization to extract the hostname without the port
-        return new URL(`mongodb://${host}`).hostname;
+        // Use URL normalization to extract the hostname without the port. DNS names are case-insensitive,
+        // so lowercase them to group events for the same host.
+        return new URL(`mongodb://${host}`).hostname.toLowerCase();
     } catch {
         // Let the driver report malformed URIs (e.g. invalid ports).
         return undefined;

@@ -339,6 +339,15 @@ describe("connectionInfo", () => {
             expect(result.hostname).toBeUndefined();
         });
 
+        it("should lowercase the hostname", () => {
+            const connectionString = "mongodb+srv://user:password@Cluster0.MongoDB.net/database";
+            const config = {} as UserConfig;
+
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config });
+
+            expect(result.hostname).toBe("cluster0.mongodb.net");
+        });
+
         it("should omit the hostname for unix socket connection strings", () => {
             const connectionString = "mongodb://%2Ftmp%2Fmongodb-27017.sock";
             const config = {} as UserConfig;
