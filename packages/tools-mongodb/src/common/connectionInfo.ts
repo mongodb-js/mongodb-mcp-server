@@ -58,9 +58,19 @@ export function getConnectionStringInfo({
 }
 
 function getHostname(connectionString: string): string | undefined {
-    const host = new ConnectionString(connectionString).hosts[0];
-    // Use URL normalization to extract the hostname without the port
-    return host === undefined ? undefined : new URL(`mongodb://${host}`).hostname;
+    try {
+        const host = new ConnectionString(connectionString).hosts[0];
+        // Unix domain sockets are filesystem paths, not hostnames (same check as the driver).
+        if (host === undefined || host.endsWith(".sock")) {
+            return undefined;
+        }
+
+        // Use URL normalization to extract the hostname without the port
+        return new URL(`mongodb://${host}`).hostname;
+    } catch {
+        // Let the driver report malformed URIs (e.g. invalid ports).
+        return undefined;
+    }
 }
 
 /**

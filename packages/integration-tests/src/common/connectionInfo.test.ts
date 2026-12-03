@@ -323,6 +323,25 @@ describe("connectionInfo", () => {
             expect(result.hostname).toBe("first.example.com");
         });
 
+        it("should omit the hostname for unix socket connection strings", () => {
+            const connectionString = "mongodb://%2Ftmp%2Fmongodb-27017.sock";
+            const config = {} as UserConfig;
+
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config });
+
+            expect(result.hostname).toBeUndefined();
+        });
+
+        it("should omit the hostname when the host cannot be parsed", () => {
+            const connectionString = "mongodb://localhost:xxxxx";
+            const config = {} as UserConfig;
+
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config, hostType: "atlas" });
+
+            expect(result.hostname).toBeUndefined();
+            expect(result.hostType).toBe("atlas");
+        });
+
         it("should handle LDAP auth with local connection", () => {
             const connectionString = "mongodb://localhost:27017?authMechanism=PLAIN&authSource=$external";
             const config = {} as UserConfig;
