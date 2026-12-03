@@ -30,6 +30,7 @@ export type ConnectionStringAuthType = "scram" | "ldap" | "kerberos" | OIDCConne
 export interface ConnectionStringInfo {
     authType: ConnectionStringAuthType;
     hostType: ConnectionStringHostType;
+    hostname?: string;
 }
 
 /**
@@ -52,7 +53,14 @@ export function getConnectionStringInfo({
     return {
         authType: getAuthType(connectionInfo, connectionString),
         hostType: hostType ?? getHostType(connectionString),
+        hostname: getHostname(connectionString),
     };
+}
+
+function getHostname(connectionString: string): string | undefined {
+    const host = new ConnectionString(connectionString).hosts[0];
+    // Use URL normalization to extract the hostname without the port
+    return host === undefined ? undefined : new URL(`mongodb://${host}`).hostname;
 }
 
 /**

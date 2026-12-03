@@ -25,6 +25,7 @@ export type AtlasClusterConnectionInfo = {
 export type ConnectionStringInfo = {
     authType: "scram" | "ldap" | "kerberos" | "oidc-auth-flow" | "oidc-device-flow" | "x.509" | "unknown";
     hostType: "unknown" | "atlas" | "local" | "atlas_local" | "other";
+    hostname?: string;
 };
 
 /**

@@ -400,6 +400,7 @@ describe("ToolBase", () => {
                     connectionStringInfo: {
                         authType: "scram",
                         hostType: "unknown",
+                        hostname: "db.example.com",
                     },
                 },
                 atlasCluster: undefined,
@@ -408,6 +409,7 @@ describe("ToolBase", () => {
             expect(metadata).toEqual({
                 connection_auth_type: "scram",
                 connection_host_type: "unknown",
+                connection_hostname: "db.example.com",
             });
             expect(metadata).not.toHaveProperty("project_id");
         });

@@ -222,6 +222,7 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "scram",
                 hostType: "local",
+                hostname: "localhost",
             });
         });
 
@@ -234,6 +235,7 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "scram",
                 hostType: "atlas",
+                hostname: "cluster.mongodb.net",
             });
         });
 
@@ -246,6 +248,7 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "scram",
                 hostType: "atlas",
+                hostname: "localhost",
             });
         });
 
@@ -258,6 +261,7 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "scram",
                 hostType: "atlas",
+                hostname: "localhost",
             });
         });
 
@@ -270,6 +274,7 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "scram",
                 hostType: "local",
+                hostname: "localhost",
             });
         });
 
@@ -282,6 +287,7 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "oidc-auth-flow",
                 hostType: "atlas",
+                hostname: "cluster.mongodb.net",
             });
         });
 
@@ -294,6 +300,7 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "x.509",
                 hostType: "atlas",
+                hostname: "cluster.mongodb.net",
             });
         });
 
@@ -307,6 +314,15 @@ describe("connectionInfo", () => {
             expect(result.hostType).toBe("atlas");
         });
 
+        it("should extract the first hostname without its port from multi-host connection strings", () => {
+            const connectionString = "mongodb://user:password@first.example.com:27017,second.example.com:27017";
+            const config = {} as UserConfig;
+
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config });
+
+            expect(result.hostname).toBe("first.example.com");
+        });
+
         it("should handle LDAP auth with local connection", () => {
             const connectionString = "mongodb://localhost:27017?authMechanism=PLAIN&authSource=$external";
             const config = {} as UserConfig;
@@ -316,6 +332,7 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "ldap",
                 hostType: "local",
+                hostname: "localhost",
             });
         });
 
@@ -330,6 +347,7 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "scram",
                 hostType: "atlas",
+                hostname: "private-endpoint.example.com",
             });
         });
     });
