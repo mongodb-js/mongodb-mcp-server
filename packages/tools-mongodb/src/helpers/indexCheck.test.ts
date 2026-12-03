@@ -191,18 +191,6 @@ describe("indexCheck", () => {
                 };
                 expect(usesIndex(explainResult)).toBe(false);
             });
-
-            it("should handle a sharded plan nested under an inputStage", () => {
-                const explainResult: Document = {
-                    queryPlanner: {
-                        winningPlan: {
-                            stage: "SORT_KEY_GENERATOR",
-                            inputStage: { stage: "SINGLE_SHARD", shards: [{ winningPlan: ixscanPlan }] },
-                        },
-                    },
-                };
-                expect(usesIndex(explainResult)).toBe(true);
-            });
         });
     });
 

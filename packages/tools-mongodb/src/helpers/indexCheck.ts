@@ -3,40 +3,6 @@ import { ErrorCodes, MongoDBError } from "../common/errors.js";
 import { LogId } from "@mongodb-js/mcp-core";
 import type { ICompositeLogger } from "@mongodb-js/mcp-types";
 
-// Stages that indicate an index is used (including MongoDB 8.0+ stages)
-const indexScanStages = [
-    "IXSCAN",
-    "COUNT_SCAN",
-    "EXPRESS_IXSCAN",
-    "EXPRESS_CLUSTERED_IXSCAN",
-    "EXPRESS_UPDATE",
-    "EXPRESS_DELETE",
-    "IDHACK",
-];
-
-function planUsesIndex(plan: Document | undefined): boolean {
-    if (!plan) {
-        return false;
-    }
-
-    const stage = plan.stage as string | undefined;
-    if (stage && indexScanStages.includes(stage)) {
-        return true;
-    }
-
-    // On sharded clusters (mongos), the real plan is nested under
-    // `shards[i].winningPlan` (e.g. SINGLE_SHARD, SHARD_MERGE) rather than
-    // under `inputStage`. An index is only used if every shard uses one.
-    const shards = plan.shards as Document[] | undefined;
-    if (Array.isArray(shards)) {
-        return shards.length > 0 && shards.every((shard) => planUsesIndex(shard?.winningPlan as Document | undefined));
-    }
-
-    // Recursively check deeper stages. A COLLSCAN or an unknown stage with no
-    // inputStage falls through to false (conservative approach).
-    return planUsesIndex(plan.inputStage as Document | undefined);
-}
-
 /**
  * Check if the query plan uses an index
  * @param explainResult The result of the explain query
@@ -44,7 +10,51 @@ function planUsesIndex(plan: Document | undefined): boolean {
  */
 export function usesIndex(explainResult: Document): boolean {
     const queryPlanner = explainResult?.queryPlanner as Document | undefined;
-    return planUsesIndex(queryPlanner?.winningPlan as Document | undefined);
+    const winningPlan = queryPlanner?.winningPlan as Document | undefined;
+    const stage = winningPlan?.stage as string | undefined;
+    const inputStage = winningPlan?.inputStage as Document | undefined;
+
+    // Check for index scan stages (including MongoDB 8.0+ stages)
+    const indexScanStages = [
+        "IXSCAN",
+        "COUNT_SCAN",
+        "EXPRESS_IXSCAN",
+        "EXPRESS_CLUSTERED_IXSCAN",
+        "EXPRESS_UPDATE",
+        "EXPRESS_DELETE",
+        "IDHACK",
+    ];
+
+    if (stage && indexScanStages.includes(stage)) {
+        return true;
+    }
+
+    if (inputStage && inputStage.stage && indexScanStages.includes(inputStage.stage as string)) {
+        return true;
+    }
+
+    // On sharded clusters (mongos), the real plan is nested under
+    // `shards[i].winningPlan` (e.g. SINGLE_SHARD, SHARD_MERGE). An index is
+    // only used if every shard uses one.
+    const shards = winningPlan?.shards as Document[] | undefined;
+    if (Array.isArray(shards)) {
+        return (
+            shards.length > 0 &&
+            shards.every((shard) => usesIndex({ queryPlanner: { winningPlan: shard.winningPlan as Document } }))
+        );
+    }
+
+    // Recursively check deeper stages
+    if (inputStage && inputStage.inputStage) {
+        return usesIndex({ queryPlanner: { winningPlan: inputStage } });
+    }
+
+    if (stage === "COLLSCAN") {
+        return false;
+    }
+
+    // Default to false (conservative approach)
+    return false;
 }
 
 /**
