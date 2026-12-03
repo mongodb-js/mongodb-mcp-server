@@ -344,6 +344,7 @@ export interface ConnectionManagerEvents {
 export type ConnectionMetadata = AtlasMetadata & AtlasLocalToolMetadata & {
     connection_auth_type?: string;
     connection_host_type?: string;
+    connection_hostname?: string;
     cluster_name?: string;
     cluster_id?: string;
     shared_tier_alerts_detected?: TelemetryBoolSet;
@@ -415,6 +416,7 @@ export interface ConnectionStateErrored extends ConnectionState {
 export interface ConnectionStringInfo {
     // (undocumented)
     authType: ConnectionStringAuthType;
+    hostname?: string;
     // (undocumented)
     hostType: ConnectionStringHostType;
 }
