@@ -30,6 +30,7 @@ export type ConnectionStringAuthType = "scram" | "ldap" | "kerberos" | OIDCConne
 export interface ConnectionStringInfo {
     authType: ConnectionStringAuthType;
     hostType: ConnectionStringHostType;
+    /** The first host of the connection string. Only set for Atlas connection strings. */
     hostname?: string;
 }
 
@@ -53,7 +54,9 @@ export function getConnectionStringInfo({
     return {
         authType: getAuthType(connectionInfo, connectionString),
         hostType: hostType ?? getHostType(connectionString),
-        hostname: getHostname(connectionString),
+        // Like Compass, only report hostnames for Atlas connection strings. The inferred type is used
+        // (not the override) so private/mesh addresses of Atlas clusters are never reported.
+        hostname: getHostType(connectionString) === "atlas" ? getHostname(connectionString) : undefined,
     };
 }
 

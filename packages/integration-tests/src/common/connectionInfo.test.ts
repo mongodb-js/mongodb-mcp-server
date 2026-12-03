@@ -222,7 +222,6 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "scram",
                 hostType: "local",
-                hostname: "localhost",
             });
         });
 
@@ -248,7 +247,6 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "scram",
                 hostType: "atlas",
-                hostname: "localhost",
             });
         });
 
@@ -261,7 +259,6 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "scram",
                 hostType: "atlas",
-                hostname: "localhost",
             });
         });
 
@@ -274,7 +271,6 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "scram",
                 hostType: "local",
-                hostname: "localhost",
             });
         });
 
@@ -314,13 +310,33 @@ describe("connectionInfo", () => {
             expect(result.hostType).toBe("atlas");
         });
 
-        it("should extract the first hostname without its port from multi-host connection strings", () => {
-            const connectionString = "mongodb://user:password@first.example.com:27017,second.example.com:27017";
+        it("should extract the first hostname without its port from multi-host Atlas connection strings", () => {
+            const connectionString = "mongodb://user:password@first.mongodb.net:27017,second.mongodb.net:27017";
             const config = {} as UserConfig;
 
             const result = getConnectionStringInfo({ connectionString, connectionInfo: config });
 
-            expect(result.hostname).toBe("first.example.com");
+            expect(result.hostname).toBe("first.mongodb.net");
+        });
+
+        it("should omit the hostname for non-Atlas connection strings", () => {
+            const connectionString = "mongodb://internal-db.corp.example.com:27017";
+            const config = {} as UserConfig;
+
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config });
+
+            expect(result.hostType).toBe("unknown");
+            expect(result.hostname).toBeUndefined();
+        });
+
+        it("should omit the hostname when hostType is overridden to atlas for a non-Atlas connection string", () => {
+            const connectionString = "mongodb://private-endpoint.example.com:27017";
+            const config = {} as UserConfig;
+
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config, hostType: "atlas" });
+
+            expect(result.hostType).toBe("atlas");
+            expect(result.hostname).toBeUndefined();
         });
 
         it("should omit the hostname for unix socket connection strings", () => {
@@ -333,10 +349,10 @@ describe("connectionInfo", () => {
         });
 
         it("should omit the hostname when the host cannot be parsed", () => {
-            const connectionString = "mongodb://localhost:xxxxx";
+            const connectionString = "mongodb://cluster.mongodb.net:xxxxx";
             const config = {} as UserConfig;
 
-            const result = getConnectionStringInfo({ connectionString, connectionInfo: config, hostType: "atlas" });
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config });
 
             expect(result.hostname).toBeUndefined();
             expect(result.hostType).toBe("atlas");
@@ -351,7 +367,6 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "ldap",
                 hostType: "local",
-                hostname: "localhost",
             });
         });
 
@@ -366,7 +381,6 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "scram",
                 hostType: "atlas",
-                hostname: "private-endpoint.example.com",
             });
         });
     });
