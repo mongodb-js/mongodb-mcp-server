@@ -15,15 +15,57 @@ export type HostOriginValidationOptions = {
 };
 
 export function isWildcardHost(host: string): boolean {
-    return WILDCARD_HOSTS.has(host.trim().toLowerCase());
+    return WILDCARD_HOSTS.has(formatHostForHeader(host));
 }
 
 export function formatHostForHeader(host: string): string {
     const trimmed = host.trim().toLowerCase();
-    if (trimmed.includes(":") && !trimmed.startsWith("[")) {
-        return `[${trimmed}]`;
+    if (!trimmed.includes(":")) {
+        return trimmed;
     }
+
+    const bracketed = trimmed.startsWith("[") ? trimmed : `[${trimmed}]`;
+    try {
+        return new URL(`http://${bracketed}`).hostname;
+    } catch {
+        return bracketed;
+    }
+}
+
+function normalizeAllowedHostEntry(entry: string): string {
+    const trimmed = entry.trim().toLowerCase();
+    if (!trimmed) {
+        return "";
+    }
+
+    if (trimmed.startsWith("[")) {
+        const closeBracketIndex = trimmed.indexOf("]");
+        if (closeBracketIndex !== -1) {
+            const addr = trimmed.slice(0, closeBracketIndex + 1);
+            const rest = trimmed.slice(closeBracketIndex + 1);
+            return `${formatHostForHeader(addr)}${rest}`;
+        }
+        return trimmed;
+    }
+
+    // Bare IPv6 literal without brackets (contains multiple colons)
+    if (trimmed.indexOf(":") !== trimmed.lastIndexOf(":")) {
+        return formatHostForHeader(trimmed);
+    }
+
     return trimmed;
+}
+
+const HTTP_ORIGIN_AUTHORITY_REGEX = /^https?:\/\/[^/?#\\@\s]+$/i;
+
+function hasControlChar(value: string): boolean {
+    for (let i = 0; i < value.length; i++) {
+        const code = value.charCodeAt(i);
+        if (code <= 0x1f || code === 0x7f) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /**
@@ -33,7 +75,13 @@ export function formatHostForHeader(host: string): string {
  */
 export function normalizeOrigin(origin: string): string | null {
     const trimmed = origin.trim();
-    if (!trimmed || trimmed.toLowerCase() === "null") {
+    if (
+        !trimmed ||
+        trimmed.toLowerCase() === "null" ||
+        hasControlChar(trimmed) ||
+        !HTTP_ORIGIN_AUTHORITY_REGEX.test(trimmed) ||
+        trimmed.endsWith(":")
+    ) {
         return null;
     }
 
@@ -49,13 +97,6 @@ export function normalizeOrigin(origin: string): string | null {
     }
 
     if (parsed.username || parsed.password || parsed.search || parsed.hash) {
-        return null;
-    }
-
-    // RFC 6454 Origin headers have no path component. Reject values like
-    // "http://localhost:3000/foo" or trailing slashes on incoming headers.
-    const schemeEnd = parsed.protocol.length + 2; // after "http://" or "https://"
-    if (trimmed.indexOf("/", schemeEnd) !== -1) {
         return null;
     }
 
@@ -95,7 +136,7 @@ function buildAllowlists(options: HostOriginValidationOptions, port: number): Re
         }
     }
 
-    const extraHosts = (options.allowedHosts ?? []).map((h) => h.trim().toLowerCase()).filter(Boolean);
+    const extraHosts = (options.allowedHosts ?? []).map(normalizeAllowedHostEntry).filter(Boolean);
     for (const host of extraHosts) {
         allowedHostSet.add(host);
     }

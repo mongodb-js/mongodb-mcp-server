@@ -40,23 +40,30 @@ describe("hostOriginValidation helpers", () => {
         expect(isWildcardHost("0.0.0.0")).toBe(true);
         expect(isWildcardHost("::")).toBe(true);
         expect(isWildcardHost("[::]")).toBe(true);
+        expect(isWildcardHost("0:0:0:0:0:0:0:0")).toBe(true);
+        expect(isWildcardHost("[0:0:0:0:0:0:0:0]")).toBe(true);
         expect(isWildcardHost("127.0.0.1")).toBe(false);
         expect(isWildcardHost("localhost")).toBe(false);
         expect(isWildcardHost("::1")).toBe(false);
     });
 
-    it("formats IPv6 hosts with brackets", () => {
+    it("formats and canonicalizes IPv6 hosts with brackets", () => {
         expect(formatHostForHeader("::1")).toBe("[::1]");
         expect(formatHostForHeader("[::1]")).toBe("[::1]");
+        expect(formatHostForHeader("0:0:0:0:0:0:0:1")).toBe("[::1]");
+        expect(formatHostForHeader("2001:db8:0:0:0:0:0:1")).toBe("[2001:db8::1]");
+        expect(formatHostForHeader("[2001:db8:0:0:0:0:0:1]")).toBe("[2001:db8::1]");
+        expect(formatHostForHeader("2001:0DB8::0001")).toBe("[2001:db8::1]");
         expect(formatHostForHeader("127.0.0.1")).toBe("127.0.0.1");
         expect(formatHostForHeader("LOCALHOST")).toBe("localhost");
     });
 
-    it("normalizes valid HTTP(S) origins and rejects unsafe values", () => {
+    it("normalizes valid HTTP(S) origins and rejects unsafe or malformed values", () => {
         expect(normalizeOrigin("http://localhost:3000")).toBe("http://localhost:3000");
         expect(normalizeOrigin("HTTPS://EXAMPLE.COM:443")).toBe("https://example.com");
         expect(normalizeOrigin("http://127.0.0.1:80")).toBe("http://127.0.0.1");
         expect(normalizeOrigin("http://[::1]:3000")).toBe("http://[::1]:3000");
+        expect(normalizeOrigin("http://[2001:db8:0:0:0:0:0:1]:3000")).toBe("http://[2001:db8::1]:3000");
 
         expect(normalizeOrigin("null")).toBeNull();
         expect(normalizeOrigin("")).toBeNull();
@@ -65,6 +72,16 @@ describe("hostOriginValidation helpers", () => {
         expect(normalizeOrigin("http://localhost:3000/path")).toBeNull();
         expect(normalizeOrigin("http://localhost:3000/")).toBeNull();
         expect(normalizeOrigin("http://user:pass@localhost:3000")).toBeNull();
+        expect(normalizeOrigin("http://@localhost:3000")).toBeNull();
+        expect(normalizeOrigin("http:localhost:3000")).toBeNull();
+        expect(normalizeOrigin("https:localhost:3000")).toBeNull();
+        expect(normalizeOrigin("http://localhost:3000\\path")).toBeNull();
+        expect(normalizeOrigin("http:\\\\localhost:3000")).toBeNull();
+        expect(normalizeOrigin("http://localhost:3000?")).toBeNull();
+        expect(normalizeOrigin("http://localhost:3000#")).toBeNull();
+        expect(normalizeOrigin("http://localhost:")).toBeNull();
+        expect(normalizeOrigin("http://local\thost:3000")).toBeNull();
+        expect(normalizeOrigin("http:///localhost:3000")).toBeNull();
         expect(normalizeOrigin("not-a-url")).toBeNull();
     });
 });
@@ -129,6 +146,12 @@ describe("createHostOriginValidationMiddleware", () => {
             "http://localhost:3001",
             "null",
             "http://localhost:3000/extra",
+            "http:localhost:3000",
+            "http://localhost:3000\\path",
+            "http://localhost:3000?",
+            "http://localhost:3000#",
+            "http://@localhost:3000",
+            "http://local\thost:3000",
             ["http://localhost:3000", "http://evil.example"],
         ]) {
             const res = invokeMiddleware(mw, {
@@ -215,5 +238,32 @@ describe("createHostOriginValidationMiddleware", () => {
 
         expect(invokeMiddleware(mw, { host: "mcp.example.com" }).nextCalled).toBe(true);
         expect(invokeMiddleware(mw, { host: "evil.example" }).statusCode).toBe(403);
+    });
+
+    it("canonicalizes expanded IPv6 bindHost and allowedHosts entries", () => {
+        const mw = createHostOriginValidationMiddleware({
+            getResolvedPort: () => 3000,
+            bindHost: "2001:db8:0:0:0:0:0:1",
+            allowedHosts: ["[2001:db8:0:0:0:0:0:2]:8443"],
+        });
+
+        expect(
+            invokeMiddleware(mw, {
+                host: "[2001:db8::1]:3000",
+                origin: "http://[2001:db8::1]:3000",
+            }).nextCalled
+        ).toBe(true);
+
+        expect(
+            invokeMiddleware(mw, {
+                host: "[2001:db8::2]:8443",
+            }).nextCalled
+        ).toBe(true);
+
+        expect(
+            invokeMiddleware(mw, {
+                host: "[2001:db8::3]:3000",
+            }).statusCode
+        ).toBe(403);
     });
 });
