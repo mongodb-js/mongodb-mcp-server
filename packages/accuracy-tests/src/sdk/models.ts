@@ -131,12 +131,11 @@ function getGroveApiKey(): string {
 }
 
 const ALL_TESTABLE_MODELS: Model[] = [
-    new AzureOpenAIModel("gpt-4o"),
-    new GroveOpenAICompatibleModel("gpt-4o", "OpenAI"),
+    new GroveOpenAICompatibleModel("gpt-6-luna", "OpenAI"),
     //new GroveOpenAICompatibleModel("DeepSeek-V4-Pro", "DeepSeek"),
     //new GroveOpenAICompatibleModel("Kimi-K2.6", "Kimi"),
     //new GroveOpenAICompatibleModel("grok-4-20-reasoning", "Grok"),
-    new GroveAnthropicModel("claude-sonnet-4-6"),
+    //new GroveAnthropicModel("claude-sonnet-4-6"),
 ];
 
 export function getAvailableModels(): Model[] {
