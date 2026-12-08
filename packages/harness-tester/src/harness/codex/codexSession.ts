@@ -7,6 +7,13 @@ import type { AgentHarnessOptions, ToolCallRecord } from "../types.js";
 export type CodexState = TuiState;
 
 export class CodexTuiSession extends TuiSessionBase {
+    /**
+     * Tool calls seen on any frame of the current turn. Codex collapses a turn's
+     * tool activity into a "Worked for <n>s" summary once it completes, so the
+     * final transcript alone no longer shows which tools were called.
+     */
+    private readonly turnToolCalls = new Map<string, ToolCallRecord>();
+
     constructor({
         terminal,
         options,
@@ -50,7 +57,21 @@ export class CodexTuiSession extends TuiSessionBase {
         await this.terminal.keyboard.press("Enter");
     }
 
+    protected override beginTurn(): void {
+        this.turnToolCalls.clear();
+    }
+
+    protected override observeTurnFrame(delta: string): void {
+        for (const toolCall of parseTuiTranscript(delta).toolCalls) {
+            const key = `${toolCall.rawName}::${JSON.stringify(toolCall.args ?? null)}`;
+            if (!this.turnToolCalls.has(key)) {
+                this.turnToolCalls.set(key, toolCall);
+            }
+        }
+    }
+
     protected extractToolCalls(delta: string): ToolCallRecord[] {
-        return parseTuiTranscript(delta).toolCalls;
+        this.observeTurnFrame(delta);
+        return [...this.turnToolCalls.values()];
     }
 }

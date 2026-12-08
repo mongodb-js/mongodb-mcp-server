@@ -128,6 +128,14 @@ export abstract class TuiSessionBase implements AgentSession {
     protected abstract isComposerIdle(text: string): boolean;
     /** Extract tool calls for a completed turn's transcript delta. */
     protected abstract extractToolCalls(delta: string): ToolCallRecord[];
+    /** Called when a new prompt turn begins (not when an elicitation choice continues one). */
+    protected beginTurn?(): void;
+    /**
+     * Called with the turn's transcript delta on every poll. Harnesses whose TUI
+     * drops content from the transcript once a turn completes (e.g. codex
+     * collapsing tool calls into a "Worked for" summary) record it here.
+     */
+    protected observeTurnFrame?(delta: string): void;
 
     /** Wait until the composer is ready for a prompt. */
     async initialise(): Promise<void> {
@@ -182,6 +190,7 @@ export abstract class TuiSessionBase implements AgentSession {
     async prompt(prompt: string): Promise<AgentTurn> {
         // Enter after a short settle: agents drop a same-tick Enter, leaving the prompt in the composer.
         this.currentTurnStartText = await this.transcriptText();
+        this.beginTurn?.();
         await this.terminal.type(prompt);
         await sleep(TYPE_TO_ENTER_DELAY_MS);
         await this.terminal.keyboard.press("Enter");
@@ -215,6 +224,7 @@ export abstract class TuiSessionBase implements AgentSession {
         while (Date.now() < deadline) {
             const full = await this.transcriptText();
             const delta = diffTranscript(full, startText);
+            this.observeTurnFrame?.(delta);
             const viewport = await this.viewportText();
 
             const state: TuiState = {
