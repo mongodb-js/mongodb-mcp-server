@@ -3,9 +3,17 @@ import { describeAccuracyTests } from "./sdk/describeAccuracyTests.js";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
 import { Matcher } from "./sdk/matcher.js";
 import type { LLMToolCall } from "./sdk/accuracyResultStorage/resultStorage.js";
+import { createStreamsDiscoverMock, myProcessor, populatedStreamsFixture } from "./streamsMocks.js";
+
+/** Optional verbosity knob on atlas-streams-discover; only prompts asking for full details require "detailed". */
+const optionalResponseFormat = Matcher.anyOf(Matcher.undefined, Matcher.value("concise"), Matcher.value("detailed"));
 
 const projectId = "68f600519f16226591d054c0";
 const workspaceName = "myworkspace";
+
+// An established workspace: the sources, sinks and catalogs the processor prompts refer to
+// already exist, along with one processor whose pipeline shows the topic and sink conventions.
+const buildFixture = { ...populatedStreamsFixture, processors: [myProcessor] };
 
 const mockedTools = {
     "atlas-list-projects": (): CallToolResult => {
@@ -24,22 +32,7 @@ const mockedTools = {
             ),
         };
     },
-    "atlas-streams-discover": (): CallToolResult => {
-        return {
-            content: formatUntrustedData(
-                {},
-                "Found 1 workspace(s)",
-                JSON.stringify([
-                    {
-                        name: workspaceName,
-                        region: "AWS/VIRGINIA_USA",
-                        tier: "SP10",
-                        maxTier: "SP50",
-                    },
-                ])
-            ),
-        };
-    },
+    "atlas-streams-discover": createStreamsDiscoverMock(buildFixture),
     "atlas-streams-build": (): CallToolResult => {
         return {
             content: [
@@ -52,11 +45,24 @@ const mockedTools = {
     },
 };
 
+// For prompts that add connections: the workspace must not already contain the ones being created.
+const mockedToolsWithout = (...connectionNames: string[]): typeof mockedTools => ({
+    ...mockedTools,
+    "atlas-streams-discover": createStreamsDiscoverMock({
+        ...buildFixture,
+        connections: buildFixture.connections.filter((c) => !connectionNames.includes(c.name)),
+    }),
+});
+
 const optionalProjectDiscovery = [{ toolName: "atlas-list-projects", parameters: {}, optional: true }];
 
 const optionalWorkspaceDiscovery = [
     ...optionalProjectDiscovery,
-    { toolName: "atlas-streams-discover", parameters: { projectId, action: "list-workspaces" }, optional: true },
+    {
+        toolName: "atlas-streams-discover",
+        parameters: { projectId, action: "list-workspaces", responseFormat: optionalResponseFormat },
+        optional: true,
+    },
 ];
 
 // Simulate prior conversation context where the project was already established
@@ -127,7 +133,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("events"),
         },
         {
             prompt: `Add a Sample data connection to workspace '${workspaceName}'`,
@@ -146,7 +152,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("sample_stream_solar"),
         },
         {
             prompt: `Connect my Atlas cluster 'mycluster' to workspace '${workspaceName}'`,
@@ -168,7 +174,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("mycluster"),
         },
         {
             prompt: `Deploy a processor named 'etl' that reads from 'events' and writes to 'output' in workspace '${workspaceName}'`,
@@ -231,7 +237,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("events", "mycluster"),
         },
         {
             prompt: [
@@ -257,7 +263,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("archive"),
         },
         {
             prompt: `Add an HTTPS webhook connection named 'alerts' with URL https://hooks.example.com/webhook to workspace '${workspaceName}'`,
@@ -279,7 +285,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("alerts"),
         },
         {
             prompt: [
@@ -305,7 +311,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("kinesis-ingest"),
         },
         {
             prompt: [
@@ -331,7 +337,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("transform"),
         },
         {
             prompt: [
@@ -355,7 +361,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("pubsub-out"),
         },
         {
             prompt: [
@@ -382,7 +388,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("blob-out"),
         },
         {
             prompt: [
@@ -410,7 +416,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("pubsub-pl"),
         },
         {
             prompt: [
@@ -441,7 +447,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("blob-pl"),
         },
         {
             prompt: `Add a Confluent Schema Registry connection named 'registry' with URL https://schema-registry.example.com to workspace '${workspaceName}'`,
@@ -460,7 +466,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: mockedToolsWithout("registry"),
         },
         {
             prompt: `Deploy a processor named 'etl-safe' in workspace '${workspaceName}' that reads from 'events' topic 'raw-data' and writes to 'mycluster' collection 'processed.output', with a dead letter queue writing to connection 'dlq-cluster' database 'errors' collection 'failed'`,

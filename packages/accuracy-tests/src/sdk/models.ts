@@ -125,13 +125,28 @@ export class GroveOpenAIResponsesModel implements Model {
             headers: { "api-key": apiKey },
         }).responses(this.modelName);
 
-        // Don't rely on server-side storage of responses: with store disabled, the
-        // SDK round-trips encrypted reasoning items between tool-calling steps instead.
         return wrapLanguageModel({
             model,
-            middleware: defaultSettingsMiddleware({
-                settings: { providerOptions: { openai: { store: false } } },
-            }),
+            middleware: [
+                // Don't rely on server-side storage of responses: with store disabled, the
+                // SDK round-trips encrypted reasoning items between tool-calling steps instead.
+                defaultSettingsMiddleware({
+                    settings: { providerOptions: { openai: { store: false } } },
+                }),
+                // The Responses API treats function tools as strict unless told otherwise,
+                // which makes every optional parameter required and has the model invent
+                // placeholder values for them. MCP clients send non-strict tool schemas.
+                {
+                    specificationVersion: "v3",
+                    transformParams: ({ params }) =>
+                        Promise.resolve({
+                            ...params,
+                            tools: params.tools?.map((tool) =>
+                                tool.type === "function" ? { ...tool, strict: false } : tool
+                            ),
+                        }),
+                },
+            ],
         });
     }
 }

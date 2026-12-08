@@ -1,10 +1,20 @@
 import { formatUntrustedData } from "@mongodb-js/mcp-core";
 import { describeAccuracyTests } from "./sdk/describeAccuracyTests.js";
+import { Matcher } from "./sdk/matcher.js";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
+import { createStreamsDiscoverMock, populatedStreamsFixture, withProcessorStates } from "./streamsMocks.js";
+
+/** Optional verbosity knob on atlas-streams-discover; only prompts asking for full details require "detailed". */
+const optionalResponseFormat = Matcher.anyOf(Matcher.undefined, Matcher.value("concise"), Matcher.value("detailed"));
 
 const projectId = "68f600519f16226591d054c0";
 const workspaceName = "myworkspace";
 const processorName = "myprocessor";
+
+const discoverFixture = {
+    ...populatedStreamsFixture,
+    processors: withProcessorStates(populatedStreamsFixture.processors, { [processorName]: "STARTED" }),
+};
 
 const mockedTools = {
     "atlas-list-projects": (): CallToolResult => {
@@ -23,22 +33,7 @@ const mockedTools = {
             ),
         };
     },
-    "atlas-streams-discover": (): CallToolResult => {
-        return {
-            content: formatUntrustedData(
-                {},
-                "Found 1 workspace(s)",
-                JSON.stringify([
-                    {
-                        name: workspaceName,
-                        region: "AWS/VIRGINIA_USA",
-                        tier: "SP10",
-                        maxTier: "SP50",
-                    },
-                ])
-            ),
-        };
-    },
+    "atlas-streams-discover": createStreamsDiscoverMock(discoverFixture),
     "atlas-streams-teardown": (): CallToolResult => {
         return {
             content: [
@@ -55,7 +50,11 @@ const optionalProjectDiscovery = [{ toolName: "atlas-list-projects", parameters:
 
 const optionalWorkspaceDiscovery = [
     ...optionalProjectDiscovery,
-    { toolName: "atlas-streams-discover", parameters: { projectId, action: "list-workspaces" }, optional: true },
+    {
+        toolName: "atlas-streams-discover",
+        parameters: { projectId, action: "list-workspaces", responseFormat: optionalResponseFormat },
+        optional: true,
+    },
 ];
 
 // Simulate prior conversation context where the project was already established
@@ -178,6 +177,7 @@ describeAccuracyTests(
                         projectId,
                         action: "list-processors",
                         workspaceName,
+                        responseFormat: optionalResponseFormat,
                     },
                 },
                 {
@@ -190,24 +190,7 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools: {
-                ...mockedTools,
-                "atlas-streams-discover": (): CallToolResult => {
-                    return {
-                        content: formatUntrustedData(
-                            {},
-                            "Found 1 processor(s)",
-                            JSON.stringify([
-                                {
-                                    name: processorName,
-                                    state: "STARTED",
-                                    tier: "SP10",
-                                },
-                            ])
-                        ),
-                    };
-                },
-            },
+            mockedTools,
         },
     ],
     {}

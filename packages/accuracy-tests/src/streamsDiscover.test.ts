@@ -1,9 +1,21 @@
 import { formatUntrustedData } from "@mongodb-js/mcp-core";
 import { describeAccuracyTests } from "./sdk/describeAccuracyTests.js";
+import { Matcher } from "./sdk/matcher.js";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
+import { createStreamsDiscoverMock, populatedStreamsFixture, withProcessorStates } from "./streamsMocks.js";
+
+/** Optional verbosity knob on atlas-streams-discover; only prompts asking for full details require "detailed". */
+const optionalResponseFormat = Matcher.anyOf(Matcher.undefined, Matcher.value("concise"), Matcher.value("detailed"));
+
 const projectId = "68f600519f16226591d054c0";
 const workspaceName = "myworkspace";
 const processorName = "myprocessor";
+
+// The processor the diagnose prompts ask about is in a FAILED state with DLQ traffic.
+const discoverFixture = {
+    ...populatedStreamsFixture,
+    processors: withProcessorStates(populatedStreamsFixture.processors, { [processorName]: "FAILED" }),
+};
 
 const mockedTools = {
     "atlas-list-projects": (): CallToolResult => {
@@ -22,29 +34,18 @@ const mockedTools = {
             ),
         };
     },
-    "atlas-streams-discover": (): CallToolResult => {
-        return {
-            content: formatUntrustedData(
-                {},
-                "Found 1 workspace(s)",
-                JSON.stringify([
-                    {
-                        name: workspaceName,
-                        region: "AWS/VIRGINIA_USA",
-                        tier: "SP10",
-                        maxTier: "SP50",
-                    },
-                ])
-            ),
-        };
-    },
+    "atlas-streams-discover": createStreamsDiscoverMock(discoverFixture),
 };
 
 const optionalProjectDiscovery = [{ toolName: "atlas-list-projects", parameters: {}, optional: true }];
 
 const optionalWorkspaceDiscovery = [
     ...optionalProjectDiscovery,
-    { toolName: "atlas-streams-discover", parameters: { projectId, action: "list-workspaces" }, optional: true },
+    {
+        toolName: "atlas-streams-discover",
+        parameters: { projectId, action: "list-workspaces", responseFormat: optionalResponseFormat },
+        optional: true,
+    },
 ];
 
 // Simulate prior conversation context where the project was already established
@@ -62,6 +63,7 @@ describeAccuracyTests(
                     parameters: {
                         projectId,
                         action: "list-workspaces",
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -78,6 +80,7 @@ describeAccuracyTests(
                         projectId,
                         action: "inspect-workspace",
                         workspaceName,
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -94,6 +97,7 @@ describeAccuracyTests(
                         projectId,
                         action: "list-connections",
                         workspaceName,
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -110,6 +114,7 @@ describeAccuracyTests(
                         projectId,
                         action: "list-processors",
                         workspaceName,
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -127,6 +132,7 @@ describeAccuracyTests(
                         action: "diagnose-processor",
                         workspaceName,
                         resourceName: processorName,
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -142,6 +148,7 @@ describeAccuracyTests(
                     parameters: {
                         projectId,
                         action: "get-networking",
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -159,6 +166,7 @@ describeAccuracyTests(
                         action: "inspect-connection",
                         workspaceName,
                         resourceName: "events",
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -176,6 +184,7 @@ describeAccuracyTests(
                         action: "inspect-processor",
                         workspaceName,
                         resourceName: processorName,
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -193,6 +202,7 @@ describeAccuracyTests(
                     parameters: {
                         projectId,
                         action: "list-workspaces",
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -213,6 +223,7 @@ describeAccuracyTests(
                         action: "diagnose-processor",
                         workspaceName,
                         resourceName: processorName,
+                        responseFormat: optionalResponseFormat,
                     },
                 },
                 {
@@ -222,6 +233,7 @@ describeAccuracyTests(
                         action: "diagnose-processor",
                         workspaceName,
                         resourceName: processorName,
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -273,6 +285,7 @@ describeAccuracyTests(
                         action: "get-networking",
                         cloudProvider: "AWS",
                         region: "us-east-1",
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -290,6 +303,7 @@ describeAccuracyTests(
                         projectId,
                         action: "get-networking",
                         workspaceName,
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -308,6 +322,7 @@ describeAccuracyTests(
                         action: "inspect-processor",
                         workspaceName,
                         resourceName: processorName,
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
@@ -326,6 +341,7 @@ describeAccuracyTests(
                         action: "list-processors",
                         workspaceName,
                         pageNum: 2,
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
