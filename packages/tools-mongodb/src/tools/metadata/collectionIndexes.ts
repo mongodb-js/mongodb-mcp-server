@@ -1,7 +1,7 @@
 import { CollOperationArgs, connectionScopedArgsShape, MongoDBToolBase } from "../../mongodbTool.js";
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType } from "@mongodb-js/mcp-types";
-import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData } from "@mongodb-js/mcp-core";
+import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData, LogId } from "@mongodb-js/mcp-core";
 import { z } from "zod";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
 
@@ -49,6 +49,7 @@ export class CollectionIndexesTool extends MongoDBToolBase {
         collection,
     }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
+        let searchIndexesUnavailable = false;
         const [classicIndexes, searchIndexes] = await Promise.all([
             (async (): Promise<IndexStatus[]> => {
                 const indexes = await provider.getIndexes(database, collection);
@@ -59,8 +60,20 @@ export class CollectionIndexesTool extends MongoDBToolBase {
             })(),
             (async (): Promise<SearchIndexStatus[]> => {
                 if (!(await this.isSearchSupported(connectionId))) return [];
-                const searchIndexDefinitions = await provider.getSearchIndexes(database, collection);
-                return this.extractSearchIndexDetails(searchIndexDefinitions);
+                try {
+                    const searchIndexDefinitions = await provider.getSearchIndexes(database, collection);
+                    return this.extractSearchIndexDetails(searchIndexDefinitions);
+                } catch (error) {
+                    // The user may be allowed to list classic indexes but not search indexes
+                    // (e.g. a role without the listSearchIndexes action); keep the classic ones.
+                    this.server.logger.debug({
+                        id: LogId.mongodbGetSearchIndexesFailure,
+                        context: "collection-indexes tool",
+                        message: `Failed to list search indexes, returning classic indexes only: ${error instanceof Error ? error.message : String(error)}`,
+                    });
+                    searchIndexesUnavailable = true;
+                    return [];
+                }
             })(),
         ]);
 
@@ -71,6 +84,14 @@ export class CollectionIndexesTool extends MongoDBToolBase {
                     `Found ${classicIndexes.length} classic indexes in the requested collection:`,
                     JSON.stringify(classicIndexes)
                 ),
+                ...(searchIndexesUnavailable
+                    ? [
+                          {
+                              type: "text" as const,
+                              text: "Search indexes could not be listed for this collection, so only classic indexes are shown.",
+                          },
+                      ]
+                    : []),
                 ...(searchIndexes.length > 0
                     ? formatUntrustedData(
                           this.server.config,
