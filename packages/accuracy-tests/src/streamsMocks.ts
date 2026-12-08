@@ -200,7 +200,7 @@ const streamsPrivateLinks: StreamsPrivateLinkFixture[] = [
 const accountDetailsByProvider: Record<string, Record<string, unknown>> = {
     AWS: {
         cloudProvider: "AWS",
-        awsAccountId: "974404375205",
+        awsAccountId: "123456789012",
         cidrBlock: "192.168.248.0/21",
         vpcId: "vpc-0f2e9c1d8b7a6e5d4",
     },
