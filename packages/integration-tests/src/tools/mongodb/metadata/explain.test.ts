@@ -45,6 +45,22 @@ describeWithMongoDB({
                 { database: "test", collection: "bar", method: [{ name: "dnif", arguments: {} }] },
                 { database: "test", collection: "bar", method: "find" },
                 { database: "test", collection: "bar", method: { name: "find", arguments: {} } },
+                { connectionId: "test", database: "test", collection: "bar", method: [] },
+                {
+                    connectionId: "test",
+                    database: "test",
+                    collection: "bar",
+                    method: [
+                        { name: "find", arguments: {} },
+                        { name: "count", arguments: {} },
+                    ],
+                },
+                {
+                    connectionId: "test",
+                    database: "test",
+                    collection: "bar",
+                    method: [{ name: "aggregate", arguments: { pipeline: [] } }],
+                },
             ],
         });
         const testCases = [
@@ -228,9 +244,13 @@ describeWithMongoDB({
             name: "explain",
             validation: () => {
                 return {
-                    args: { database: integration.randomDbName(), collection: "coll1", method: [] },
+                    args: {
+                        database: integration.randomDbName(),
+                        collection: "coll1",
+                        method: [{ name: "find", arguments: {} }],
+                    },
                     expectedResponse:
-                        "No method provided. Expected one of the following: `aggregate`, `find`, or `count`",
+                        "Here is some information about the winning plan chosen by the query optimizer for running the given `find` operation",
                 };
             },
         });

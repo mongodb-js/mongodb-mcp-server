@@ -93,6 +93,24 @@ describeWithMongoDB({
                 { database: "test", collection: "bar", projection: "name" },
                 { database: "test", collection: "bar", limit: "10" },
                 { database: "test", collection: "bar", sort: [], limit: 10 },
+                { connectionId: "test", database: "test", collection: "bar", exportTitle: "t", exportTarget: [] },
+                {
+                    connectionId: "test",
+                    database: "test",
+                    collection: "bar",
+                    exportTitle: "t",
+                    exportTarget: [
+                        { name: "find", arguments: {} },
+                        { name: "aggregate", arguments: { pipeline: [{ $match: {} }] } },
+                    ],
+                },
+                {
+                    connectionId: "test",
+                    database: "test",
+                    collection: "bar",
+                    exportTitle: "t",
+                    exportTarget: [{ name: "aggregate", arguments: { pipeline: [] } }],
+                },
             ],
         });
         beforeEach(async () => {

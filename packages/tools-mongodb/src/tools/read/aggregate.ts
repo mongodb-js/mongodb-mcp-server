@@ -138,7 +138,10 @@ const AggregateOutputSchema = {
 };
 
 export const AggregateArgs = {
-    pipeline: z.array(z.union([VectorSearchStage, AnyAggregateStage])).describe(pipelineDescriptionWithVectorSearch),
+    pipeline: z
+        .array(z.union([VectorSearchStage, AnyAggregateStage]))
+        .min(1)
+        .describe(pipelineDescriptionWithVectorSearch),
 };
 
 const AggregateArgsShapeVariants = connectionScopedArgsShape({

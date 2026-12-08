@@ -49,6 +49,8 @@ const ExplainArgsShapeVariants = connectionScopedArgsShape({
                 }),
             ])
         )
+        .min(1)
+        .max(1)
         .describe("The method and its arguments to run"),
     verbosity: verbosityEnum
         .optional()

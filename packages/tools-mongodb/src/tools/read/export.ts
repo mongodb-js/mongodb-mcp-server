@@ -45,6 +45,8 @@ const ExportArgsShapeVariants = connectionScopedArgsShape({
                 }),
             ])
         )
+        .min(1)
+        .max(1)
         .describe("The export target along with its arguments."),
     jsonExportFormat: jsonExportFormat
         .default("relaxed")

@@ -234,6 +234,8 @@ const CreateIndexArgsShapeVariants = connectionScopedArgsShape({
                 atlasSearchIndexDefinition,
             ])
         )
+        .min(1)
+        .max(1)
         .describe(
             "The index definition. Use 'classic' for standard indexes, 'vectorSearch' for vector search indexes, and 'search' for Atlas Search (lexical) indexes."
         ),

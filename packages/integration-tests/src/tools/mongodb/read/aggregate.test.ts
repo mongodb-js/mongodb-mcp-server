@@ -90,6 +90,7 @@ describeWithMongoDB({
                 { database: "test", collection: "foo", pipeline: {} },
                 { database: "test", collection: [], pipeline: [] },
                 { database: 123, collection: "foo", pipeline: [] },
+                { connectionId: "test", database: "test", collection: "foo", pipeline: [] },
             ],
         });
         it("can run aggregation on non-existent database", async () => {
