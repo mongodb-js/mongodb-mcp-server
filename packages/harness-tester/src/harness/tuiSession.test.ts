@@ -14,14 +14,20 @@ const AFTER = `${BEFORE}\n${TOOL_CALL}\nWORKING`;
  * snapshot (`prompt()` captures it); later reads are the live transcript. The
  * viewport is a function of the poll iteration so tests can transition states.
  */
-function createFakeTerminal({ viewportAt }: { viewportAt: (call: number) => string }): TuiTest {
+function createFakeTerminal({
+    viewportAt,
+    transcriptAt = (call): string => (call === 1 ? BEFORE : AFTER),
+}: {
+    viewportAt: (call: number) => string;
+    transcriptAt?: (call: number) => string;
+}): TuiTest {
     let transcriptCalls = 0;
     let viewportCalls = 0;
     const terminal = {
         text: ({ full }: { full: boolean }): Promise<string> => {
             if (full) {
                 transcriptCalls += 1;
-                return Promise.resolve(transcriptCalls === 1 ? BEFORE : AFTER);
+                return Promise.resolve(transcriptAt(transcriptCalls));
             }
             viewportCalls += 1;
             return Promise.resolve(viewportAt(viewportCalls));
@@ -218,6 +224,68 @@ describe("TuiSessionBase turn completion", () => {
         expect(turn.state).toBe("elicitation");
         expect(turn.confirmation).toContain("confirm");
         expect(viewportReads).toBeGreaterThanOrEqual(5);
+    });
+
+    it("keeps codex tool calls that are collapsed once the turn completes", async () => {
+        // Codex shows `▸ Called <tool>` while the turn runs, then collapses the
+        // activity into a "Worked for" summary, so the final transcript alone
+        // no longer names the tool.
+        const working = "• Working (3s • esc to interrupt)\n› Ask Codex to do anything";
+        const idle = "› Ask Codex to do anything";
+        const live = `${BEFORE}\n› list the databases\n    ▸ Called mongo.list-databases\n${working}`;
+        const collapsed = `${BEFORE}\n› list the databases\n▸ Worked for 4s\n• admin\n${idle}`;
+        const terminal = createFakeTerminal({
+            transcriptAt: (call): string => (call === 1 ? BEFORE : call <= 3 ? live : collapsed),
+            viewportAt: (call): string => (call <= 2 ? working : idle),
+        });
+        const session = new CodexTuiSession({
+            terminal,
+            options: { workDir: "/tmp", promptTimeoutMs: 10_000 },
+            onState: (): void => {},
+        });
+
+        const turnPromise = session.prompt("list the databases");
+        await vi.runAllTimersAsync();
+        const turn = await turnPromise;
+
+        expect(turn.state).toBe("completed");
+        expect(turn.text).not.toContain("Called");
+        expect(turn.toolCalls.some((tc) => tc.name === "list-databases")).toBe(true);
+    });
+
+    it("does not carry codex tool calls over into the next turn", async () => {
+        const working = "• Working (3s • esc to interrupt)\n› Ask Codex to do anything";
+        const idle = "› Ask Codex to do anything";
+        let turnIndex = 0;
+        const transcriptFor = (call: number): string => {
+            if (turnIndex === 0) {
+                return call === 1 ? BEFORE : `${BEFORE}\n    ▸ Called mongo.list-databases\n${idle}`;
+            }
+            return `${BEFORE}\n▸ Worked for 4s\n${idle}\n› say hi\n• hi\n${idle}`;
+        };
+        let viewportCall = 0;
+        const terminal = createFakeTerminal({
+            transcriptAt: transcriptFor,
+            viewportAt: (): string => {
+                viewportCall += 1;
+                return viewportCall === 1 ? working : idle;
+            },
+        });
+        const session = new CodexTuiSession({
+            terminal,
+            options: { workDir: "/tmp", promptTimeoutMs: 10_000 },
+            onState: (): void => {},
+        });
+
+        const firstPromise = session.prompt("list the databases");
+        await vi.runAllTimersAsync();
+        expect((await firstPromise).toolCalls.some((tc) => tc.name === "list-databases")).toBe(true);
+
+        turnIndex = 1;
+        viewportCall = 0;
+        const secondPromise = session.prompt("say hi");
+        await vi.runAllTimersAsync();
+        expect((await secondPromise).toolCalls).toEqual([]);
     });
 
     it("requires uninterrupted idle polls after the last working frame", async () => {
