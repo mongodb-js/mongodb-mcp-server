@@ -11,6 +11,13 @@ export class CodexTuiSession extends TuiSessionBase {
      * Tool calls seen on any frame of the current turn. Codex collapses a turn's
      * tool activity into a "Worked for <n>s" summary once it completes, so the
      * final transcript alone no longer shows which tools were called.
+     *
+     * This is best-effort: frames are sampled once per poll, and codex's activity
+     * line only names the latest call (`▸ 2 tool calls · Called <tool>`), so a
+     * call replaced by another one between two polls is missed. Codex's own
+     * session history is stored in internal SQLite tables rather than a stable
+     * file format, so it is not read here. Tests that must prove a tool ran
+     * should also assert on the server's tool telemetry.
      */
     private readonly turnToolCalls = new Map<string, ToolCallRecord>();
 

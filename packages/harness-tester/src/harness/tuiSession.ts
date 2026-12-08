@@ -16,8 +16,15 @@ const CONFIRMATION_PENDING_GRACE_MS = 1_000;
 /** Codex may briefly show an idle composer between commentary and a tool call. */
 const TURN_COMPLETE_GRACE_MS = 1_000;
 
-/** How many poll snapshots to retain for the on-failure dump (~1 per 500ms). */
-const SNAPSHOT_HISTORY_LIMIT = 240;
+/**
+ * Delay between polls while a turn runs. Kept short because some harnesses
+ * (codex) only show tool calls on transient frames, so a call that appears and
+ * is replaced between two polls is never observed.
+ */
+const TURN_POLL_INTERVAL_MS = 200;
+
+/** How many poll snapshots to retain for the on-failure dump (~2 minutes of polling). */
+const SNAPSHOT_HISTORY_LIMIT = Math.ceil(120_000 / TURN_POLL_INTERVAL_MS);
 
 /** Viewport characters kept per retained snapshot, so the dump stays readable. */
 const SNAPSHOT_VIEWPORT_CHARS = 600;
@@ -312,7 +319,7 @@ export abstract class TuiSessionBase implements AgentSession {
                 break;
             }
             lastError = "";
-            await sleep(500);
+            await sleep(TURN_POLL_INTERVAL_MS);
         }
 
         const text = await this.transcriptText();
