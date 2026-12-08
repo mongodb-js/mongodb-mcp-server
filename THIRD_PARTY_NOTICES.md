@@ -1,5 +1,5 @@
 The following third-party software is used by and included in **MongoDB MCP Server**.
-This document was automatically generated on Tue Dec 01 2026.
+This document was automatically generated on Mon Dec 07 2026.
 
 ## List of dependencies
 
@@ -41,11 +41,11 @@ Package|Version|License
 **[@inquirer/select](#97071e365a6af84091a3585d5527fb0b1ea753f456c534fcd8d17455623860e3)**|5.1.3|MIT
 **[@inquirer/type](#e744aeadd9451b32c410ab13dc4f6ea020fbe593abdc358cca4224b954b0edf9)**|4.0.5|MIT
 **[@mcp-ui/server](#95c94ad1eae1cf360f4bca30ad872f9a90a9519229ee9f65092afb7a4a09b859)**|6.1.0|Apache-2.0
-**[@modelcontextprotocol/core](#db03f077703d8fab5eb4265f47acaaa8ce7105445dd29bb748b0a0fed62e6920)**|2.3.1|Apache-2.0
+**[@modelcontextprotocol/core](#fbbbf43c6c666f7109ade69fd2166f86c8f20e6fd3cbf046b8bf2be17dd85671)**|2.4.0|Apache-2.0
 **[@modelcontextprotocol/ext-apps](#6713f97fcdcbe58654f6e2cd9dc575305fad53fa7f233579aeada773d6df7a9d)**|0.3.1|MIT
 **[@modelcontextprotocol/node](#a2a7f0da1b8652d042d99a6d632260b9b2b2bc10d868596aab8b7f0f850d6b28)**|2.1.1|Apache-2.0
 **[@modelcontextprotocol/sdk](#a87ede19dd988bc599975fc2f7c71f7e3b7e50359f8eef6e71ae4a234383d237)**|1.32.1|MIT
-**[@modelcontextprotocol/server](#594fbc56ffa97da9d5bf73207127b82e7885989144e2b8026061f18035d88ee9)**|2.3.1|Apache-2.0
+**[@modelcontextprotocol/server](#cdc55a14fe7fffac8d165751aa5459ff65b8c9d3e2c69b02096cd9d9ad0952d5)**|2.4.0|Apache-2.0
 **[@opentelemetry/api](#65aff18a9fc4c98f9c24ab0445de2b3275049aa3c7a6db8be0534ad8dc7d2193)**|1.9.1|Apache-2.0
 **[@smithy/core](#09050af3c553dced1fac8635f105974679940b5f87d28b5330f8593dadc31b55)**|3.41.0|Apache-2.0
 **[@smithy/credential-provider-imds](#4bec717cb88b2b85cd0816d3c4e00765da9351441b02966f2f3eb288f25970dd)**|4.5.2|Apache-2.0
@@ -558,8 +558,8 @@ License tags: MIT
 License tags: Apache-2.0
 
 
-<a id="db03f077703d8fab5eb4265f47acaaa8ce7105445dd29bb748b0a0fed62e6920"></a>
-### [@modelcontextprotocol/core](https://www.npmjs.com/package/@modelcontextprotocol/core) (version 2.3.1)
+<a id="fbbbf43c6c666f7109ade69fd2166f86c8f20e6fd3cbf046b8bf2be17dd85671"></a>
+### [@modelcontextprotocol/core](https://www.npmjs.com/package/@modelcontextprotocol/core) (version 2.4.0)
 License tags: Apache-2.0
 
 
@@ -578,8 +578,8 @@ License tags: Apache-2.0
 License tags: MIT
 
 
-<a id="594fbc56ffa97da9d5bf73207127b82e7885989144e2b8026061f18035d88ee9"></a>
-### [@modelcontextprotocol/server](https://www.npmjs.com/package/@modelcontextprotocol/server) (version 2.3.1)
+<a id="cdc55a14fe7fffac8d165751aa5459ff65b8c9d3e2c69b02096cd9d9ad0952d5"></a>
+### [@modelcontextprotocol/server](https://www.npmjs.com/package/@modelcontextprotocol/server) (version 2.4.0)
 License tags: Apache-2.0
 
 

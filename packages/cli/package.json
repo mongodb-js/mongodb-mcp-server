@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/core": "^2.3.1",
-    "@modelcontextprotocol/server": "^2.3.1",
+    "@modelcontextprotocol/server": "^2.4.0",
     "@mongodb-js/mcp-fetch": "workspace:*",
     "@mongodb-js/mcp-core": "workspace:*",
     "@mongodb-js/mcp-http-runners": "workspace:*",
