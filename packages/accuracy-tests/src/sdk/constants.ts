@@ -5,7 +5,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const ROOT_DIR = path.join(__dirname, "..", "..", "..", "..");
 
-export const DIST_DIR = path.join(ROOT_DIR, "dist");
+export const DIST_DIR = path.join(ROOT_DIR, "packages", "mongodb-mcp-server", "dist");
 
 export const RESOURCES_DIR = path.join(ROOT_DIR, "packages", "cli", "resources");
 
