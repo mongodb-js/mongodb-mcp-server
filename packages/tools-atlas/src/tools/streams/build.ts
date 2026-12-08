@@ -1,15 +1,8 @@
 import { z } from "zod";
-import { StreamsToolBase } from "../../streams/streamsToolBase.js";
+import { StreamsToolBase, type FieldSchema } from "../../streams/streamsToolBase.js";
 import type { IAtlasConfig } from "../../atlasTool.js";
-import type {
-    CallToolResult,
-    OperationType,
-    ToolExecutionContext,
-    ToolRequest,
-    ElicitRequestSchema,
-} from "@mongodb-js/mcp-types";
+import type { CallToolResult, OperationType, ToolExecutionContext, ToolRequest } from "@mongodb-js/mcp-types";
 import type { ToolArgs, InputRequiredResult } from "@mongodb-js/mcp-core";
-import { ConfirmationDeclinedError } from "@mongodb-js/mcp-core";
 import { AtlasArgs } from "../../args.js";
 import {
     ConnectionConfig,
@@ -26,6 +19,16 @@ import {
     lowercaseAzureStorageAccountName,
 } from "../../streams/streamsArgs.js";
 import { StreamsInvalidArgumentError } from "../../streams/errors.js";
+import {
+    SECRET_HEADERS_ARG_DESCRIPTION,
+    SECRET_HEADERS_FALLBACK_INSTRUCTION,
+    applySecretHeaderFields,
+    normalizeSecretHeaderNames,
+    rejectSecretHeadersForNonHttps,
+    rejectValuesPassedAsHeaders,
+    secretHeaderField,
+    secretHeaderFormKey,
+} from "../../streams/secretHeaders.js";
 
 const BuildResource = z.enum(["workspace", "connection", "processor", "privatelink"]);
 
@@ -51,19 +54,6 @@ const ConnectionType = z.enum([
     "Sample",
     "DataCatalog",
 ]);
-
-interface FieldSchema {
-    title: string;
-    description: string;
-}
-
-type MissingField = FieldSchema & { key: string };
-
-type MissingFieldsParams = {
-    connectionType: string;
-    missingFields: MissingField[];
-    additionalNote?: string;
-};
 
 const KAFKA_FIELDS = {
     bootstrapServers: {
@@ -252,7 +242,7 @@ const StreamsBuildArgsShape = {
             "Kafka: needs bootstrapServers, authentication, and security config. Use authentication.mechanism='AWS_MSK_IAM' with authentication.aws.roleArn for MSK IAM authentication. " +
             "Cluster: needs clusterName and dbRoleToExecute. " +
             "S3: needs aws.roleArn (must be registered via Atlas Cloud Provider Access). " +
-            "Https: needs url. " +
+            "Https: needs url. For secret headers (e.g. API keys), pass their names in secretHeaders instead of their values in connectionConfig.headers. " +
             "AWSKinesisDataStreams: needs aws.roleArn (must be registered via Atlas Cloud Provider Access). " +
             "AWSLambda: needs aws.roleArn (must be registered via Atlas Cloud Provider Access). " +
             "SchemaRegistry: needs provider, schemaRegistryUrls, and authentication config. " +
@@ -266,6 +256,14 @@ const StreamsBuildArgsShape = {
             "Omit entirely for connectionType='Sample' (no config needed). " +
             "You may pass a partial config — the tool uses elicitation to collect missing required fields directly from the user. For DataCatalog credentials, supply only the selected provider's authentication fields; secrets are never included in tool output."
     ),
+    secretHeaders: z
+        .array(z.string())
+        .optional()
+        .describe(
+            "Header names whose values must be collected as secrets directly from the user. " +
+                "Only for resource='connection' with connectionType='Https'. " +
+                SECRET_HEADERS_ARG_DESCRIPTION
+        ),
 
     // Processor fields
     processorName: StreamsArgs.processorName()
@@ -457,6 +455,11 @@ export class StreamsBuildTool extends StreamsToolBase {
                 `connectionType is required. Choose from: ${ConnectionType.options.join(", ")}.`
             );
         }
+        // A security-flavored argument must not silently do nothing when the
+        // agent pairs it with the wrong connection type.
+        if (normalizeSecretHeaderNames(args.secretHeaders).length > 0) {
+            rejectSecretHeadersForNonHttps(args.connectionType);
+        }
 
         let config = { ...ConnectionConfig.parse(args.connectionConfig ?? {}) };
         const networkingField = StreamsBuildTool.networkingFieldForConnectionType(args.connectionType);
@@ -471,6 +474,7 @@ export class StreamsBuildTool extends StreamsToolBase {
             config,
             connectionType: args.connectionType,
             request,
+            secretHeaderNames: args.secretHeaders,
         });
         if (missingInfo) {
             return missingInfo;
@@ -534,10 +538,12 @@ export class StreamsBuildTool extends StreamsToolBase {
         config,
         connectionType,
         request,
+        secretHeaderNames,
     }: {
         config: Record<string, unknown>;
         connectionType: string;
         request: ToolRequest<IAtlasConfig>;
+        secretHeaderNames?: string[];
     }): CallToolResult | InputRequiredResult | null {
         switch (connectionType) {
             case "Kafka":
@@ -553,7 +559,7 @@ export class StreamsBuildTool extends StreamsToolBase {
             case "DataCatalog":
                 return this.validateDataCatalogConfig(config, request);
             case "Https":
-                return this.validateHttpsConfig(config, request);
+                return this.validateHttpsConfig({ config, request, secretHeaderNames });
             case "GCPPubSub":
                 return this.validateGcpPubSubConfig(config, request);
             case "AzureBlobStorage":
@@ -1012,12 +1018,29 @@ export class StreamsBuildTool extends StreamsToolBase {
               });
     }
 
-    private validateHttpsConfig(
-        config: Record<string, unknown>,
-        request: ToolRequest<IAtlasConfig>
-    ): CallToolResult | InputRequiredResult | null {
+    private validateHttpsConfig({
+        config,
+        request,
+        secretHeaderNames,
+    }: {
+        config: Record<string, unknown>;
+        request: ToolRequest<IAtlasConfig>;
+        secretHeaderNames: string[] | undefined;
+    }): CallToolResult | InputRequiredResult | null {
+        // Header names are collected via `secretHeaders`; their values must
+        // come from the user, not the chat. Reject a value the agent already
+        // smuggled into connectionConfig.headers.
+        const names = normalizeSecretHeaderNames(secretHeaderNames);
+        rejectValuesPassedAsHeaders(config, names);
+
+        const headers = config.headers as Record<string, unknown> | undefined;
         const missingFields = StreamsBuildTool.collectMissingFields([
             { key: "url", present: !!config.url, schema: HTTPS_FIELDS.url },
+            ...names.map((name) => ({
+                key: secretHeaderFormKey(name),
+                present: !!headers?.[name],
+                schema: secretHeaderField(name),
+            })),
         ]);
 
         if (missingFields.length === 0) {
@@ -1031,125 +1054,10 @@ export class StreamsBuildTool extends StreamsToolBase {
             request,
             applyFields: (fields, cfg) => {
                 if (fields.url) cfg.url = fields.url;
+                applySecretHeaderFields({ fields, config: cfg, names });
             },
+            ...(names.length > 0 && { retryInstruction: SECRET_HEADERS_FALLBACK_INSTRUCTION }),
         });
-    }
-
-    // --- Shared elicitation helpers ---
-
-    /**
-     * Attempts to collect all missing required fields via elicitation. If the
-     * client supports it, shows a single form with every missing field. If not
-     * (or the user declines), returns a structured response listing what's needed.
-     */
-    /**
-     * Identifier under which a `createConnection` elicitation's answers
-     * arrive in `inputResponses` (multi-round-trip, protocol revision
-     * 2026-07-28). One validator runs per connection type, so a single key
-     * suffices.
-     */
-    private static readonly ELICIT_INPUT_KEY = "connection-fields";
-
-    private elicitOrReportMissing({
-        connectionType,
-        config,
-        missingFields,
-        request,
-        applyFields,
-        additionalNote,
-    }: {
-        connectionType: string;
-        config: Record<string, unknown>;
-        missingFields: MissingField[];
-        request: ToolRequest<IAtlasConfig>;
-        applyFields: (fields: Record<string, string>, config: Record<string, unknown>) => void;
-        additionalNote?: string;
-    }): CallToolResult | InputRequiredResult | null {
-        // Clients that do not declare elicitation support cannot answer
-        // embedded requests: report the missing fields instead of eliciting.
-        if (!this.server.elicitation.supportsElicitation(request)) {
-            return StreamsBuildTool.missingFieldsResponse({ connectionType, missingFields, additionalNote });
-        }
-
-        const schema = StreamsBuildTool.buildElicitationSchema(connectionType, missingFields);
-
-        // Re-entry: apply the answers from the previous `input_required` round
-        // (if any) instead of eliciting again.
-        const elicited = this.server.elicitation.readInput(request.inputResponses, StreamsBuildTool.ELICIT_INPUT_KEY);
-        if (elicited !== undefined) {
-            if (elicited.accepted) {
-                applyFields(elicited.fields, config);
-
-                // Re-check: did the user leave any fields empty in the form?
-                const stillMissing = missingFields.filter((f) => !elicited.fields[f.key]);
-                if (stillMissing.length > 0) {
-                    return StreamsBuildTool.missingFieldsResponse({
-                        connectionType,
-                        missingFields: stillMissing,
-                        additionalNote,
-                    });
-                }
-                return null;
-            }
-
-            throw new ConfirmationDeclinedError(
-                StreamsBuildTool.missingFieldsMessage({ connectionType, missingFields, additionalNote })
-            );
-        }
-
-        // First entry: ask for the missing fields.
-        return this.server.elicitation.inputRequired({
-            key: StreamsBuildTool.ELICIT_INPUT_KEY,
-            message: `The following information is required to create the ${connectionType} connection.`,
-            schema,
-        });
-    }
-
-    private static collectMissingFields(
-        checks: { key: string; present: boolean; schema: FieldSchema }[]
-    ): MissingField[] {
-        return checks.filter((c) => !c.present).map((c) => ({ key: c.key, ...c.schema }));
-    }
-
-    private static buildElicitationSchema(_connectionType: string, missingFields: MissingField[]): ElicitRequestSchema {
-        const properties: Record<string, { type: "string"; title: string; description: string }> = {};
-        for (const field of missingFields) {
-            properties[field.key] = {
-                type: "string" as const,
-                title: field.title,
-                description: field.description,
-            };
-        }
-        return {
-            type: "object" as const,
-            properties,
-            required: missingFields.map((f) => f.key),
-        };
-    }
-
-    private static missingFieldsMessage({
-        connectionType,
-        missingFields,
-        additionalNote,
-    }: MissingFieldsParams): string {
-        const list = missingFields.map((f) => `  - ${f.title}: ${f.description}`).join("\n");
-        const note = additionalNote ? `\n\n${additionalNote}` : "";
-        return (
-            `Cannot create ${connectionType} connection — the following required information is missing:\n${list}\n\n` +
-            `Please ask the user to provide these values and retry.${note}`
-        );
-    }
-
-    private static missingFieldsResponse(params: MissingFieldsParams): CallToolResult {
-        return {
-            content: [
-                {
-                    type: "text",
-                    text: StreamsBuildTool.missingFieldsMessage(params),
-                },
-            ],
-            isError: true,
-        };
     }
 
     /**

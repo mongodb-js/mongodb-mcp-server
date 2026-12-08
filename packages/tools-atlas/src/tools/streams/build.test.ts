@@ -740,6 +740,228 @@ describe("StreamsBuildTool", () => {
             expect(result.resultType).toBe("input_required");
             expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
         });
+
+        it("elicits secret header values by name when secretHeaders is given", async () => {
+            const result = await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "https1",
+                connectionType: "Https",
+                connectionConfig: { url: "https://api.example.com" },
+                secretHeaders: ["X-API-Key", "X-Custom-Token"],
+            });
+
+            expect(result.resultType).toBe("input_required");
+            expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+            const elicitationParams = mockElicitation.inputRequired.mock.calls[0]?.[0] as {
+                schema: { required: string[]; properties: Record<string, { title: string }> };
+            };
+            // The form asks for exactly the named headers — the model never
+            // sees a value, only names. Keys are namespaced so a header named
+            // like a connection field (e.g. 'url') cannot collide with it.
+            expect(elicitationParams.schema.required).toEqual([
+                "secret-header:X-API-Key",
+                "secret-header:X-Custom-Token",
+            ]);
+            expect(Object.keys(elicitationParams.schema.properties)).toEqual([
+                "secret-header:X-API-Key",
+                "secret-header:X-Custom-Token",
+            ]);
+            expect(elicitationParams.schema.properties["secret-header:X-API-Key"]?.title).toBe("X-API-Key");
+        });
+
+        it("does not overwrite the endpoint URL when a secret header is named 'url'", async () => {
+            mockElicitation.readInput.mockReturnValue({
+                accepted: true,
+                fields: { "secret-header:url": "tok-123" },
+            });
+
+            await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "https1",
+                connectionType: "Https",
+                connectionConfig: { url: "https://api.example.com" },
+                secretHeaders: ["url"],
+            });
+
+            expect(mockApiClient.createStreamConnection).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: expect.objectContaining({
+                        url: "https://api.example.com",
+                        headers: { url: "tok-123" },
+                    }),
+                }),
+                expect.anything()
+            );
+        });
+
+        it("applies elicited secret header values into headers on re-entry", async () => {
+            mockElicitation.readInput.mockReturnValue({
+                accepted: true,
+                fields: { "secret-header:X-API-Key": "sk-live-123" },
+            });
+
+            const result = await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "https1",
+                connectionType: "Https",
+                connectionConfig: { url: "https://api.example.com" },
+                secretHeaders: ["X-API-Key"],
+            });
+
+            expect(result.content).toBeDefined();
+            expect(mockApiClient.createStreamConnection).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: expect.objectContaining({
+                        url: "https://api.example.com",
+                        headers: { "X-API-Key": "sk-live-123" },
+                        name: "https1",
+                        type: "Https",
+                    }),
+                }),
+                expect.anything()
+            );
+        });
+
+        it("keeps non-secret headers from connectionConfig.headers alongside elicited values", async () => {
+            mockElicitation.readInput.mockReturnValue({
+                accepted: true,
+                fields: { "secret-header:X-API-Key": "sk-live-123" },
+            });
+
+            await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "https1",
+                connectionType: "Https",
+                connectionConfig: {
+                    url: "https://api.example.com",
+                    headers: { "Content-Type": "application/json" },
+                },
+                secretHeaders: ["X-API-Key"],
+            });
+
+            expect(mockApiClient.createStreamConnection).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: expect.objectContaining({
+                        headers: { "Content-Type": "application/json", "X-API-Key": "sk-live-123" },
+                    }),
+                }),
+                expect.anything()
+            );
+        });
+
+        it("rejects a secret header value passed through connectionConfig.headers", async () => {
+            await expect(
+                exec({
+                    ...baseArgs,
+                    resource: "connection",
+                    connectionName: "https1",
+                    connectionType: "Https",
+                    connectionConfig: {
+                        url: "https://api.example.com",
+                        headers: { "X-API-Key": "sk-live-123" },
+                    },
+                    secretHeaders: ["X-API-Key"],
+                })
+            ).rejects.toThrow(/X-API-Key/);
+            expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+        });
+
+        it("matches secret header names case-insensitively when rejecting passed values", async () => {
+            await expect(
+                exec({
+                    ...baseArgs,
+                    resource: "connection",
+                    connectionName: "https1",
+                    connectionType: "Https",
+                    connectionConfig: {
+                        url: "https://api.example.com",
+                        headers: { "x-api-key": "sk-live-123" },
+                    },
+                    secretHeaders: ["X-API-Key"],
+                })
+            ).rejects.toThrow(/X-API-Key/);
+            expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+        });
+
+        it("rejects secretHeaders for non-Https connection types instead of ignoring them", async () => {
+            await expect(
+                exec({
+                    ...baseArgs,
+                    resource: "connection",
+                    connectionName: "kafka1",
+                    connectionType: "Kafka",
+                    connectionConfig: {},
+                    secretHeaders: ["X-API-Key"],
+                })
+            ).rejects.toThrow(/secretHeaders.*Https/);
+            expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+        });
+
+        it("reports the missing secret headers when the client cannot elicit", async () => {
+            mockElicitation.supportsElicitation.mockReturnValue(false);
+
+            const result = await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "https1",
+                connectionType: "Https",
+                connectionConfig: { url: "https://api.example.com" },
+                secretHeaders: ["X-API-Key"],
+            });
+
+            expect(result.isError).toBe(true);
+            const text = (result.content[0] as { text: string }).text;
+            expect(text).toContain("X-API-Key");
+            // The fallback must not route secrets through the chat: point at
+            // the Atlas UI or an elicitation-capable client instead.
+            expect(text).toContain("Atlas UI");
+            expect(text).toContain("elicitation");
+            expect(text).not.toContain("ask the user to provide these values and retry");
+            expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+        });
+
+        it("reports a secret header left blank in the form", async () => {
+            mockElicitation.readInput.mockReturnValue({
+                accepted: true,
+                fields: { "secret-header:X-API-Key": "" },
+            });
+
+            const result = await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "https1",
+                connectionType: "Https",
+                connectionConfig: { url: "https://api.example.com" },
+                secretHeaders: ["X-API-Key"],
+            });
+
+            expect(result.isError).toBe(true);
+            expect((result.content[0] as { text: string }).text).toContain("X-API-Key");
+            expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+        });
+
+        it("redacts elicited secret header values from API error messages", async () => {
+            mockElicitation.readInput.mockReturnValue({
+                accepted: true,
+                fields: { "secret-header:X-API-Key": "sk-live-123" },
+            });
+            mockApiClient.createStreamConnection = vi.fn().mockRejectedValue(new Error("bad header value sk-live-123"));
+
+            await expect(
+                exec({
+                    ...baseArgs,
+                    resource: "connection",
+                    connectionName: "https1",
+                    connectionType: "Https",
+                    connectionConfig: { url: "https://api.example.com" },
+                    secretHeaders: ["X-API-Key"],
+                })
+            ).rejects.toThrow("bad header value <password>");
+        });
     });
 
     describe("createConnection - AWSKinesisDataStreams", () => {

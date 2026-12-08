@@ -2,7 +2,7 @@ import { z } from "zod";
 import { StreamsToolBase } from "../../streams/streamsToolBase.js";
 import type { IAtlasConfig } from "../../atlasTool.js";
 import type { CallToolResult, OperationType, ToolExecutionContext, ToolRequest } from "@mongodb-js/mcp-types";
-import { LogId, requestIdAttr, type ToolArgs } from "@mongodb-js/mcp-core";
+import { LogId, requestIdAttr, type InputRequiredResult, type ToolArgs } from "@mongodb-js/mcp-core";
 import { AtlasArgs } from "../../args.js";
 import {
     ConnectionConfig,
@@ -18,6 +18,16 @@ import {
     toStreamsAutoscaling,
 } from "../../streams/streamsArgs.js";
 import { StreamsInvalidArgumentError } from "../../streams/errors.js";
+import {
+    SECRET_HEADERS_ARG_DESCRIPTION,
+    SECRET_HEADERS_FALLBACK_INSTRUCTION,
+    applySecretHeaderFields,
+    normalizeSecretHeaderNames,
+    rejectSecretHeadersForNonHttps,
+    rejectValuesPassedAsHeaders,
+    secretHeaderField,
+    secretHeaderFormKey,
+} from "../../streams/secretHeaders.js";
 
 const ManageAction = z.enum([
     "start-processor",
@@ -121,6 +131,14 @@ const StreamsManageArgsShape = {
             "For DataCatalog, the provider cannot change; blank/omitted secrets preserve stored credentials only when catalogUrl is unchanged. " +
             "Note: networking config and connection type cannot be modified after creation — to change these, delete and recreate the connection."
     ),
+    secretHeaders: z
+        .array(z.string())
+        .optional()
+        .describe(
+            "Header names whose values must be collected as secrets directly from the user. " +
+                "Only for 'update-connection' on Https connections — e.g. to rotate an API key without the Atlas UI. " +
+                SECRET_HEADERS_ARG_DESCRIPTION
+        ),
 
     // peering options
     peeringId: StreamsArgs.peeringId()
@@ -154,7 +172,7 @@ export class StreamsManageTool extends StreamsToolBase {
     protected async execute(
         args: ToolArgs<ReturnType<typeof this.argsShape>>,
         { request }: ToolExecutionContext
-    ): Promise<CallToolResult> {
+    ): Promise<CallToolResult | InputRequiredResult> {
         switch (args.action) {
             case "start-processor":
                 return this.startProcessor(args, request);
@@ -576,7 +594,7 @@ export class StreamsManageTool extends StreamsToolBase {
     private async updateConnection(
         args: ToolArgs<ReturnType<typeof this.argsShape>>,
         request: ToolRequest<IAtlasConfig>
-    ): Promise<CallToolResult> {
+    ): Promise<CallToolResult | InputRequiredResult> {
         const name = this.requireResourceName(args.resourceName, "update-connection");
 
         if (!args.connectionConfig) {
@@ -600,6 +618,23 @@ export class StreamsManageTool extends StreamsToolBase {
         const parsedConfig = ConnectionConfig.parse(args.connectionConfig);
         const normalizedConfig =
             connection.type === "AzureBlobStorage" ? lowercaseAzureStorageAccountName(parsedConfig) : parsedConfig;
+
+        // A security-flavored argument must not silently do nothing when the
+        // agent pairs it with the wrong connection type.
+        if (normalizeSecretHeaderNames(args.secretHeaders).length > 0) {
+            rejectSecretHeadersForNonHttps(connection.type);
+        }
+        if (connection.type === "Https") {
+            const secretHeadersResult = this.elicitHttpsSecretHeaders({
+                config: normalizedConfig,
+                secretHeaderNames: args.secretHeaders,
+                request,
+            });
+            if (secretHeadersResult) {
+                return secretHeadersResult;
+            }
+        }
+
         let updateConfig: Record<string, unknown> = normalizedConfig;
         if (connection.type === "DataCatalog") {
             const provider = connection.catalogProvider;
@@ -752,5 +787,54 @@ export class StreamsManageTool extends StreamsToolBase {
             ],
             structuredContent: { peeringState: "REJECTED" },
         };
+    }
+
+    /** Identifier under which an `update-connection` elicitation's answers arrive in `inputResponses`. */
+    private static readonly UPDATE_ELICIT_INPUT_KEY = "update-connection-fields";
+
+    /**
+     * Collects values for `secretHeaders` on an Https connection update (e.g.
+     * rotating an API key): the agent passes only header names, and each
+     * named header's value is elicited directly from the user so it never
+     * travels through the chat or the tool call.
+     *
+     * @returns null when every named header already has a value in
+     *          `config.headers`, or a result describing what is still needed.
+     */
+    private elicitHttpsSecretHeaders({
+        config,
+        secretHeaderNames,
+        request,
+    }: {
+        config: Record<string, unknown>;
+        secretHeaderNames: string[] | undefined;
+        request: ToolRequest<IAtlasConfig>;
+    }): CallToolResult | InputRequiredResult | null {
+        // Header names are collected via `secretHeaders`; their values must
+        // come from the user, not the chat. Reject a value the agent already
+        // smuggled into connectionConfig.headers.
+        const names = normalizeSecretHeaderNames(secretHeaderNames);
+        if (names.length === 0) {
+            return null;
+        }
+        rejectValuesPassedAsHeaders(config, names);
+
+        const headers = config.headers as Record<string, unknown> | undefined;
+        const missingFields = names
+            .filter((name) => !headers?.[name])
+            .map((name) => ({ key: secretHeaderFormKey(name), ...secretHeaderField(name) }));
+
+        return this.elicitOrReportMissing({
+            connectionType: "Https",
+            config,
+            missingFields,
+            request,
+            inputKey: StreamsManageTool.UPDATE_ELICIT_INPUT_KEY,
+            inputMessage: "The following information is required to update the Https connection.",
+            retryInstruction: SECRET_HEADERS_FALLBACK_INSTRUCTION,
+            applyFields: (fields, cfg) => {
+                applySecretHeaderFields({ fields, config: cfg, names });
+            },
+        });
     }
 }

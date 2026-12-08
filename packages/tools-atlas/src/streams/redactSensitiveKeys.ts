@@ -63,10 +63,34 @@ function walk(value: unknown): unknown {
         return Object.fromEntries(
             Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
                 key,
-                isSecretKey(key) ? "<redacted>" : walk(entry),
+                isSecretKey(key)
+                    ? "<redacted>"
+                    : // HTTP header names are chosen by the user (STREAMS-2749
+                      // `secretHeaders`), so the MCP layer cannot tell which
+                      // `headers` values are secrets: mask every value and
+                      // keep the names visible.
+                      key.toLowerCase() === "headers" && entry !== null && typeof entry === "object"
+                      ? maskAllValues(entry)
+                      : walk(entry),
             ])
         );
     }
 
+    return value;
+}
+
+/** Masks every string value in `value`, at any depth, keeping keys and structure. */
+function maskAllValues(value: unknown): unknown {
+    if (typeof value === "string") {
+        return value ? "<redacted>" : value;
+    }
+    if (Array.isArray(value)) {
+        return value.map(maskAllValues);
+    }
+    if (value !== null && typeof value === "object") {
+        return Object.fromEntries(
+            Object.entries(value as Record<string, unknown>).map(([key, entry]) => [key, maskAllValues(entry)])
+        );
+    }
     return value;
 }
