@@ -354,7 +354,7 @@ export abstract class MongoDBToolBase extends ToolBase<MongoDBToolServer> {
                     return {
                         content: [
                             {
-                                text: `The connected MongoDB deployment does not support vector search indexes. Either connect to a MongoDB Atlas cluster or use the ${CTA} to create and manage a local Atlas deployment.`,
+                                text: `The connected MongoDB deployment does not support Atlas Search or Vector Search indexes. Either connect to a MongoDB Atlas cluster or use the ${CTA} to create and manage a local Atlas deployment.`,
                                 type: "text",
                             },
                         ],

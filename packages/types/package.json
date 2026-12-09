@@ -28,12 +28,12 @@
     "check": "tsc --noEmit --project tsconfig.json"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "^2.3.1",
+    "@modelcontextprotocol/server": "^2.4.0",
     "@mongodb-js/mongodb-redact": "^1.4.19"
   },
   "devDependencies": {
     "@types/node": "^25.6.0",
     "typescript": "^5.9.2",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   }
 }

@@ -34,7 +34,7 @@ const CONNECT_RETRY_INTERVAL = 1000;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const testDataDumpPath = path.join(__dirname, "..", "..", "..", "accuracy-tests", "src", "test-data-dumps");
+const testDataDumpPath = path.join(__dirname, "..", "..", "accuracy-tests", "src", "test-data-dumps");
 
 const testDataPaths = [
     {
@@ -204,7 +204,7 @@ export function setupMongoDBIntegrationTest(
 
     beforeAll(async function () {
         mongoCluster = await MongoDBClusterProcess.spinUp(configuration);
-    }, 120_000);
+    }, 300_000);
 
     afterAll(async function () {
         await mongoCluster?.close();

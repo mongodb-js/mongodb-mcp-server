@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/core": "^2.3.1",
-    "@modelcontextprotocol/server": "^2.3.1",
+    "@modelcontextprotocol/server": "^2.4.0",
     "@mongodb-js/mcp-fetch": "workspace:*",
     "@mongodb-js/mcp-core": "workspace:*",
     "@mongodb-js/mcp-http-runners": "workspace:*",
@@ -52,6 +52,6 @@
     "@types/yargs-parser": "^21.0.3",
     "yargs-parser": "^20.2.4",
     "typescript": "^5.9.2",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   }
 }

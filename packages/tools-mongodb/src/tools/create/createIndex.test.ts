@@ -202,7 +202,7 @@ describe("CreateIndexTool handleError for search indexes on views", () => {
         );
 
         expect(result.isError).toBe(true);
-        expect(result.content[0]?.text).toContain("does not support vector search indexes");
+        expect(result.content[0]?.text).toContain("does not support Atlas Search or Vector Search indexes");
         expect(provider.listCollections).not.toHaveBeenCalled();
     });
 });

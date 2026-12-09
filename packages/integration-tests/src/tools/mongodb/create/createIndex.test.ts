@@ -411,7 +411,9 @@ describeWithMongoDB({
                 },
             });
             const content = getResponseContent(response.content);
-            expect(content).toContain("The connected MongoDB deployment does not support vector search indexes.");
+            expect(content).toContain(
+                "The connected MongoDB deployment does not support Atlas Search or Vector Search indexes."
+            );
             expect(response.isError).toBe(true);
         });
         const testCases: {

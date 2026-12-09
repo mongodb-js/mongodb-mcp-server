@@ -1,5 +1,5 @@
 The following third-party software is used by and included in **MongoDB MCP Server**.
-This document was automatically generated on Tue Nov 24 2026.
+This document was automatically generated on Mon Dec 07 2026.
 
 ## List of dependencies
 
@@ -41,11 +41,11 @@ Package|Version|License
 **[@inquirer/select](#97071e365a6af84091a3585d5527fb0b1ea753f456c534fcd8d17455623860e3)**|5.1.3|MIT
 **[@inquirer/type](#e744aeadd9451b32c410ab13dc4f6ea020fbe593abdc358cca4224b954b0edf9)**|4.0.5|MIT
 **[@mcp-ui/server](#95c94ad1eae1cf360f4bca30ad872f9a90a9519229ee9f65092afb7a4a09b859)**|6.1.0|Apache-2.0
-**[@modelcontextprotocol/core](#db03f077703d8fab5eb4265f47acaaa8ce7105445dd29bb748b0a0fed62e6920)**|2.3.1|Apache-2.0
+**[@modelcontextprotocol/core](#fbbbf43c6c666f7109ade69fd2166f86c8f20e6fd3cbf046b8bf2be17dd85671)**|2.4.0|Apache-2.0
 **[@modelcontextprotocol/ext-apps](#6713f97fcdcbe58654f6e2cd9dc575305fad53fa7f233579aeada773d6df7a9d)**|0.3.1|MIT
 **[@modelcontextprotocol/node](#a2a7f0da1b8652d042d99a6d632260b9b2b2bc10d868596aab8b7f0f850d6b28)**|2.1.1|Apache-2.0
 **[@modelcontextprotocol/sdk](#a87ede19dd988bc599975fc2f7c71f7e3b7e50359f8eef6e71ae4a234383d237)**|1.32.1|MIT
-**[@modelcontextprotocol/server](#594fbc56ffa97da9d5bf73207127b82e7885989144e2b8026061f18035d88ee9)**|2.3.1|Apache-2.0
+**[@modelcontextprotocol/server](#cdc55a14fe7fffac8d165751aa5459ff65b8c9d3e2c69b02096cd9d9ad0952d5)**|2.4.0|Apache-2.0
 **[@opentelemetry/api](#65aff18a9fc4c98f9c24ab0445de2b3275049aa3c7a6db8be0534ad8dc7d2193)**|1.9.1|Apache-2.0
 **[@smithy/core](#09050af3c553dced1fac8635f105974679940b5f87d28b5330f8593dadc31b55)**|3.41.0|Apache-2.0
 **[@smithy/credential-provider-imds](#4bec717cb88b2b85cd0816d3c4e00765da9351441b02966f2f3eb288f25970dd)**|4.5.2|Apache-2.0
@@ -100,7 +100,7 @@ Package|Version|License
 **[cookie](#bde361a738adb8c6192392882be351044a7c3288371719294b61bf796e2a8126)**|0.7.2|MIT
 **[cors](#c7435d8f709189a6dd718e06182e43bf84f82abdfd62364b6da9884fdac0dd18)**|2.8.6|MIT
 **[cpu-features](#5cc8a81a046950da99f4224ebaf7f620dad62a61362f6cc5e8629aebf7d59094)**|0.0.10|MIT
-**[cross-spawn](#50cb51119b3e7a0445ea15e1e026e95d2137df62a2bd344230886c9dcc0a7e64)**|7.0.6|MIT
+**[cross-spawn](#52e6fc69982299be3a0fdf98a8fa2c19013cba37b0f2a3347e3868b99b9dda11)**|7.1.2|MIT
 **[data-uri-to-buffer](#496bb13aeb7c14308e5c8c3e20ea81509260ff27a35abfc39b316ced3c5d6860)**|4.0.1|MIT
 **[data-uri-to-buffer](#27ce7d71d79fc8fbfcac8bfd802d2dd044056224bb2a737180caf2d7e268c5ad)**|6.0.2|MIT
 **[data-view-buffer](#82badc9846f49d35cc0e3be5437e1a9f461963d80c0b54c058307a2c64f07049)**|1.0.2|MIT
@@ -145,7 +145,7 @@ Package|Version|License
 **[fast-deep-equal](#60db03f2d9496a0b9ae959899afa824927ba0b591f97c193aa8b0c67acc710e6)**|3.1.3|MIT
 **[fast-string-truncated-width](#17d7d8903746ab82110215b2e84a4fb0216749251419d1ee064920f13d509676)**|3.0.3|MIT
 **[fast-string-width](#36dc062e688bc5c607abb9b31b565e5aaaa2c7c7163c141851b91fc763dfe9c0)**|3.0.2|MIT
-**[fast-uri](#3c53381d9fa38c390aba117e7fd4a41d42f54ac5af7fa361bc3493a96c260305)**|3.1.8|BSD-3-Clause
+**[fast-uri](#ebad77a3620fa91df963b03739060d6c46511db49213f13f448655f7ac8a8b22)**|3.1.9|BSD-3-Clause
 **[fast-wrap-ansi](#10b1f6bb563d6119b5c272f0f6486c343383ef1c7b58aaa49c937e7a7b8fdaba)**|0.2.0|MIT
 **[fetch-blob](#9a40c73e2482c1cc651991133722a6fedd12dc752d2858a21da24395e6fc8461)**|3.2.0|MIT
 **[finalhandler](#630473d4a6adfa4151f6ae6d5bacb67f50d3aa14eae0b912a30b4bff3e899d7d)**|2.1.1|MIT
@@ -177,7 +177,7 @@ Package|Version|License
 **[has-tostringtag](#e39d802569f1249ba08678c5fb24fc1b87ee4c92cc0f6eaa259f5b54038f2e13)**|1.0.2|MIT
 **[hasown](#ba2e3a5fbd1028da71e02d351c424d0d8063ffc9afe439a85d8b952077be8b8b)**|2.0.4|MIT
 **[heap-js](#50ee2dc65e9ebce77699be57ba751251b071d8245207c6ca6ffe16b18e321ce6)**|2.7.1|BSD-3-Clause
-**[hono](#dc1182f2919520d2eb712e47a5a7c89f45fe97b702d502b3a46c8f748424194f)**|4.13.13|MIT
+**[hono](#60cfad82a16d1db8aa53af02ea3f9ddf36c48381605ec73855fe85cc3580934a)**|4.13.23|MIT
 **[http-errors](#707a89567e9b013efa55b49a2bded5f01acd28c256f7e0b884bcc0a024a520f1)**|2.0.1|MIT
 **[http-proxy-agent](#bd2b92f8eb0b68f6d255c316d3cd8c9aff9984e8bcb584d47613c422de726405)**|7.0.2|MIT
 **[https-proxy-agent](#b6aac91220cd7856e313022f6bc340440996660bbcd315ce14638d6daa8a33c6)**|7.0.6|MIT
@@ -558,8 +558,8 @@ License tags: MIT
 License tags: Apache-2.0
 
 
-<a id="db03f077703d8fab5eb4265f47acaaa8ce7105445dd29bb748b0a0fed62e6920"></a>
-### [@modelcontextprotocol/core](https://www.npmjs.com/package/@modelcontextprotocol/core) (version 2.3.1)
+<a id="fbbbf43c6c666f7109ade69fd2166f86c8f20e6fd3cbf046b8bf2be17dd85671"></a>
+### [@modelcontextprotocol/core](https://www.npmjs.com/package/@modelcontextprotocol/core) (version 2.4.0)
 License tags: Apache-2.0
 
 
@@ -578,8 +578,8 @@ License tags: Apache-2.0
 License tags: MIT
 
 
-<a id="594fbc56ffa97da9d5bf73207127b82e7885989144e2b8026061f18035d88ee9"></a>
-### [@modelcontextprotocol/server](https://www.npmjs.com/package/@modelcontextprotocol/server) (version 2.3.1)
+<a id="cdc55a14fe7fffac8d165751aa5459ff65b8c9d3e2c69b02096cd9d9ad0952d5"></a>
+### [@modelcontextprotocol/server](https://www.npmjs.com/package/@modelcontextprotocol/server) (version 2.4.0)
 License tags: Apache-2.0
 
 
@@ -853,8 +853,8 @@ License tags: MIT
 License tags: MIT
 
 
-<a id="50cb51119b3e7a0445ea15e1e026e95d2137df62a2bd344230886c9dcc0a7e64"></a>
-### [cross-spawn](https://www.npmjs.com/package/cross-spawn) (version 7.0.6)
+<a id="52e6fc69982299be3a0fdf98a8fa2c19013cba37b0f2a3347e3868b99b9dda11"></a>
+### [cross-spawn](https://www.npmjs.com/package/cross-spawn) (version 7.1.2)
 License tags: MIT
 
 
@@ -1078,8 +1078,8 @@ License tags: MIT
 License tags: MIT
 
 
-<a id="3c53381d9fa38c390aba117e7fd4a41d42f54ac5af7fa361bc3493a96c260305"></a>
-### [fast-uri](https://www.npmjs.com/package/fast-uri) (version 3.1.8)
+<a id="ebad77a3620fa91df963b03739060d6c46511db49213f13f448655f7ac8a8b22"></a>
+### [fast-uri](https://www.npmjs.com/package/fast-uri) (version 3.1.9)
 License tags: BSD-3-Clause
 
 
@@ -1238,8 +1238,8 @@ License tags: MIT
 License tags: BSD-3-Clause
 
 
-<a id="dc1182f2919520d2eb712e47a5a7c89f45fe97b702d502b3a46c8f748424194f"></a>
-### [hono](https://www.npmjs.com/package/hono) (version 4.13.13)
+<a id="60cfad82a16d1db8aa53af02ea3f9ddf36c48381605ec73855fe85cc3580934a"></a>
+### [hono](https://www.npmjs.com/package/hono) (version 4.13.23)
 License tags: MIT
 
 
