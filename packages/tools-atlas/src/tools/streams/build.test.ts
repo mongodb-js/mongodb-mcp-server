@@ -739,26 +739,67 @@ describe("StreamsBuildTool", () => {
                 expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
             });
 
-            it("should prompt again when round 2 is accepted with missing credentials", async () => {
-                const result = await run(
-                    {},
-                    {
-                        "kafka-credentials": {
-                            action: "accept",
-                            content: {
-                                bootstrapServers: "broker:9092",
-                                mechanism: "PLAIN",
-                                protocol: "SASL_SSL",
-                                username: "user",
-                            },
-                        },
-                    }
-                );
+            it.each([
+                {
+                    name: "password blank",
+                    first: { username: "user" },
+                    // The username is not secret, so it comes back prefilled.
+                    expectDefaults: { username: "user" },
+                },
+                {
+                    name: "username blank",
+                    first: { password: "pass" },
+                    // The password is a secret and is asked for again, never echoed.
+                    expectDefaults: {},
+                },
+            ])(
+                "should re-ask the whole round 2 form and complete creation when $name",
+                async ({ first, expectDefaults }) => {
+                    const credentialsContent = {
+                        bootstrapServers: "broker:9092",
+                        mechanism: "PLAIN",
+                        protocol: "SASL_SSL",
+                    };
 
-                expect(result.resultType).toBe("input_required");
-                expect(Object.keys(lastPrompt().schema.properties)).toContain("password");
-                expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
-            });
+                    // Round 2 accepted but incomplete: re-prompt, no creation.
+                    const incomplete = await run(
+                        {},
+                        { "kafka-credentials": { action: "accept", content: { ...credentialsContent, ...first } } }
+                    );
+                    expect(incomplete.resultType).toBe("input_required");
+                    const prompt = lastPrompt();
+                    expect(prompt.key).toBe("kafka-credentials");
+                    expect(Object.keys(prompt.schema.properties)).toEqual(
+                        expect.arrayContaining(["username", "password"])
+                    );
+                    for (const [field, value] of Object.entries(expectDefaults)) {
+                        expect(prompt.schema.properties[field]?.default).toBe(value);
+                    }
+                    expect(prompt.schema.properties.password?.default).toBeUndefined();
+                    expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+
+                    // The retry carries only the latest answers, which now complete the form.
+                    const done = await run(
+                        {},
+                        {
+                            "kafka-credentials": {
+                                action: "accept",
+                                content: { ...credentialsContent, username: "user", password: "pass" },
+                            },
+                        }
+                    );
+
+                    expect(done.isError).toBeUndefined();
+                    expect(mockApiClient.createStreamConnection).toHaveBeenCalledExactlyOnceWith(
+                        expect.objectContaining({
+                            body: expect.objectContaining({
+                                authentication: { mechanism: "PLAIN", username: "user", password: "pass" },
+                            }),
+                        }),
+                        expect.anything()
+                    );
+                }
+            );
         });
 
         it("should tell the agent not to collect secrets in chat when elicitation is unsupported", async () => {
@@ -1062,6 +1103,57 @@ describe("StreamsBuildTool", () => {
 
             expect(mockElicitation.readInput).toHaveBeenCalled();
             expect(result.resultType).toBe("input_required");
+        });
+    });
+
+    describe("createConnection - SchemaRegistry incomplete answers", () => {
+        it("should re-ask the whole form and complete creation after an incomplete answer", async () => {
+            type Responses = Record<string, { action: string; content?: Record<string, unknown> }>;
+            mockElicitation.readInput.mockImplementation((responses: Responses | undefined, key: string) => {
+                const response = responses?.[key];
+                if (!response) return undefined;
+                return response.action === "accept"
+                    ? { accepted: true, fields: response.content }
+                    : { accepted: false };
+            });
+            const run = async (inputResponses: Responses): Promise<CallToolResult> =>
+                (await tool["execute"](
+                    {
+                        ...baseArgs,
+                        resource: "connection",
+                        connectionName: "sr-incomplete",
+                        connectionType: "SchemaRegistry",
+                        connectionConfig: {},
+                    } as never,
+                    { request: { signal: new AbortController().signal, inputResponses } }
+                )) as CallToolResult;
+
+            // URL and username answered, password left blank.
+            const incomplete = await run({
+                "connection-fields": {
+                    action: "accept",
+                    content: { schemaRegistryUrl: "https://sr.example.com", username: "user" },
+                },
+            });
+            expect(incomplete.resultType).toBe("input_required");
+            const prompt = mockElicitation.inputRequired.mock.lastCall?.[0] as {
+                schema: { properties: Record<string, { default?: string }> };
+            };
+            expect(Object.keys(prompt.schema.properties).sort()).toEqual(["password", "schemaRegistryUrl", "username"]);
+            expect(prompt.schema.properties.schemaRegistryUrl?.default).toBe("https://sr.example.com");
+            expect(prompt.schema.properties.username?.default).toBe("user");
+            expect(prompt.schema.properties.password?.default).toBeUndefined();
+            expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+
+            // The retry carries only the latest answers, which now complete the form.
+            const done = await run({
+                "connection-fields": {
+                    action: "accept",
+                    content: { schemaRegistryUrl: "https://sr.example.com", username: "user", password: "pass" },
+                },
+            });
+            expect(done.isError).toBeUndefined();
+            expect(mockApiClient.createStreamConnection).toHaveBeenCalledOnce();
         });
     });
 

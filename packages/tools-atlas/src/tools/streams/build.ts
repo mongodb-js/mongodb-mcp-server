@@ -592,6 +592,10 @@ export class StreamsBuildTool extends StreamsToolBase {
                     "Do not ask for them in chat; they can create the connection in the Atlas UI or a client that supports elicitation."
             );
         }
+        // What the caller supplied before round 2's answers were merged in: the
+        // fields round 2's form actually asks for, so an incomplete answer can
+        // re-ask the whole form instead of just the leftover fields.
+        const suppliedConfig = structuredClone(config);
         if (credentials) {
             StreamsBuildTool.applyKafkaFields(credentials.fields, config);
         }
@@ -621,14 +625,12 @@ export class StreamsBuildTool extends StreamsToolBase {
             delete auth.username;
             delete auth.password;
         }
-        const awsAuth = auth.aws as Record<string, unknown> | undefined;
-        const missingFields = StreamsBuildTool.collectMissingFields([
-            { key: "bootstrapServers", present: !!config.bootstrapServers, schema: KAFKA_FIELDS.bootstrapServers },
-            { key: "roleArn", present: !isMskIam || !!awsAuth?.roleArn, schema: KAFKA_FIELDS.roleArn },
-            { key: "username", present: isMskIam || !!auth?.username, schema: KAFKA_FIELDS.username },
-            { key: "password", present: isMskIam || !!auth?.password, schema: KAFKA_FIELDS.password },
-            { key: "protocol", present: !!security?.protocol, schema: KAFKA_FIELDS.protocol },
-        ]);
+        const missingFields = StreamsBuildTool.collectMissingFields(
+            StreamsBuildTool.kafkaFieldChecks(config, isMskIam)
+        );
+        const formFields = StreamsBuildTool.collectMissingFields(
+            StreamsBuildTool.kafkaFieldChecks(suppliedConfig, isMskIam)
+        );
 
         if (missingFields.length === 0) {
             return null;
@@ -650,11 +652,28 @@ export class StreamsBuildTool extends StreamsToolBase {
             connectionType: "Kafka",
             config,
             missingFields,
+            formFields,
             contextFields,
             request,
             key: StreamsBuildTool.KAFKA_CREDENTIALS_KEY,
             applyFields: StreamsBuildTool.applyKafkaFields,
         });
+    }
+
+    private static kafkaFieldChecks(
+        cfg: Record<string, unknown>,
+        isMskIam: boolean
+    ): { key: string; present: boolean; schema: FieldSchema }[] {
+        const auth = cfg.authentication as Record<string, unknown> | undefined;
+        const security = cfg.security as Record<string, unknown> | undefined;
+        const awsAuth = auth?.aws as Record<string, unknown> | undefined;
+        return [
+            { key: "bootstrapServers", present: !!cfg.bootstrapServers, schema: KAFKA_FIELDS.bootstrapServers },
+            { key: "roleArn", present: !isMskIam || !!awsAuth?.roleArn, schema: KAFKA_FIELDS.roleArn },
+            { key: "username", present: isMskIam || !!auth?.username, schema: KAFKA_FIELDS.username },
+            { key: "password", present: isMskIam || !!auth?.password, schema: KAFKA_FIELDS.password },
+            { key: "protocol", present: !!security?.protocol, schema: KAFKA_FIELDS.protocol },
+        ];
     }
 
     private static applyKafkaFields(this: void, fields: Record<string, string>, cfg: Record<string, unknown>): void {
@@ -1097,6 +1116,7 @@ export class StreamsBuildTool extends StreamsToolBase {
         applyFields,
         additionalNote,
         key = StreamsBuildTool.ELICIT_INPUT_KEY,
+        formFields = missingFields,
         contextFields = [],
     }: {
         connectionType: string;
@@ -1105,6 +1125,12 @@ export class StreamsBuildTool extends StreamsToolBase {
         request: ToolRequest<IAtlasConfig>;
         /** Identifier the answers arrive under; one key per round of a multi-round flow. */
         key?: string;
+        /**
+         * Every field this round's form asks for, when that is wider than
+         * `missingFields` (which can shrink once earlier answers are merged
+         * into `config`). Defaults to `missingFields`.
+         */
+        formFields?: MissingField[];
         /** Already-known, non-secret fields repeated in the prompt so the round is self-contained. */
         contextFields?: MissingField[];
         applyFields: (fields: Record<string, string>, config: Record<string, unknown>) => void;
@@ -1134,11 +1160,19 @@ export class StreamsBuildTool extends StreamsToolBase {
                 applyFields(elicited.fields, config);
 
                 // Re-check: did the user leave any fields empty in the form?
-                const stillMissing = missingFields.filter((f) => !elicited.fields[f.key]);
+                const stillMissing = formFields.filter((f) => !elicited.fields[f.key]);
                 if (stillMissing.length > 0) {
                     // Ask again rather than failing, as the multi round-trip
-                    // spec recommends for incomplete answers.
-                    return buildPrompt(stillMissing);
+                    // spec recommends for incomplete answers. A retry carries
+                    // only the latest answers, so re-ask the whole form and
+                    // prefill what was already entered. Secrets are never
+                    // echoed back, so those are asked for again.
+                    return buildPrompt(
+                        formFields.map((f) => {
+                            const answered = elicited.fields[f.key];
+                            return answered && !f.secret ? { ...f, default: answered } : f;
+                        })
+                    );
                 }
                 return null;
             }
