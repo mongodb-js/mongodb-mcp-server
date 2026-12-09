@@ -739,6 +739,70 @@ describe("StreamsBuildTool", () => {
                 expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
             });
 
+            it("should re-ask the round 2 form when the answer clears the mechanism", async () => {
+                // Round 2 answered everything but with the mechanism cleared.
+                const incomplete = await run(
+                    {},
+                    {
+                        "kafka-credentials": {
+                            action: "accept",
+                            content: {
+                                bootstrapServers: "broker:9092",
+                                mechanism: "",
+                                protocol: "SASL_SSL",
+                                username: "user",
+                                password: "pass",
+                            },
+                        },
+                    }
+                );
+
+                expect(incomplete.resultType).toBe("input_required");
+                // Round 2 is re-issued self-contained, not round 1: the other
+                // answers are preserved as prefills instead of being dropped.
+                expect(lastPrompt().key).toBe("kafka-credentials");
+                const properties = lastPrompt().schema.properties;
+                expect(Object.keys(properties).sort()).toEqual([
+                    "bootstrapServers",
+                    "mechanism",
+                    "password",
+                    "protocol",
+                    "username",
+                ]);
+                expect(properties.mechanism?.default).toBeUndefined();
+                expect(properties.bootstrapServers?.default).toBe("broker:9092");
+                expect(properties.username?.default).toBe("user");
+                expect(properties.password?.default).toBeUndefined();
+                expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+
+                // The completing retry creates the connection.
+                const done = await run(
+                    {},
+                    {
+                        "kafka-credentials": {
+                            action: "accept",
+                            content: {
+                                bootstrapServers: "broker:9092",
+                                mechanism: "PLAIN",
+                                protocol: "SASL_SSL",
+                                username: "user",
+                                password: "pass",
+                            },
+                        },
+                    }
+                );
+
+                expect(done.isError).toBeUndefined();
+                expect(mockApiClient.createStreamConnection).toHaveBeenCalledExactlyOnceWith(
+                    expect.objectContaining({
+                        body: expect.objectContaining({
+                            authentication: { mechanism: "PLAIN", username: "user", password: "pass" },
+                        }),
+                    }),
+                    expect.anything()
+                );
+            });
+
             it.each([
                 {
                     name: "password blank",

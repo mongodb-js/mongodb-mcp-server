@@ -602,7 +602,12 @@ export class StreamsBuildTool extends StreamsToolBase {
         const auth = config.authentication as Record<string, unknown> | undefined;
         const security = config.security as Record<string, unknown> | undefined;
 
-        if (!auth?.mechanism) {
+        // A round-2 answer that cleared the mechanism is an incomplete round-2
+        // response, not a reason to restart at round 1: the fallback would drop
+        // the other answers the user just gave, and a retry carries only the
+        // latest round. Fall through to the round-2 prompt, which re-asks the
+        // whole form.
+        if (!auth?.mechanism && !credentials) {
             const mechanismFields = StreamsBuildTool.collectMissingFields([
                 { key: "bootstrapServers", present: !!config.bootstrapServers, schema: KAFKA_FIELDS.bootstrapServers },
                 { key: "mechanism", present: false, schema: KAFKA_FIELDS.mechanism },
@@ -619,8 +624,8 @@ export class StreamsBuildTool extends StreamsToolBase {
             return result ?? this.validateKafkaConfig(config, request);
         }
 
-        const isMskIam = auth.mechanism === "AWS_MSK_IAM";
-        if (isMskIam) {
+        const isMskIam = auth?.mechanism === "AWS_MSK_IAM";
+        if (isMskIam && auth) {
             // SASL credentials do not apply to MSK IAM and must not be sent to Atlas.
             delete auth.username;
             delete auth.password;
@@ -644,7 +649,7 @@ export class StreamsBuildTool extends StreamsToolBase {
                 ...KAFKA_FIELDS.bootstrapServers,
                 default: asString(config.bootstrapServers),
             },
-            { key: "mechanism", ...KAFKA_FIELDS.mechanism, default: asString(auth.mechanism) },
+            { key: "mechanism", ...KAFKA_FIELDS.mechanism, default: asString(auth?.mechanism) },
             { key: "protocol", ...KAFKA_FIELDS.protocol, default: asString(security?.protocol) },
         ].filter((f) => f.default);
 
@@ -669,6 +674,10 @@ export class StreamsBuildTool extends StreamsToolBase {
         const awsAuth = auth?.aws as Record<string, unknown> | undefined;
         return [
             { key: "bootstrapServers", present: !!cfg.bootstrapServers, schema: KAFKA_FIELDS.bootstrapServers },
+            // Included so a round-2 answer that cleared the mechanism is
+            // re-asked (with the rest of the form) instead of slipped through
+            // or sent to Atlas without one.
+            { key: "mechanism", present: !!auth?.mechanism, schema: KAFKA_FIELDS.mechanism },
             { key: "roleArn", present: !isMskIam || !!awsAuth?.roleArn, schema: KAFKA_FIELDS.roleArn },
             { key: "username", present: isMskIam || !!auth?.username, schema: KAFKA_FIELDS.username },
             { key: "password", present: isMskIam || !!auth?.password, schema: KAFKA_FIELDS.password },
