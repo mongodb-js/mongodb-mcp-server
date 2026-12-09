@@ -55,9 +55,13 @@ const ConnectionType = z.enum([
 interface FieldSchema {
     title: string;
     description: string;
+    /** True for credentials the agent must never collect from the user in chat. */
+    secret?: boolean;
 }
 
-type MissingField = FieldSchema & { key: string };
+const asString = (value: unknown): string => (typeof value === "string" ? value : "");
+
+type MissingField = FieldSchema & { key: string; default?: string };
 
 type MissingFieldsParams = {
     connectionType: string;
@@ -85,6 +89,7 @@ const KAFKA_FIELDS = {
     },
     password: {
         title: "Password",
+        secret: true,
         description: "SASL password for Kafka authentication",
     },
     protocol: {
@@ -127,6 +132,7 @@ const SCHEMA_REGISTRY_FIELDS = {
     },
     password: {
         title: "Password",
+        secret: true,
         description: "Password for Schema Registry authentication",
     },
 } as const satisfies Record<string, FieldSchema>;
@@ -143,6 +149,7 @@ const DATA_CATALOG_FIELDS = {
     },
     clientSecret: {
         title: "Databricks Client Secret",
+        secret: true,
         description: "Sensitive OAuth client secret. It is never returned by Atlas.",
     },
     account: {
@@ -159,6 +166,7 @@ const DATA_CATALOG_FIELDS = {
     },
     privateKey: {
         title: "Snowflake Private Key",
+        secret: true,
         description: "Sensitive unencrypted PKCS#8 PEM private key. It is never returned by Atlas.",
     },
 } as const satisfies Record<string, FieldSchema>;
@@ -567,12 +575,29 @@ export class StreamsBuildTool extends StreamsToolBase {
         config: Record<string, unknown>,
         request: ToolRequest<IAtlasConfig>
     ): CallToolResult | InputRequiredResult | null {
+        // The required authentication fields depend on the mechanism, so Kafka
+        // is elicited in two rounds, each under its own key. A multi round-trip
+        // retry carries only the latest round's answers, so round 2 is
+        // self-contained: it repeats the (non-secret) round 1 fields with
+        // defaults, and is read first so round 1 is never re-asked.
+        const credentials = this.server.elicitation.readInput(
+            request.inputResponses,
+            StreamsBuildTool.KAFKA_CREDENTIALS_KEY
+        );
+        if (credentials?.accepted === false) {
+            // Without this, the empty config would send the user back to round 1
+            // after they explicitly declined round 2.
+            throw new ConfirmationDeclinedError(
+                "Cannot create Kafka connection — the user declined to provide the Kafka credentials. " +
+                    "Do not ask for them in chat; they can create the connection in the Atlas UI or a client that supports elicitation."
+            );
+        }
+        if (credentials) {
+            StreamsBuildTool.applyKafkaFields(credentials.fields, config);
+        }
         const auth = config.authentication as Record<string, unknown> | undefined;
         const security = config.security as Record<string, unknown> | undefined;
 
-        // The required authentication fields depend on the mechanism. Ask for the
-        // mechanism first, then validate again to collect either IAM role details
-        // or SASL credentials rather than presenting incompatible fields together.
         if (!auth?.mechanism) {
             const mechanismFields = StreamsBuildTool.collectMissingFields([
                 { key: "bootstrapServers", present: !!config.bootstrapServers, schema: KAFKA_FIELDS.bootstrapServers },
@@ -584,13 +609,8 @@ export class StreamsBuildTool extends StreamsToolBase {
                 config,
                 missingFields: mechanismFields,
                 request,
-                applyFields: (fields, cfg) => {
-                    if (fields.bootstrapServers) cfg.bootstrapServers = fields.bootstrapServers;
-                    if (!cfg.authentication) cfg.authentication = {};
-                    if (fields.mechanism) (cfg.authentication as Record<string, unknown>).mechanism = fields.mechanism;
-                    if (!cfg.security) cfg.security = {};
-                    if (fields.protocol) (cfg.security as Record<string, unknown>).protocol = fields.protocol;
-                },
+                key: StreamsBuildTool.ELICIT_INPUT_KEY,
+                applyFields: StreamsBuildTool.applyKafkaFields,
             });
             return result ?? this.validateKafkaConfig(config, request);
         }
@@ -614,27 +634,43 @@ export class StreamsBuildTool extends StreamsToolBase {
             return null;
         }
 
+        // Round 2: repeat the non-secret round 1 answers so this round is
+        // self-contained, defaulting them to what the user already chose.
+        const contextFields: MissingField[] = [
+            {
+                key: "bootstrapServers",
+                ...KAFKA_FIELDS.bootstrapServers,
+                default: asString(config.bootstrapServers),
+            },
+            { key: "mechanism", ...KAFKA_FIELDS.mechanism, default: asString(auth.mechanism) },
+            { key: "protocol", ...KAFKA_FIELDS.protocol, default: asString(security?.protocol) },
+        ].filter((f) => f.default);
+
         return this.elicitOrReportMissing({
             connectionType: "Kafka",
             config,
             missingFields,
+            contextFields,
             request,
-            applyFields: (fields, cfg) => {
-                if (fields.bootstrapServers) cfg.bootstrapServers = fields.bootstrapServers;
-                if (!cfg.authentication) cfg.authentication = {};
-                const authObj = cfg.authentication as Record<string, unknown>;
-                if (fields.mechanism) authObj.mechanism = fields.mechanism;
-                if (fields.username) authObj.username = fields.username;
-                if (fields.password) authObj.password = fields.password;
-                if (fields.roleArn) {
-                    if (!authObj.aws) authObj.aws = {};
-                    (authObj.aws as Record<string, unknown>).roleArn = fields.roleArn;
-                }
-                if (!cfg.security) cfg.security = {};
-                const secObj = cfg.security as Record<string, unknown>;
-                if (fields.protocol) secObj.protocol = fields.protocol;
-            },
+            key: StreamsBuildTool.KAFKA_CREDENTIALS_KEY,
+            applyFields: StreamsBuildTool.applyKafkaFields,
         });
+    }
+
+    private static applyKafkaFields(this: void, fields: Record<string, string>, cfg: Record<string, unknown>): void {
+        if (fields.bootstrapServers) cfg.bootstrapServers = fields.bootstrapServers;
+        if (!cfg.authentication) cfg.authentication = {};
+        const authObj = cfg.authentication as Record<string, unknown>;
+        if (fields.mechanism) authObj.mechanism = fields.mechanism;
+        if (fields.username) authObj.username = fields.username;
+        if (fields.password) authObj.password = fields.password;
+        if (fields.roleArn) {
+            if (!authObj.aws) authObj.aws = {};
+            (authObj.aws as Record<string, unknown>).roleArn = fields.roleArn;
+        }
+        if (!cfg.security) cfg.security = {};
+        const secObj = cfg.security as Record<string, unknown>;
+        if (fields.protocol) secObj.protocol = fields.protocol;
     }
 
     private validateClusterConfig(
@@ -1050,6 +1086,9 @@ export class StreamsBuildTool extends StreamsToolBase {
      */
     private static readonly ELICIT_INPUT_KEY = "connection-fields";
 
+    /** Kafka round 1 uses ELICIT_INPUT_KEY (mechanism); round 2 asks for mechanism-specific credentials. */
+    private static readonly KAFKA_CREDENTIALS_KEY = "kafka-credentials";
+
     private elicitOrReportMissing({
         connectionType,
         config,
@@ -1057,11 +1096,17 @@ export class StreamsBuildTool extends StreamsToolBase {
         request,
         applyFields,
         additionalNote,
+        key = StreamsBuildTool.ELICIT_INPUT_KEY,
+        contextFields = [],
     }: {
         connectionType: string;
         config: Record<string, unknown>;
         missingFields: MissingField[];
         request: ToolRequest<IAtlasConfig>;
+        /** Identifier the answers arrive under; one key per round of a multi-round flow. */
+        key?: string;
+        /** Already-known, non-secret fields repeated in the prompt so the round is self-contained. */
+        contextFields?: MissingField[];
         applyFields: (fields: Record<string, string>, config: Record<string, unknown>) => void;
         additionalNote?: string;
     }): CallToolResult | InputRequiredResult | null {
@@ -1071,11 +1116,19 @@ export class StreamsBuildTool extends StreamsToolBase {
             return StreamsBuildTool.missingFieldsResponse({ connectionType, missingFields, additionalNote });
         }
 
-        const schema = StreamsBuildTool.buildElicitationSchema(connectionType, missingFields);
+        const buildPrompt = (fields: MissingField[]): InputRequiredResult =>
+            this.server.elicitation.inputRequired({
+                key,
+                message: `The following information is required to create the ${connectionType} connection.`,
+                schema: StreamsBuildTool.buildElicitationSchema(connectionType, [
+                    ...contextFields.filter((c) => !fields.some((f) => f.key === c.key)),
+                    ...fields,
+                ]),
+            });
 
         // Re-entry: apply the answers from the previous `input_required` round
         // (if any) instead of eliciting again.
-        const elicited = this.server.elicitation.readInput(request.inputResponses, StreamsBuildTool.ELICIT_INPUT_KEY);
+        const elicited = this.server.elicitation.readInput(request.inputResponses, key);
         if (elicited !== undefined) {
             if (elicited.accepted) {
                 applyFields(elicited.fields, config);
@@ -1083,11 +1136,9 @@ export class StreamsBuildTool extends StreamsToolBase {
                 // Re-check: did the user leave any fields empty in the form?
                 const stillMissing = missingFields.filter((f) => !elicited.fields[f.key]);
                 if (stillMissing.length > 0) {
-                    return StreamsBuildTool.missingFieldsResponse({
-                        connectionType,
-                        missingFields: stillMissing,
-                        additionalNote,
-                    });
+                    // Ask again rather than failing, as the multi round-trip
+                    // spec recommends for incomplete answers.
+                    return buildPrompt(stillMissing);
                 }
                 return null;
             }
@@ -1098,11 +1149,7 @@ export class StreamsBuildTool extends StreamsToolBase {
         }
 
         // First entry: ask for the missing fields.
-        return this.server.elicitation.inputRequired({
-            key: StreamsBuildTool.ELICIT_INPUT_KEY,
-            message: `The following information is required to create the ${connectionType} connection.`,
-            schema,
-        });
+        return buildPrompt(missingFields);
     }
 
     private static collectMissingFields(
@@ -1112,12 +1159,13 @@ export class StreamsBuildTool extends StreamsToolBase {
     }
 
     private static buildElicitationSchema(_connectionType: string, missingFields: MissingField[]): ElicitRequestSchema {
-        const properties: Record<string, { type: "string"; title: string; description: string }> = {};
+        const properties: Record<string, { type: "string"; title: string; description: string; default?: string }> = {};
         for (const field of missingFields) {
             properties[field.key] = {
                 type: "string" as const,
                 title: field.title,
                 description: field.description,
+                ...(field.default !== undefined && { default: field.default }),
             };
         }
         return {
@@ -1136,7 +1184,9 @@ export class StreamsBuildTool extends StreamsToolBase {
         const note = additionalNote ? `\n\n${additionalNote}` : "";
         return (
             `Cannot create ${connectionType} connection — the following required information is missing:\n${list}\n\n` +
-            `Please ask the user to provide these values and retry.${note}`
+            (missingFields.some((f) => f.secret)
+                ? `This includes secrets: do not ask the user to share them in chat. Ask them to create the connection in the Atlas UI, or use a client that supports elicitation.${note}`
+                : `Please ask the user to provide these values and retry.${note}`)
         );
     }
 

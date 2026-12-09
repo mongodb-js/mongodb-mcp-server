@@ -207,6 +207,12 @@ describe("Elicitation (multi-round-trip builders/readers)", () => {
             expect(elicitation.readInput({ [key]: { action: "cancel" } }, key)).toEqual({ accepted: false });
         });
 
+        it("returns undefined when this round has no response for the key", () => {
+            expect(
+                elicitation.readInput({ "other-key": { action: "accept", content: { username: "admin" } } }, key)
+            ).toBeUndefined();
+        });
+
         it("filters out non-string field values", () => {
             expect(
                 elicitation.readInput(

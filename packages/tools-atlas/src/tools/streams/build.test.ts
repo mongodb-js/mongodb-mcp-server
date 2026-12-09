@@ -543,7 +543,10 @@ describe("StreamsBuildTool", () => {
             mockElicitation.supportsElicitation.mockReturnValue(false);
             const expectedResult = await exec(args);
             mockElicitation.supportsElicitation.mockReturnValue(true);
-            mockElicitation.readInput.mockReturnValue({ accepted: false });
+            // Only round 1 (the default key) is declined; round 2 has no answer yet.
+            mockElicitation.readInput.mockImplementation((_responses: unknown, key: string) =>
+                key === "connection-fields" ? { accepted: false } : undefined
+            );
             const observe = vi.spyOn(server.metrics.get("toolExecutionDuration"), "observe");
             const emitEvents = vi.spyOn(server.telemetry, "emitEvents");
             const errorLog = vi.spyOn(server.logger, "error");
@@ -618,32 +621,165 @@ describe("StreamsBuildTool", () => {
             expect((result.content[0] as { text: string }).text).toContain("kafka1");
         });
 
-        it("should elicit an IAM role after AWS_MSK_IAM is selected", async () => {
-            // Round 1: the user selects the mechanism (MSK IAM) along with
-            // bootstrapServers and protocol; re-validation then asks for the
-            // IAM role ARN that AWS_MSK_IAM requires instead of SASL credentials.
-            mockElicitation.readInput.mockReturnValueOnce({
-                accepted: true,
-                fields: {
-                    bootstrapServers: "broker:9098",
-                    mechanism: "AWS_MSK_IAM",
-                    protocol: "SASL_SSL",
-                },
+        describe("two-round Kafka elicitation", () => {
+            type Responses = Record<string, { action: string; content?: Record<string, unknown> }>;
+
+            // Mirrors the real Elicitation.readInput: undefined when the round
+            // carries no answer for the key, accepted/declined otherwise.
+            beforeEach(() => {
+                mockElicitation.readInput.mockImplementation((responses: Responses | undefined, key: string) => {
+                    const response = responses?.[key];
+                    if (!response) return undefined;
+                    if (response.action !== "accept") return { accepted: false };
+                    return { accepted: true, fields: response.content };
+                });
             });
+
+            const run = async (
+                connectionConfig: Record<string, unknown>,
+                inputResponses?: Responses
+            ): Promise<CallToolResult> =>
+                (await tool["execute"](
+                    {
+                        ...baseArgs,
+                        resource: "connection",
+                        connectionName: "kafka1",
+                        connectionType: "Kafka",
+                        connectionConfig,
+                    } as never,
+                    { request: { signal: new AbortController().signal, inputResponses } }
+                )) as CallToolResult;
+
+            const lastPrompt = (): { key: string; schema: { properties: Record<string, { default?: string }> } } =>
+                mockElicitation.inputRequired.mock.lastCall?.[0] as never;
+
+            it.each([
+                {
+                    name: "PLAIN",
+                    mechanism: "PLAIN",
+                    secrets: { username: "user", password: "pass" },
+                    expectedAuth: { mechanism: "PLAIN", username: "user", password: "pass" },
+                    expectedFields: ["username", "password"],
+                },
+                {
+                    name: "AWS_MSK_IAM",
+                    mechanism: "AWS_MSK_IAM",
+                    secrets: { roleArn: "arn:aws:iam::123456789012:role/msk-access" },
+                    expectedAuth: {
+                        mechanism: "AWS_MSK_IAM",
+                        aws: { roleArn: "arn:aws:iam::123456789012:role/msk-access" },
+                    },
+                    expectedFields: ["roleArn"],
+                },
+            ])(
+                "should complete the full $name sequence",
+                async ({ mechanism, secrets, expectedAuth, expectedFields }) => {
+                    // Initial call: round 1 prompt for bootstrap servers, mechanism, protocol.
+                    const initial = await run({});
+                    expect(initial.resultType).toBe("input_required");
+                    expect(lastPrompt().key).toBe("connection-fields");
+
+                    // Round 1 retry carries only round 1's answers: ask round 2, not an error.
+                    const round1 = await run(
+                        {},
+                        {
+                            "connection-fields": {
+                                action: "accept",
+                                content: { bootstrapServers: "broker:9092", mechanism, protocol: "SASL_SSL" },
+                            },
+                        }
+                    );
+                    expect(round1.resultType).toBe("input_required");
+                    expect(round1.isError).toBeUndefined();
+                    const prompt = lastPrompt();
+                    expect(prompt.key).not.toBe("connection-fields");
+                    expect(Object.keys(prompt.schema.properties).sort()).toEqual(
+                        [...expectedFields, "bootstrapServers", "mechanism", "protocol"].sort()
+                    );
+                    expect(prompt.schema.properties.bootstrapServers?.default).toBe("broker:9092");
+                    expect(prompt.schema.properties.mechanism?.default).toBe(mechanism);
+                    expect(prompt.schema.properties.protocol?.default).toBe("SASL_SSL");
+                    expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+
+                    // Round 2 retry carries only round 2's answers (the latest round).
+                    const round2 = await run(
+                        {},
+                        {
+                            [prompt.key]: {
+                                action: "accept",
+                                content: {
+                                    bootstrapServers: "broker:9092",
+                                    mechanism,
+                                    protocol: "SASL_SSL",
+                                    ...secrets,
+                                },
+                            },
+                        }
+                    );
+
+                    expect(round2.isError).toBeUndefined();
+                    expect(mockApiClient.createStreamConnection).toHaveBeenCalledExactlyOnceWith(
+                        expect.objectContaining({
+                            body: expect.objectContaining({
+                                bootstrapServers: "broker:9092",
+                                authentication: expectedAuth,
+                                security: { protocol: "SASL_SSL" },
+                            }),
+                        }),
+                        expect.anything()
+                    );
+                }
+            );
+
+            it("should not re-ask round 1 when the user declines round 2", async () => {
+                await expect(run({}, { "kafka-credentials": { action: "cancel" } })).rejects.toThrow(
+                    /declined to provide the Kafka credentials/
+                );
+                expect(mockElicitation.inputRequired).not.toHaveBeenCalled();
+                expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+            });
+
+            it("should prompt again when round 2 is accepted with missing credentials", async () => {
+                const result = await run(
+                    {},
+                    {
+                        "kafka-credentials": {
+                            action: "accept",
+                            content: {
+                                bootstrapServers: "broker:9092",
+                                mechanism: "PLAIN",
+                                protocol: "SASL_SSL",
+                                username: "user",
+                            },
+                        },
+                    }
+                );
+
+                expect(result.resultType).toBe("input_required");
+                expect(Object.keys(lastPrompt().schema.properties)).toContain("password");
+                expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+            });
+        });
+
+        it("should tell the agent not to collect secrets in chat when elicitation is unsupported", async () => {
+            mockElicitation.supportsElicitation.mockReturnValue(false);
 
             const result = await exec({
                 ...baseArgs,
                 resource: "connection",
-                connectionName: "msk-iam",
+                connectionName: "kafka1",
                 connectionType: "Kafka",
-                connectionConfig: {},
+                connectionConfig: {
+                    bootstrapServers: "broker:9092",
+                    authentication: { mechanism: "PLAIN" },
+                    security: { protocol: "SASL_SSL" },
+                },
             });
 
-            expect(result.resultType).toBe("input_required");
-            const roleElicitationParams = mockElicitation.inputRequired.mock.calls[0]?.[0] as {
-                schema: { required: string[]; properties: Record<string, unknown> };
-            };
-            expect(roleElicitationParams.schema.properties).toEqual({ roleArn: expect.any(Object) });
+            const text = (result.content[0] as { text: string }).text;
+            expect(result.isError).toBe(true);
+            expect(text).toContain("Atlas UI");
+            expect(text).not.toContain("ask the user to provide these values");
         });
 
         it("should throw when connectionName is missing", async () => {
