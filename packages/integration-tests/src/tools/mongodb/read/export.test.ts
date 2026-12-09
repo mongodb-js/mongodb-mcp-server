@@ -693,6 +693,7 @@ describeWithMongoDB({
                 expect(spy).toHaveBeenCalledOnce();
                 const options = spy.mock.calls[0]?.[3];
                 expect(options?.maxTimeMS).toEqual(60_000);
+                expect(options).not.toHaveProperty("timeoutMS");
             });
         }
     },
