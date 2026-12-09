@@ -72,7 +72,11 @@ export class DeleteManyTool extends MongoDBToolBase {
             });
         }
 
-        const result = await provider.deleteMany(database, collection, filter);
+        // Only the time limit: aborting a write mid-flight would not undo it on the server.
+        const { maxTimeMS } = await this.getOperationOptions(context.request, connectionId);
+        const result = await provider.deleteMany(database, collection, filter, {
+            ...(maxTimeMS !== undefined && { maxTimeMS }),
+        });
 
         return {
             content: [

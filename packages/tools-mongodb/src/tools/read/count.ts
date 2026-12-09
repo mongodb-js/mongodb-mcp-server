@@ -72,7 +72,7 @@ export class CountTool extends MongoDBToolBase {
         }
 
         const count = await provider.countDocuments(database, collection, query, {
-            ...this.getOperationOptions(request),
+            ...(await this.getOperationOptions(request, connectionId)),
         });
 
         return {

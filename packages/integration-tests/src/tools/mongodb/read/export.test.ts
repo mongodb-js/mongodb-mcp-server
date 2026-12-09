@@ -670,7 +670,7 @@ describeWithMongoDB({
             },
         ];
         for (const { name, method, exportTarget } of targets) {
-            it(`applies exportTimeoutMs as the ${name} cursor timeoutMS`, async () => {
+            it(`applies exportTimeoutMs as the ${name} cursor maxTimeMS`, async () => {
                 const connectionId = await integration.connectMcpClient();
                 const entry = await integration.mcpServer().connectionRegistry.peek(connectionId);
                 expectDefined(entry);
@@ -692,7 +692,7 @@ describeWithMongoDB({
                 );
                 expect(spy).toHaveBeenCalledOnce();
                 const options = spy.mock.calls[0]?.[3];
-                expect(options?.timeoutMS).toEqual(60_000);
+                expect(options?.maxTimeMS).toEqual(60_000);
             });
         }
     },

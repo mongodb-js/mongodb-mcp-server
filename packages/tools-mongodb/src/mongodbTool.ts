@@ -54,8 +54,8 @@ export type IMongoDBConfig = IToolConfig & {
     aggregationCountTimeoutMs: number;
     /**
      * Time in milliseconds after which an export expires. The export tool also
-     * uses it as the driver `timeoutMS` for the export's cursor, replacing the
-     * connection-level `timeoutMs`.
+     * uses it as the server-side `maxTimeMS` for the export's cursor, replacing
+     * the connection-level `timeoutMs`.
      */
     exportTimeoutMs?: number;
 };
@@ -117,6 +117,13 @@ function configuredConnectionIdDescription(connectionIds: readonly string[]): st
 
 export type MongoDBToolServer = ToolServer<MongoDBToolServices>;
 
+/** Options shared by the service provider operations a tool runs. */
+export type OperationOptions = {
+    signal?: AbortSignal;
+    /** Server-side time limit in milliseconds. */
+    maxTimeMS?: number;
+};
+
 export abstract class MongoDBToolBase extends ToolBase<MongoDBToolServer> {
     static category: ToolCategory = "mongodb";
 
@@ -155,32 +162,36 @@ export abstract class MongoDBToolBase extends ToolBase<MongoDBToolServer> {
     }
 
     /**
-     * Returns common operation options (signal) to pass to service provider methods.
+     * Returns the common options (signal and server-side time limit) to pass to
+     * service provider methods running on the given connection.
      *
-     * Timeouts are enforced through the connection's client-level driver
-     * `timeoutMS` (see `timeoutMs` config), not as per-operation `maxTimeMS`:
-     * the driver silently derives the server-side `maxTimeMS` from the
-     * remaining client timeout, and rejects the pair outright for explain.
+     * The time limit is the connection's operation timeout (see the `timeoutMs`
+     * config), applied as the server-side `maxTimeMS`. It is omitted when the
+     * connection has no limit.
      */
-    protected getOperationOptions(request: ToolRequest<IMongoDBConfig>): { signal?: AbortSignal } {
+    protected async getOperationOptions(
+        request: ToolRequest<IMongoDBConfig>,
+        connectionId: string
+    ): Promise<OperationOptions> {
+        const timeoutMs = (await this.peekConnection(connectionId))?.operationTimeoutMs;
         return {
             ...(request.signal && { signal: request.signal }),
+            ...(timeoutMs !== undefined && timeoutMs > 0 && { maxTimeMS: timeoutMs }),
         };
     }
 
     /**
      * Options bounding the internal count phase of find and aggregate. The
-     * count runs alongside the main operation, so it gets its own client
-     * timeout: the smaller of the connection's `timeoutMS` and the configured
-     * count cap. A server-side `maxTimeMS` alone would be overridden by the
-     * connection-level CSOT budget. An unset or `0` connection timeout disables
-     * CSOT, in which case the cap is used as-is.
+     * count runs alongside the main operation, so it gets its own server-side
+     * time limit: the smaller of the operation's `maxTimeMS` and the configured
+     * count cap. Without an operation limit the cap is used as-is.
      */
-    protected getCountPhaseTimeoutOptions(provider: NodeDriverServiceProvider, cap: number): { timeoutMS: number } {
-        const connectionTimeoutMs = provider.mongoClient.timeoutMS;
-        const timeoutMS =
-            connectionTimeoutMs !== undefined && connectionTimeoutMs > 0 ? Math.min(connectionTimeoutMs, cap) : cap;
-        return { timeoutMS };
+    protected getCountPhaseTimeoutOptions(operationOptions: OperationOptions, cap: number): OperationOptions {
+        const { maxTimeMS } = operationOptions;
+        return {
+            ...(operationOptions.signal && { signal: operationOptions.signal }),
+            maxTimeMS: maxTimeMS !== undefined ? Math.min(maxTimeMS, cap) : cap,
+        };
     }
 
     /**

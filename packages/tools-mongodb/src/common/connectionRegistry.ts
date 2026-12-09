@@ -182,6 +182,16 @@ export class ConnectionEntry {
     }
 
     /**
+     * Server-side time limit in milliseconds for operations on this
+     * connection, applied by tools as `maxTimeMS`. `undefined` while the entry
+     * is not connected or when no limit was resolved for it.
+     */
+    get operationTimeoutMs(): number | undefined {
+        const state = this.state;
+        return state.tag === "connected" ? state.operationTimeoutMs : undefined;
+    }
+
+    /**
      * Invokes the revocation cleanup supplied at creation and disarms it, so
      * the cleanup runs at most once even when triggered both directly and by
      * a later revocation.

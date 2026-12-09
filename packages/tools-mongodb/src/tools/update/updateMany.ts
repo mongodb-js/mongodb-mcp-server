@@ -83,8 +83,11 @@ export class UpdateManyTool extends MongoDBToolBase {
             });
         }
 
+        // Only the time limit: aborting a write mid-flight would not undo it on the server.
+        const { maxTimeMS } = await this.getOperationOptions(context.request, connectionId);
         const result = await provider.updateMany(database, collection, filter, update, {
             upsert,
+            ...(maxTimeMS !== undefined && { maxTimeMS }),
         });
 
         let message: string;

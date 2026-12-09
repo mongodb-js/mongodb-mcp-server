@@ -119,13 +119,13 @@ describeWithMongoDB({
                             authType: "scram",
                             hostType: "local",
                         },
-                        errorReason: "Unable to parse localhost:xxxxx with URL",
+                        errorReason: "Unable to parse host with URL",
                     });
                 });
                 it("should be marked explicitly as errored and expose the error reason", () => {
                     expect(manager.currentConnectionState.tag).toEqual("errored");
                     expect((manager.currentConnectionState as ConnectionStateErrored).errorReason).toContain(
-                        "Unable to parse localhost:xxxxx with URL"
+                        "Unable to parse host with URL"
                     );
                 });
             });
@@ -150,7 +150,7 @@ describeWithMongoDB({
                             authType: "scram",
                             hostType: "atlas",
                         },
-                        errorReason: "Unable to parse localhost:xxxxx with URL",
+                        errorReason: "Unable to parse host with URL",
                     });
                 });
                 it("should be marked explicitly as errored", () => {
@@ -438,8 +438,10 @@ describeWithMongoDB({
                         ...(testCase.driverOptions && { driverOptions: testCase.driverOptions }),
                     });
                     expect(state.tag).toEqual("connected");
-                    const { serviceProvider } = state as ConnectionStateConnected;
-                    expect(serviceProvider.mongoClient.timeoutMS).toEqual(testCase.expected);
+                    const { serviceProvider, operationTimeoutMs } = state as ConnectionStateConnected;
+                    expect(operationTimeoutMs).toEqual(testCase.expected);
+                    // The driver ignores timeoutMS, so it is never forwarded.
+                    expect(serviceProvider.mongoClient.options.timeoutMS).toBeUndefined();
                 } finally {
                     await manager.close().catch(() => undefined);
                 }

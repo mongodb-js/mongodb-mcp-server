@@ -53,7 +53,7 @@ export type ConnectionStoreConfig = ConnectionDriverConfig & {
     connectionConnectTimeoutMs?: number;
     transport: "stdio" | "http";
     httpHost: string;
-    /** Client-side operation timeout (CSOT) applied as the driver `timeoutMS`. */
+    /** Server-side time limit in milliseconds that tools apply as `maxTimeMS` to their operations. */
     timeoutMs?: number;
     /** @deprecated Use `timeoutMs`. Resolved here so directly-constructed configs keep working. */
     maxTimeMS?: number;

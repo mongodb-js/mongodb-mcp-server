@@ -74,7 +74,6 @@ export const defaultDriverOptions: MongoshConnectionInfo["driverOptions"] = {
     writeConcern: {
         w: "majority",
     },
-    timeoutMS: DEFAULT_OPERATION_TIMEOUT_MS,
     proxy: { useEnvironmentVariableProxies: true },
     applyProxyToOIDC: true,
 };
@@ -84,16 +83,25 @@ export class ConnectionStateConnected implements ConnectionState {
 
     public serviceProvider: NodeDriverServiceProvider;
     public connectionStringInfo?: ConnectionStringInfo;
+    /**
+     * Server-side time limit in milliseconds that tools apply as `maxTimeMS`
+     * to the operations they run on this connection. `0` or unset means no
+     * limit.
+     */
+    public readonly operationTimeoutMs?: number;
 
     constructor({
         serviceProvider,
         connectionStringInfo,
+        operationTimeoutMs,
     }: {
         serviceProvider: NodeDriverServiceProvider;
         connectionStringInfo?: ConnectionStringInfo;
+        operationTimeoutMs?: number;
     }) {
         this.serviceProvider = serviceProvider;
         this.connectionStringInfo = connectionStringInfo;
+        this.operationTimeoutMs = operationTimeoutMs;
     }
 
     private _isSearchSupported?: boolean;
@@ -337,9 +345,10 @@ export type ConnectionManagerOptions = {
      */
     driverConfig?: ConnectionDriverConfig;
     /**
-     * Client-side operation timeout (CSOT) applied as the driver `timeoutMS`
-     * on every connection, overriding the MCP default. When unset, the
-     * connection's own driver `timeoutMS` or {@link DEFAULT_OPERATION_TIMEOUT_MS} is used.
+     * Server-side time limit in milliseconds for the operations tools run on
+     * every connection, applied as `maxTimeMS`. Overrides the MCP default.
+     * When unset, a `timeoutMS` in the connection's own driver options or
+     * {@link DEFAULT_OPERATION_TIMEOUT_MS} is used. `0` disables the limit.
      */
     timeoutMs?: number;
     /** Optional event emitter shared with the OIDC plugin to receive `mongodb-oidc-plugin:auth-*` notifications. */
@@ -370,6 +379,8 @@ export class MCPConnectionManager extends ConnectionManager {
     private readonly connectionInfo: ConnectionInfo;
     private readonly driverConfig: ConnectionDriverConfig;
     private readonly timeoutMs: number | undefined;
+    /** The operation timeout resolved for the most recent connect, carried into the OIDC `connected` state. */
+    private operationTimeoutMs: number | undefined;
     private logger: LoggerBase;
 
     /**
@@ -380,8 +391,8 @@ export class MCPConnectionManager extends ConnectionManager {
      * @param options.connectionInfo - Transport / browser hints for OIDC auth inference.
      * @param options.driverConfig - Server-configured connection settings applied to
      * connects without explicit driver options.
-     * @param options.timeoutMs - Client-side operation timeout (CSOT) applied as the
-     * driver `timeoutMS` on every connection.
+     * @param options.timeoutMs - Server-side time limit applied as `maxTimeMS` to the
+     * operations tools run on every connection.
      * @param options.bus - Optional event emitter shared with the OIDC plugin.
      */
     constructor({
@@ -477,16 +488,17 @@ export class MCPConnectionManager extends ConnectionManager {
                 hostType: settings.hostType,
             });
 
+            // The driver ignores `timeoutMS` (it is deprecated and a no-op), so
+            // it is never forwarded. A value in the connection's own driver
+            // options still sets the operation timeout tools apply as
+            // `maxTimeMS`. Precedence: server config, then the connection's
+            // own driver options, then the default.
+            const { timeoutMS: driverTimeoutMs, ...driverOptions } = mongoshConnectionInfo.driverOptions;
+            this.operationTimeoutMs = this.timeoutMs ?? driverTimeoutMs ?? DEFAULT_OPERATION_TIMEOUT_MS;
             const clientOptions = {
                 productDocsLink: "https://github.com/mongodb-js/mongodb-mcp-server/",
                 productName: "MongoDB MCP",
-                ...mongoshConnectionInfo.driverOptions,
-                // Applied here rather than through the arg-parser, which drops
-                // unknown driver options (including `timeoutMS`) from the derived
-                // path. Precedence: server config, then the connection's own
-                // driver options, then the default.
-                timeoutMS:
-                    this.timeoutMs ?? mongoshConnectionInfo.driverOptions.timeoutMS ?? DEFAULT_OPERATION_TIMEOUT_MS,
+                ...driverOptions,
             };
             serviceProvider = settings.mongoClient
                 ? Promise.resolve(
@@ -538,6 +550,7 @@ export class MCPConnectionManager extends ConnectionManager {
                 new ConnectionStateConnected({
                     serviceProvider: await serviceProvider,
                     connectionStringInfo,
+                    operationTimeoutMs: this.operationTimeoutMs,
                 })
             );
         } catch (error: unknown) {
@@ -652,6 +665,7 @@ export class MCPConnectionManager extends ConnectionManager {
                 new ConnectionStateConnected({
                     serviceProvider: await this.currentConnectionState.serviceProvider,
                     connectionStringInfo: this.currentConnectionState.connectionStringInfo,
+                    operationTimeoutMs: this.operationTimeoutMs,
                 })
             );
         }
