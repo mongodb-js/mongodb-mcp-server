@@ -12,11 +12,12 @@ import {
     getSimplifiedSchema,
     type SimplifiedSchema,
 } from "@mongodb-js/mongodb-schema";
-import { MongoServerError, type Document } from "mongodb";
+import type { Document } from "mongodb";
 import { z } from "zod";
 import { ONE_MB } from "../../helpers/constants.js";
 import { collectCursorUntilMaxBytesLimit } from "../../helpers/collectCursorUntilMaxBytes.js";
 import { isObjectEmpty } from "../../helpers/isObjectEmpty.js";
+import { isUnauthorizedError } from "../../helpers/isUnauthorizedError.js";
 import {
     annotateFieldDescriptions,
     getJsonSchemaValidator,
@@ -26,17 +27,9 @@ import {
 
 const MAXIMUM_SAMPLE_SIZE_HARD_LIMIT = 50_000;
 const SAMPLE_INSTEAD_HINT = "Use schemaSource 'sample' to infer the schema from documents instead.";
-const UNAUTHORIZED_ERROR_CODE = 13;
 
 function getErrorMessage(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
-}
-
-function isUnauthorizedError(error: unknown): boolean {
-    return (
-        error instanceof MongoServerError &&
-        (error.code === UNAUTHORIZED_ERROR_CODE || error.codeName === "Unauthorized")
-    );
 }
 
 function describeValidatorLookupFailure(error: unknown): string {
