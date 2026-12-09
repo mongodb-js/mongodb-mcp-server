@@ -623,7 +623,7 @@ export abstract class ToolBase<
         };
 
         try {
-            if (this.requiresConfirmation() && this.server.elicitation.supportsElicitation()) {
+            if (this.requiresConfirmation() && this.server.elicitation.supportsElicitation(context.request)) {
                 // Multi-round-trip elicitation (protocol revision 2026-07-28):
                 // the first entry returns an `inputRequired` result asking the
                 // user to confirm; on re-entry the answers are read back from
@@ -1061,6 +1061,9 @@ export abstract class ToolBase<
         if (entry.state.connectionStringInfo !== undefined) {
             metadata.connection_auth_type = entry.state.connectionStringInfo.authType;
             metadata.connection_host_type = entry.state.connectionStringInfo.hostType;
+            if (entry.state.connectionStringInfo.hostname !== undefined) {
+                metadata.connection_hostname = entry.state.connectionStringInfo.hostname;
+            }
         }
 
         if (entry.atlasCluster) {

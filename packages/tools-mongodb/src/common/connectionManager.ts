@@ -59,6 +59,12 @@ const SEARCH_PROBE_COLLECTION_NAME = "test";
 /** See https://github.com/mongodb/mongo/blob/master/src/mongo/base/error_codes.yml (SearchNotEnabled). */
 const MONGODB_SEARCH_NOT_ENABLED_ERROR_CODE = 31082;
 
+/**
+ * Reported by MongoDB < 8.0 without mongot: "$listSearchIndexes stage is only
+ * allowed on MongoDB Atlas". Newer servers report SearchNotEnabled instead.
+ */
+const MONGODB_LIST_SEARCH_INDEXES_ATLAS_ONLY_ERROR_CODE = 6047401;
+
 export const defaultDriverOptions: MongoshConnectionInfo["driverOptions"] = {
     readConcern: {
         level: "local",
@@ -115,6 +121,7 @@ export class ConnectionStateConnected implements ConnectionState {
                 if (
                     probeError instanceof MongoServerError &&
                     (probeError.code === MONGODB_SEARCH_NOT_ENABLED_ERROR_CODE ||
+                        probeError.code === MONGODB_LIST_SEARCH_INDEXES_ATLAS_ONLY_ERROR_CODE ||
                         probeError.codeName === "SearchNotEnabled")
                 ) {
                     logger.debug({
@@ -198,6 +205,8 @@ export interface ConnectionStateConnecting extends ConnectionState {
     oidcConnectionType: OIDCConnectionAuthType;
     oidcLoginUrl?: string;
     oidcUserCode?: string;
+    /** Epoch ms the dial entered `connecting`; drives the connect deadline. */
+    startedAt: number;
 }
 
 export interface ConnectionStateDisconnected extends ConnectionState {
@@ -517,6 +526,7 @@ export class MCPConnectionManager extends ConnectionManager {
                     serviceProvider,
                     connectionStringInfo,
                     oidcConnectionType: connectionStringInfo.authType as OIDCConnectionAuthType,
+                    startedAt: Date.now(),
                 });
             }
 
@@ -555,8 +565,12 @@ export class MCPConnectionManager extends ConnectionManager {
                     await this.currentConnectionState.serviceProvider?.close();
                 }
                 if (this.currentConnectionState.tag === "connecting") {
-                    const serviceProvider = await this.currentConnectionState.serviceProvider;
-                    await serviceProvider.close();
+                    // A dial that never settles must not block teardown (or the
+                    // idle sweep that calls it): close the provider when it
+                    // resolves instead of awaiting it here.
+                    void this.currentConnectionState.serviceProvider
+                        .then((serviceProvider) => serviceProvider.close())
+                        .catch(() => undefined);
                 }
             } finally {
                 this.changeState("connection-close", {

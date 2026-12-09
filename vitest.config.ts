@@ -169,6 +169,7 @@ export default defineConfig({
                 },
             },
             {
+                extends: false,
                 test: {
                     name: "ui",
                     root: "./packages/ui",

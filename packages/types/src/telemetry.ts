@@ -80,6 +80,7 @@ export type ConnectionMetadata = AtlasMetadata &
     AtlasLocalToolMetadata & {
         connection_auth_type?: string;
         connection_host_type?: string;
+        connection_hostname?: string;
         /** Atlas cluster the connection points at, when it is an Atlas connection. */
         cluster_name?: string;
         cluster_id?: string;
@@ -102,12 +103,17 @@ export type IndexMetadata = ConnectionMetadata & {
     index_type: "classic" | "vectorSearch" | "search";
 };
 
+export type CollectionSchemaMetadata = ConnectionMetadata & {
+    schema_source?: "validator" | "sample" | "merged";
+};
+
 export type TelemetryToolMetadata =
     | AtlasMetadata
     | ConnectionMetadata
     | PerfAdvisorToolMetadata
     | StreamsToolMetadata
-    | IndexMetadata;
+    | IndexMetadata
+    | CollectionSchemaMetadata;
 
 export type ToolEventProperties = {
     command: string;

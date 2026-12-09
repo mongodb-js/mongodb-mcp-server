@@ -68,6 +68,33 @@ describe("parseTuiTranscript", () => {
         );
     });
 
+    it("extracts tool calls from the in-progress activity block", () => {
+        // codex >= 0.174 renders in-progress tool activity with a `▸` glyph,
+        // optionally prefixed by a running call count.
+        const single = [
+            "• I'll call the MongoDB MCP list-databases tool.",
+            "    ▸ Called mongo.list-databases",
+            "◦ Working (3s • esc to interrupt)",
+        ].join("\n");
+        expect(parseTuiTranscript(single).toolCalls).toContainEqual(
+            expect.objectContaining({ name: "list-databases", rawName: "mongo.list-databases" })
+        );
+
+        const multiple = [
+            "• I'll call the MongoDB Atlas project listing tool.",
+            "    ▸ 2 tool calls · Calling mongo.atlas-list-projects",
+            "• Working (9s • esc to interrupt)",
+        ].join("\n");
+        expect(parseTuiTranscript(multiple).toolCalls).toContainEqual(
+            expect.objectContaining({ name: "atlas-list-projects", rawName: "mongo.atlas-list-projects" })
+        );
+    });
+
+    it("ignores prose mentioning a call without a server-qualified tool name", () => {
+        const transcript = "• Called the tool and found 3 databases.";
+        expect(parseTuiTranscript(transcript).toolCalls).toEqual([]);
+    });
+
     it("deduplicates identical tool calls", () => {
         const transcript = [
             "› Do the work.",

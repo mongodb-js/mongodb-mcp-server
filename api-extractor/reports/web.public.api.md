@@ -344,6 +344,7 @@ export interface ConnectionManagerEvents {
 export type ConnectionMetadata = AtlasMetadata & AtlasLocalToolMetadata & {
     connection_auth_type?: string;
     connection_host_type?: string;
+    connection_hostname?: string;
     cluster_name?: string;
     cluster_id?: string;
     shared_tier_alerts_detected?: TelemetryBoolSet;
@@ -392,6 +393,7 @@ export interface ConnectionStateConnecting extends ConnectionState {
     oidcUserCode?: string;
     // (undocumented)
     serviceProvider: Promise<NodeDriverServiceProvider>;
+    startedAt: number;
     // (undocumented)
     tag: "connecting";
 }
@@ -414,6 +416,7 @@ export interface ConnectionStateErrored extends ConnectionState {
 export interface ConnectionStringInfo {
     // (undocumented)
     authType: ConnectionStringAuthType;
+    hostname?: string;
     // (undocumented)
     hostType: ConnectionStringHostType;
 }
@@ -473,7 +476,7 @@ export class Elicitation implements IElicitation {
     inputRequired(input: ElicitInputRequiredParams): InputRequiredResult;
     readConfirmation(inputResponses: ElicitationInputResponses): boolean | undefined;
     readInput(inputResponses: ElicitationInputResponses, key: string): ElicitedInputResult | undefined;
-    supportsElicitation(): boolean;
+    supportsElicitation(request: ElicitationRequestContext): boolean;
 }
 
 // @public (undocumented)
@@ -850,6 +853,7 @@ export type TransportRequestContext = {
     query?: Record<string, string | string[] | undefined>;
     authInfo?: RequestAuthInfo;
     mcp_client_protocol?: McpProtocol;
+    sessionful?: boolean;
 };
 
 // @public

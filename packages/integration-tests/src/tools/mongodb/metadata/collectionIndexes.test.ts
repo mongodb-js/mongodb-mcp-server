@@ -1,4 +1,4 @@
-import type { Collection, IndexDirection } from "mongodb";
+import { MongoServerError, type Collection, type IndexDirection } from "mongodb";
 import type { CollectionIndexesOutput } from "@mongodb-js/mcp-tools-mongodb";
 import {
     databaseCollectionParameters,
@@ -16,7 +16,7 @@ import {
     waitUntilSearchIndexIsQueryable,
     waitUntilSearchIsReady,
 } from "../../../mongodbHelpers.js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 const getIndexesFromContent = (content?: string): Array<unknown> => {
     const data = getDataFromUntrustedContent(content || "");
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
@@ -455,5 +455,95 @@ describeWithMongoDB({
     },
     config: {
         downloadOptions: { search: true },
+    },
+});
+const INDEXES_ROOT_USER = { username: "root", password: "rootpw" };
+const INDEXES_RESTRICTED_USER = { username: "indexesonly", password: "indexesonlypw" };
+describeWithMongoDB({
+    name: "collection-indexes tool for a user who cannot list search indexes",
+    fn: (integration) => {
+        beforeEach(async () => {
+            const db = integration.mongoClient().db(integration.randomDbName());
+            await db.collection("people").createIndex({ name: 1 });
+            // A role that can list classic indexes but lacks the listSearchIndexes action.
+            const admin = integration.mongoClient().db("admin");
+            const roleName = `indexesOnly_${integration.randomDbName()}`;
+            await admin.command({
+                createRole: roleName,
+                privileges: [
+                    {
+                        resource: { db: integration.randomDbName(), collection: "" },
+                        actions: ["find", "listCollections", "listIndexes"],
+                    },
+                ],
+                roles: [],
+            });
+            await admin.command({ dropUser: INDEXES_RESTRICTED_USER.username }).catch(() => {});
+            await admin.command({
+                createUser: INDEXES_RESTRICTED_USER.username,
+                pwd: INDEXES_RESTRICTED_USER.password,
+                roles: [{ role: roleName, db: "admin" }],
+            });
+        });
+        it("returns the classic indexes and explains why search indexes are missing", async () => {
+            const connectResponse = await integration.mcpClient().callTool({
+                name: "connect",
+                arguments: {
+                    connectionString: integration.connectionStringForUser({
+                        ...INDEXES_RESTRICTED_USER,
+                        authSource: "admin",
+                        defaultDatabase: integration.randomDbName(),
+                    }),
+                },
+            });
+            const connectionId = (connectResponse.structuredContent as { connectionId: string }).connectionId;
+            const response = await integration.mcpClient().callTool({
+                name: "collection-indexes",
+                arguments: { connectionId, database: integration.randomDbName(), collection: "people" },
+            });
+            expect(response.isError).toBeFalsy();
+            const elements = getResponseElements(response.content);
+            expect(elements).toHaveLength(3);
+            expect(elements[0]?.text).toEqual("Found 2 classic indexes in the requested collection:");
+            expect(elements[2]?.text).toContain(
+                "Only classic indexes are shown: search indexes could not be listed because the current user lacks the listSearchIndexes privilege on the collection"
+            );
+            const structuredContent = response.structuredContent as CollectionIndexesOutput;
+            expect(structuredContent.classicIndexes).toEqual([
+                { name: "_id_", key: { _id: 1 } },
+                { name: "name_1", key: { name: 1 } },
+            ]);
+            expect(structuredContent.searchIndexes).toEqual([]);
+            expect(structuredContent.searchIndexesCount).toBe(0);
+        });
+        it("still fails on errors other than missing privileges", async () => {
+            const entry = await integration.mcpServer().connectionRegistry.connect({
+                settings: { connectionString: integration.connectionString() },
+            });
+            if (entry.state.tag !== "connected") {
+                throw new Error(`Expected state 'connected', got '${entry.state.tag}'`);
+            }
+            vi.spyOn(entry.state.serviceProvider, "getSearchIndexes").mockRejectedValue(
+                new MongoServerError({ message: "search backend unavailable", code: 1, codeName: "InternalError" })
+            );
+            const response = await integration.mcpClient().callTool({
+                name: "collection-indexes",
+                arguments: {
+                    connectionId: entry.connectionId,
+                    database: integration.randomDbName(),
+                    collection: "people",
+                },
+            });
+            expect(response.isError).toBe(true);
+            expect(getResponseContent(response.content)).toContain("search backend unavailable");
+        });
+    },
+    config: {
+        downloadOptions: {
+            runner: true,
+            downloadOptions: { enterprise: false },
+            serverArgs: [],
+            users: [{ ...INDEXES_ROOT_USER, roles: [{ role: "root", db: "admin" }] }],
+        },
     },
 });

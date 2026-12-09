@@ -399,7 +399,8 @@ describe("ToolBase", () => {
                     tag: "disconnected",
                     connectionStringInfo: {
                         authType: "scram",
-                        hostType: "unknown",
+                        hostType: "atlas",
+                        hostname: "cluster.mongodb.net",
                     },
                 },
                 atlasCluster: undefined,
@@ -407,7 +408,8 @@ describe("ToolBase", () => {
 
             expect(metadata).toEqual({
                 connection_auth_type: "scram",
-                connection_host_type: "unknown",
+                connection_host_type: "atlas",
+                connection_hostname: "cluster.mongodb.net",
             });
             expect(metadata).not.toHaveProperty("project_id");
         });
