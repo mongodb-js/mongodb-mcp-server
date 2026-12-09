@@ -3,6 +3,7 @@ import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType } from "@mongodb-js/mcp-types";
 import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData, LogId } from "@mongodb-js/mcp-core";
 import { z } from "zod";
+import { isUnauthorizedError } from "../../helpers/isUnauthorizedError.js";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
 
 const CollectionIndexesOutputSchema = {
@@ -49,7 +50,7 @@ export class CollectionIndexesTool extends MongoDBToolBase {
         collection,
     }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
-        let searchIndexesUnavailable = false;
+        let searchIndexesError: string | undefined;
         const [classicIndexes, searchIndexes] = await Promise.all([
             (async (): Promise<IndexStatus[]> => {
                 const indexes = await provider.getIndexes(database, collection);
@@ -64,14 +65,16 @@ export class CollectionIndexesTool extends MongoDBToolBase {
                     const searchIndexDefinitions = await provider.getSearchIndexes(database, collection);
                     return this.extractSearchIndexDetails(searchIndexDefinitions);
                 } catch (error) {
-                    // The user may be allowed to list classic indexes but not search indexes
-                    // (e.g. a role without the listSearchIndexes action); keep the classic ones.
+                    // A role can grant listIndexes without listSearchIndexes; keep the classic indexes then.
+                    if (!isUnauthorizedError(error)) {
+                        throw error;
+                    }
+                    searchIndexesError = error instanceof Error ? error.message : String(error);
                     this.server.logger.debug({
                         id: LogId.mongodbGetSearchIndexesFailure,
                         context: "collection-indexes tool",
-                        message: `Failed to list search indexes, returning classic indexes only: ${error instanceof Error ? error.message : String(error)}`,
+                        message: `Not authorized to list search indexes, returning classic indexes only: ${searchIndexesError}`,
                     });
-                    searchIndexesUnavailable = true;
                     return [];
                 }
             })(),
@@ -84,11 +87,11 @@ export class CollectionIndexesTool extends MongoDBToolBase {
                     `Found ${classicIndexes.length} classic indexes in the requested collection:`,
                     JSON.stringify(classicIndexes)
                 ),
-                ...(searchIndexesUnavailable
+                ...(searchIndexesError !== undefined
                     ? [
                           {
                               type: "text" as const,
-                              text: "Search indexes could not be listed for this collection, so only classic indexes are shown.",
+                              text: `Only classic indexes are shown: search indexes could not be listed because the current user lacks the listSearchIndexes privilege on the collection: ${searchIndexesError}`,
                           },
                       ]
                     : []),
