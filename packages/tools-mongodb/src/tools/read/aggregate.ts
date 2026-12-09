@@ -186,7 +186,12 @@ export class AggregateTool extends MongoDBToolBase {
             if (isSearchSupported) {
                 let searchIndexes: SearchIndex[] | undefined;
                 try {
-                    searchIndexes = (await provider.getSearchIndexes(database, collection)) as SearchIndex[];
+                    searchIndexes = (await provider.getSearchIndexes(
+                        database,
+                        collection,
+                        undefined,
+                        operationOptions
+                    )) as SearchIndex[];
                 } catch (error) {
                     this.server.logger.debug({
                         id: LogId.mongodbGetSearchIndexesFailure,
@@ -206,7 +211,7 @@ export class AggregateTool extends MongoDBToolBase {
             // Check if aggregate operation uses an index if enabled
             if (this.server.config.indexCheck) {
                 const [usesVectorSearchIndex, indexName] = await this.isVectorSearchIndexUsed(
-                    { isSearchSupported, provider },
+                    { isSearchSupported, provider, operationOptions },
                     {
                         database,
                         collection,
@@ -406,7 +411,11 @@ export class AggregateTool extends MongoDBToolBase {
     }
 
     private async isVectorSearchIndexUsed(
-        { isSearchSupported, provider }: { isSearchSupported: boolean; provider: NodeDriverServiceProvider },
+        {
+            isSearchSupported,
+            provider,
+            operationOptions,
+        }: { isSearchSupported: boolean; provider: NodeDriverServiceProvider; operationOptions: OperationOptions },
         {
             database,
             collection,
@@ -437,7 +446,7 @@ export class AggregateTool extends MongoDBToolBase {
         let indexExists = false;
         if (isSearchSupported) {
             try {
-                const indexes = await provider.getSearchIndexes(database, collection, indexName);
+                const indexes = await provider.getSearchIndexes(database, collection, indexName, operationOptions);
                 indexExists = indexes.length >= 1;
             } catch (error) {
                 this.server.logger.debug({

@@ -1,6 +1,11 @@
-import { CollOperationArgs, connectionScopedArgsShape, MongoDBToolBase } from "../../mongodbTool.js";
+import {
+    CollOperationArgs,
+    connectionScopedArgsShape,
+    MongoDBToolBase,
+    type IMongoDBConfig,
+} from "../../mongodbTool.js";
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
-import type { OperationType } from "@mongodb-js/mcp-types";
+import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData } from "@mongodb-js/mcp-core";
 import { z } from "zod";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
@@ -43,15 +48,15 @@ export class CollectionIndexesTool extends MongoDBToolBase {
     }
     static operationType: OperationType = "metadata";
 
-    protected async execute({
-        connectionId,
-        database,
-        collection,
-    }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
+    protected async execute(
+        { connectionId, database, collection }: ToolArgs<ReturnType<typeof this.argsShape>>,
+        { request }: ToolExecutionContext<IMongoDBConfig>
+    ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
+        const operationOptions = await this.getOperationOptions(request, connectionId);
         const [classicIndexes, searchIndexes] = await Promise.all([
             (async (): Promise<IndexStatus[]> => {
-                const indexes = await provider.getIndexes(database, collection);
+                const indexes = await provider.getIndexes(database, collection, operationOptions);
                 return indexes.map((index) => ({
                     name: index.name as string,
                     key: index.key as Record<string, unknown>,
@@ -59,7 +64,12 @@ export class CollectionIndexesTool extends MongoDBToolBase {
             })(),
             (async (): Promise<SearchIndexStatus[]> => {
                 if (!(await this.isSearchSupported(connectionId))) return [];
-                const searchIndexDefinitions = await provider.getSearchIndexes(database, collection);
+                const searchIndexDefinitions = await provider.getSearchIndexes(
+                    database,
+                    collection,
+                    undefined,
+                    operationOptions
+                );
                 return this.extractSearchIndexDetails(searchIndexDefinitions);
             })(),
         ]);

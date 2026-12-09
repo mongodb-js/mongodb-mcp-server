@@ -595,5 +595,23 @@ describe("MongoDBTool implementations", () => {
 
             expect(options).toEqual({});
         });
+
+        it("should return only the time limit for writes", async () => {
+            const { randomTool, connectionId } = await connectRandomTool({ timeoutMs: 5_000 });
+
+            const options = await randomTool["getWriteOperationOptions"](connectionId);
+
+            expect(options).toEqual({ maxTimeMS: 5_000 });
+        });
+
+        it("should add maxTimeMS to a raw command only when there is a limit", async () => {
+            const { randomTool } = await connectRandomTool();
+
+            expect(randomTool["withTimeLimit"]({ dbStats: 1 }, { maxTimeMS: 5_000 })).toEqual({
+                dbStats: 1,
+                maxTimeMS: 5_000,
+            });
+            expect(randomTool["withTimeLimit"]({ dbStats: 1 }, {})).toEqual({ dbStats: 1 });
+        });
     });
 });

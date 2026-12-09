@@ -45,6 +45,7 @@ export class DeleteManyTool extends MongoDBToolBase {
         context: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
+        const writeOptions = await this.getWriteOperationOptions(connectionId);
 
         this.assertMqlIsAllowed(this.resolveConfig(context), filter);
 
@@ -55,28 +56,30 @@ export class DeleteManyTool extends MongoDBToolBase {
                 collection,
                 operation: "deleteMany",
                 explainCallback: async () => {
-                    return provider.runCommandWithCheck(database, {
-                        explain: {
-                            delete: collection,
-                            deletes: [
-                                {
-                                    q: filter || {},
-                                    limit: 0, // 0 means delete all matching documents
+                    return provider.runCommandWithCheck(
+                        database,
+                        this.withTimeLimit(
+                            {
+                                explain: {
+                                    delete: collection,
+                                    deletes: [
+                                        {
+                                            q: filter || {},
+                                            limit: 0, // 0 means delete all matching documents
+                                        },
+                                    ],
                                 },
-                            ],
-                        },
-                        verbosity: "queryPlanner",
-                    });
+                                verbosity: "queryPlanner",
+                            },
+                            writeOptions
+                        )
+                    );
                 },
                 logger: this.server.logger,
             });
         }
 
-        // Only the time limit: aborting a write mid-flight would not undo it on the server.
-        const { maxTimeMS } = await this.getOperationOptions(context.request, connectionId);
-        const result = await provider.deleteMany(database, collection, filter, {
-            ...(maxTimeMS !== undefined && { maxTimeMS }),
-        });
+        const result = await provider.deleteMany(database, collection, filter, writeOptions);
 
         return {
             content: [

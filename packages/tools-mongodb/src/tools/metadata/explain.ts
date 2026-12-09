@@ -133,16 +133,8 @@ export class ExplainTool extends MongoDBToolBase {
                 this.assertMqlIsAllowed(this.resolveConfig(context), query);
                 result = await provider.runCommandWithCheck(
                     database,
-                    {
-                        explain: {
-                            count: collection,
-                            query,
-                        },
-                        verbosity,
-                    },
-                    {
-                        signal: request.signal,
-                    }
+                    this.withTimeLimit({ explain: { count: collection, query }, verbosity }, operationOptions),
+                    { signal: operationOptions.signal }
                 );
                 break;
             }

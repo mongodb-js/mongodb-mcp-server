@@ -372,12 +372,13 @@ export class CreateIndexTool extends MongoDBToolBase {
 
         try {
             const provider = await this.resolveConnection(connectionId);
-            const [namespaceInfo] = await provider.listCollections(database, { name: collection });
+            const timeLimit = await this.getWriteOperationOptions(connectionId);
+            const [namespaceInfo] = await provider.listCollections(database, { name: collection }, timeLimit);
             if (namespaceInfo?.type !== "view") {
                 return undefined;
             }
 
-            const buildInfo = await provider.runCommand("admin", { buildInfo: 1 });
+            const buildInfo = await provider.runCommand("admin", this.withTimeLimit({ buildInfo: 1 }, timeLimit));
             const versionArray = buildInfo["versionArray"] as unknown;
             const [major, minor] = Array.isArray(versionArray) ? (versionArray as unknown[]) : [];
             if (typeof major !== "number" || typeof minor !== "number") {

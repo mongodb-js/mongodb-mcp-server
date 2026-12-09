@@ -46,7 +46,12 @@ export class InsertManyTool extends MongoDBToolBase {
     }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
 
-        const result = await provider.insertMany(database, collection, documents);
+        const result = await provider.insertMany(
+            database,
+            collection,
+            documents,
+            await this.getWriteOperationOptions(connectionId)
+        );
         const insertedIds = Object.values(result.insertedIds);
         const content = formatUntrustedData(
             this.server.config,

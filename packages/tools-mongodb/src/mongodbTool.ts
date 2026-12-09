@@ -12,6 +12,7 @@ import type {
     IToolConfig,
 } from "@mongodb-js/mcp-types";
 import type { ConnectionMetadata } from "@mongodb-js/mcp-atlas-telemetry";
+import type { Document } from "mongodb";
 import type { NodeDriverServiceProvider } from "@mongosh/service-provider-node-driver";
 import { ErrorCodes, MongoDBError } from "./common/errors.js";
 import type { ConnectionEntry, ConnectionRegistry } from "./common/connectionRegistry.js";
@@ -178,6 +179,25 @@ export abstract class MongoDBToolBase extends ToolBase<MongoDBToolServer> {
             ...(request.signal && { signal: request.signal }),
             ...(timeoutMs !== undefined && timeoutMs > 0 && { maxTimeMS: timeoutMs }),
         };
+    }
+
+    /**
+     * Options for writes and DDL on the given connection: only the server-side
+     * time limit. The request's abort signal is left out because aborting a
+     * write mid-flight would not undo it on the server.
+     */
+    protected async getWriteOperationOptions(connectionId: string): Promise<{ maxTimeMS?: number }> {
+        const timeoutMs = (await this.peekConnection(connectionId))?.operationTimeoutMs;
+        return timeoutMs !== undefined && timeoutMs > 0 ? { maxTimeMS: timeoutMs } : {};
+    }
+
+    /**
+     * Adds the operation's `maxTimeMS` to a raw command document. Raw commands
+     * ignore `maxTimeMS` in the driver options, so it has to be part of the
+     * command itself.
+     */
+    protected withTimeLimit<T extends Document>(command: T, { maxTimeMS }: { maxTimeMS?: number }): T {
+        return maxTimeMS !== undefined ? { ...command, maxTimeMS } : command;
     }
 
     /**
