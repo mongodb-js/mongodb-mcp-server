@@ -57,6 +57,33 @@ describe("createMonitoringServerFromConfig", () => {
         });
     });
 
+    it("passes the monitoring allowlists to the MonitoringServer", () => {
+        mockMonitoringServer.mockClear();
+
+        const config = UserConfigSchema.parse({
+            telemetry: "disabled",
+            loggers: ["stderr"],
+            monitoringServerHost: "127.0.0.1",
+            monitoringServerPort: 9090,
+            monitoringServerAllowedHosts: "probe.internal,localhost",
+            monitoringServerAllowedOrigins: ["dashboard.internal"],
+            httpAllowedHosts: ["mcp.example.com"],
+        });
+
+        createMonitoringServerFromConfig({ config, logger, metrics });
+
+        expect(mockMonitoringServer).toHaveBeenCalledWith(
+            expect.objectContaining({
+                options: expect.objectContaining({
+                    http: expect.objectContaining({
+                        allowedHosts: ["probe.internal", "localhost"],
+                        allowedOrigins: ["dashboard.internal"],
+                    }) as unknown,
+                }) as unknown,
+            })
+        );
+    });
+
     it("throws when only monitoringServerHost is configured", () => {
         const config = UserConfigSchema.parse({
             telemetry: "disabled",

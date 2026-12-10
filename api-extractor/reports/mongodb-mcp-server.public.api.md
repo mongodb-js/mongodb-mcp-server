@@ -811,6 +811,8 @@ export type MonitoringServerOptions<TMetrics extends DefaultMetricDefinitions = 
             host: string;
             port: number;
             dangerousHostBinding?: boolean;
+            allowedHosts?: string[];
+            allowedOrigins?: string[];
         };
         features: MonitoringServerFeature_2[];
         version?: string;
@@ -1123,10 +1125,10 @@ export const UserConfigSchema: z.ZodObject<{
     }>>;
     httpPort: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     httpHost: z.ZodDefault<z.ZodString>;
-    httpAllowedHosts: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
-    httpAllowedOrigins: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
     httpHeaders: z.ZodDefault<z.ZodObject<{}, z.core.$catchall<z.ZodString>>>;
     dangerousHostBinding: z.ZodDefault<z.ZodPreprocess<z.ZodBoolean, unknown>>;
+    httpAllowedHosts: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
+    httpAllowedOrigins: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
     httpBodyLimit: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     maxActiveConnections: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     connectionIdleTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
@@ -1171,6 +1173,8 @@ export const UserConfigSchema: z.ZodObject<{
         metrics: "metrics";
         "process-metrics": "process-metrics";
     }>>, string | string[] | undefined>>;
+    monitoringServerAllowedHosts: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
+    monitoringServerAllowedOrigins: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
     gssapiHostName: z.ZodOptional<z.ZodString>;
     sslFIPSMode: z.ZodOptional<z.ZodBoolean>;
     ssl: z.ZodOptional<z.ZodBoolean>;

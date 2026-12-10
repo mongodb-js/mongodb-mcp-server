@@ -957,6 +957,12 @@ describe("MCPHttpServer Host/Origin validation", () => {
         expect((await post(address, { host: address.host, origin: "http://localhost" })).status).toBe(403);
     });
 
+    it("matches allowlist entries case-insensitively for DNS names", async () => {
+        const address = await startServer({ allowedHosts: ["MCP.Example.com"], allowedOrigins: ["App.Example.com"] });
+        const response = await post(address, { host: "mcp.example.com", origin: "https://app.example.com" });
+        expect(response.status).toBe(200);
+    });
+
     it("does not validate Host or Origin when bound to a non-loopback host without allowlists", async () => {
         const address = await startServer({ host: "0.0.0.0", dangerousHostBinding: true });
         const response = await post(new URL(`http://127.0.0.1:${address.port}`), {

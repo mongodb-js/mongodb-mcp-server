@@ -76,10 +76,18 @@ export abstract class ExpressBasedHttpServer {
      */
     private setupRequestOriginValidation(): void {
         const isLoopbackBind = this.isLoopbackBind;
+        // The SDK lowercases the request's hostname before comparing it with
+        // the allowlist verbatim, so DNS names must be lowercased up front.
         const allowedHosts =
-            this.httpOptions.allowedHosts ?? (isLoopbackBind ? localhostAllowedHostnames() : undefined);
-        const allowedOrigins =
-            this.httpOptions.allowedOrigins ?? (isLoopbackBind ? localhostAllowedOrigins() : undefined);
+            this.httpOptions.allowedHosts?.map((host) => host.toLowerCase()) ??
+            (isLoopbackBind ? localhostAllowedHostnames() : undefined);
+        // Only HTTP(S) origins are lowercased by the SDK; other schemes (e.g.
+        // browser extension IDs) keep their case, so keep the exact entries too.
+        const allowedOrigins = this.httpOptions.allowedOrigins
+            ? [...new Set(this.httpOptions.allowedOrigins.flatMap((origin) => [origin, origin.toLowerCase()]))]
+            : isLoopbackBind
+              ? localhostAllowedOrigins()
+              : undefined;
 
         if (!allowedHosts) {
             this.logger.warning({

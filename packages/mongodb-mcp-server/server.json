@@ -318,6 +318,20 @@
           "isSecret": false
         },
         {
+          "name": "MDB_MCP_MONITORING_SERVER_ALLOWED_HOSTS",
+          "description": "Hostnames (without port) the monitoring server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "MDB_MCP_MONITORING_SERVER_ALLOWED_ORIGINS",
+          "description": "Hostnames (without scheme or port) the monitoring server accepts in the Origin header of incoming requests. Requests without an Origin header are always accepted. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
           "name": "MDB_MCP_MONITORING_SERVER_FEATURES",
           "description": "Features to expose on the monitoring server: health-check, metrics, and process-metrics. process-metrics exposes /metrics with Node.js process metrics (only used when transport is 'http' and monitoringServerHost/monitoringServerPort are set).",
           "isRequired": false,
@@ -678,6 +692,18 @@
           "type": "named",
           "name": "--mcpClientLogLevel",
           "description": "Minimum severity level for log messages forwarded to the MCP client.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--monitoringServerAllowedHosts",
+          "description": "Hostnames (without port) the monitoring server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--monitoringServerAllowedOrigins",
+          "description": "Hostnames (without scheme or port) the monitoring server accepts in the Origin header of incoming requests. Requests without an Origin header are always accepted. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated.",
           "isRequired": false
         },
         {
@@ -1069,6 +1095,20 @@
           "isSecret": false
         },
         {
+          "name": "MDB_MCP_MONITORING_SERVER_ALLOWED_HOSTS",
+          "description": "Hostnames (without port) the monitoring server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "MDB_MCP_MONITORING_SERVER_ALLOWED_ORIGINS",
+          "description": "Hostnames (without scheme or port) the monitoring server accepts in the Origin header of incoming requests. Requests without an Origin header are always accepted. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
           "name": "MDB_MCP_MONITORING_SERVER_FEATURES",
           "description": "Features to expose on the monitoring server: health-check, metrics, and process-metrics. process-metrics exposes /metrics with Node.js process metrics (only used when transport is 'http' and monitoringServerHost/monitoringServerPort are set).",
           "isRequired": false,
@@ -1429,6 +1469,18 @@
           "type": "named",
           "name": "--mcpClientLogLevel",
           "description": "Minimum severity level for log messages forwarded to the MCP client.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--monitoringServerAllowedHosts",
+          "description": "Hostnames (without port) the monitoring server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--monitoringServerAllowedOrigins",
+          "description": "Hostnames (without scheme or port) the monitoring server accepts in the Origin header of incoming requests. Requests without an Origin header are always accepted. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated.",
           "isRequired": false
         },
         {
