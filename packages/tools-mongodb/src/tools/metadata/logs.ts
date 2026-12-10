@@ -47,15 +47,12 @@ export class LogsTool extends MongoDBToolBase {
         { request }: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
+        const operationOptions = await this.getOperationOptions(request, connectionId);
 
         const result = await provider.runCommandWithCheck(
             "admin",
-            {
-                getLog: type,
-            },
-            {
-                signal: request.signal,
-            }
+            this.withTimeLimit({ getLog: type }, operationOptions),
+            { signal: operationOptions.signal }
         );
 
         // Trim ending newlines so that when we join the logs we don't insert empty lines

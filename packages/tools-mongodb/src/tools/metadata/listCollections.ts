@@ -34,7 +34,9 @@ export class ListCollectionsTool extends MongoDBToolBase {
         { request }: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
-        const collections = (await provider.listCollections(database, {}, { signal: request.signal })).map((col) => ({
+        const collections = (
+            await provider.listCollections(database, {}, await this.getOperationOptions(request, connectionId))
+        ).map((col) => ({
             name: col.name as string,
         }));
 

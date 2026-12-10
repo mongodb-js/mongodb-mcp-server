@@ -474,11 +474,13 @@ export class ConnectionStateConnected implements ConnectionState {
     constructor(input: {
         serviceProvider: NodeDriverServiceProvider;
         connectionStringInfo?: ConnectionStringInfo;
+        operationTimeoutMs?: number;
     });
     // (undocumented)
     connectionStringInfo?: ConnectionStringInfo;
     // (undocumented)
     isSearchSupported(logger: LoggerBase): Promise<boolean>;
+    readonly operationTimeoutMs?: number;
     // (undocumented)
     serviceProvider: NodeDriverServiceProvider;
     // (undocumented)

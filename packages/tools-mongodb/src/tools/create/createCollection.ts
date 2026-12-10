@@ -32,7 +32,7 @@ export class CreateCollectionTool extends MongoDBToolBase {
         database,
     }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
-        await provider.createCollection(database, collection);
+        await provider.createCollection(database, collection, await this.getWriteOperationOptions(connectionId));
 
         return {
             content: [

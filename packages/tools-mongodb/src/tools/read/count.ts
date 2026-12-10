@@ -43,6 +43,7 @@ export class CountTool extends MongoDBToolBase {
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const { request } = context;
         const provider = await this.resolveConnection(connectionId);
+        const operationOptions = await this.getOperationOptions(request, connectionId);
 
         this.assertMqlIsAllowed(this.resolveConfig(context), query);
 
@@ -55,16 +56,11 @@ export class CountTool extends MongoDBToolBase {
                 explainCallback: async () => {
                     return provider.runCommandWithCheck(
                         database,
-                        {
-                            explain: {
-                                count: collection,
-                                query,
-                            },
-                            verbosity: "queryPlanner",
-                        },
-                        {
-                            signal: request.signal,
-                        }
+                        this.withTimeLimit(
+                            { explain: { count: collection, query }, verbosity: "queryPlanner" },
+                            operationOptions
+                        ),
+                        { signal: operationOptions.signal }
                     );
                 },
                 logger: this.server.logger,
@@ -72,7 +68,7 @@ export class CountTool extends MongoDBToolBase {
         }
 
         const count = await provider.countDocuments(database, collection, query, {
-            ...this.getOperationOptions(request),
+            ...operationOptions,
         });
 
         return {

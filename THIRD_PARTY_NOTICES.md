@@ -243,7 +243,7 @@ Package|Version|License
 **[mongodb-client-encryption](#3a96696aca95427aae39160f8770f2c62ac59d4cce3caf9120d164aea2f1ce88)**|7.2.2|Apache-2.0
 **[mongodb-connection-string-url](#267005f447433080cc6f4777fd158a8ea3dc603ee3a9d3d77cace34dcf82718c)**|7.0.2|Apache-2.0
 **[mongodb-log-writer](#b78847d07c7dd1ce2789bf7c4265339a01a842565a53acd95f992815960e4234)**|3.0.6|Apache-2.0
-**[mongodb](#5331961f1696cbc57b5670e967e8a41b713e41ff6ff2d7d14d547f2c9a813fc0)**|7.7.0|Apache-2.0
+**[mongodb](#93d611e97e6de2862e3bc04e3817cdecbb654d0aaf4d079597b78fc5780af7e5)**|7.10.0|Apache-2.0
 **[ms](#2083576c5af8054927640b4788059806d07e250a26066c9ccb2d928394fb9226)**|2.1.3|MIT
 **[mute-stream](#eb2993784d22f2439b2bd63d57d776315f4d5ca647c84da53d61484d28bf6d67)**|3.0.0|ISC
 **[nan](#7f3cd4339345a87ffb0ffe971e900c311e8418a5ea739b6cc735412fbbbbac79)**|2.28.0|MIT
@@ -1568,8 +1568,8 @@ License tags: Apache-2.0
 License tags: Apache-2.0
 
 
-<a id="5331961f1696cbc57b5670e967e8a41b713e41ff6ff2d7d14d547f2c9a813fc0"></a>
-### [mongodb](https://www.npmjs.com/package/mongodb) (version 7.7.0)
+<a id="93d611e97e6de2862e3bc04e3817cdecbb654d0aaf4d079597b78fc5780af7e5"></a>
+### [mongodb](https://www.npmjs.com/package/mongodb) (version 7.10.0)
 License tags: Apache-2.0
 
 

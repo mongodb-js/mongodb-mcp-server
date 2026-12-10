@@ -69,6 +69,7 @@ export class ExplainTool extends MongoDBToolBase {
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const { request } = context;
         const provider = await this.resolveConnection(connectionId);
+        const operationOptions = await this.getOperationOptions(request, connectionId);
         const method = methods[0];
 
         if (!method) {
@@ -94,7 +95,7 @@ export class ExplainTool extends MongoDBToolBase {
                         collection,
                         pipeline,
                         {
-                            ...this.getOperationOptions(request),
+                            ...operationOptions,
                         },
                         {
                             // `{}` rather than `undefined`: the provider caches databases by
@@ -113,7 +114,7 @@ export class ExplainTool extends MongoDBToolBase {
                 result = await provider
                     .find(database, collection, filter, {
                         ...rest,
-                        ...this.getOperationOptions(request),
+                        ...operationOptions,
                     })
                     .explain(verbosity);
                 break;
@@ -123,16 +124,8 @@ export class ExplainTool extends MongoDBToolBase {
                 this.assertMqlIsAllowed(this.resolveConfig(context), query);
                 result = await provider.runCommandWithCheck(
                     database,
-                    {
-                        explain: {
-                            count: collection,
-                            query,
-                        },
-                        verbosity,
-                    },
-                    {
-                        signal: request.signal,
-                    }
+                    this.withTimeLimit({ explain: { count: collection, query }, verbosity }, operationOptions),
+                    { signal: operationOptions.signal }
                 );
                 break;
             }

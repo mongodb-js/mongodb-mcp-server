@@ -505,7 +505,7 @@ describeWithMongoDB({
         ];
 
         for (const testCase of testCases) {
-            it(`should explain ${testCase.method} when the connection has a client-level timeoutMS`, async () => {
+            it(`should explain ${testCase.method} when the connection's driver options set timeoutMS`, async () => {
                 // Mirrors the MMS X.509 path, which supplies driverOptions explicitly.
                 const entry = await integration.mcpServer().connectionRegistry.connect({
                     settings: {

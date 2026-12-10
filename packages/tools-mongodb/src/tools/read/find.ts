@@ -84,6 +84,7 @@ export class FindTool extends MongoDBToolBase {
         let findCursor: FindCursor<unknown> | undefined = undefined;
         try {
             const provider = await this.resolveConnection(connectionId);
+            const operationOptions = await this.getOperationOptions(request, connectionId);
 
             this.assertMqlIsAllowed(this.resolveConfig(context), filter, projection);
 
@@ -99,7 +100,7 @@ export class FindTool extends MongoDBToolBase {
                                 projection,
                                 limit,
                                 sort,
-                                ...this.getOperationOptions(request),
+                                ...operationOptions,
                             })
                             .explain("queryPlanner");
                     },
@@ -113,7 +114,7 @@ export class FindTool extends MongoDBToolBase {
                 projection,
                 limit: limitOnFindCursor.limit,
                 sort,
-                ...this.getOperationOptions(request),
+                ...operationOptions,
             });
 
             const [queryResultsCount, cursorResults] = await Promise.all([
@@ -124,8 +125,10 @@ export class FindTool extends MongoDBToolBase {
                             // query would have yielded which is why we don't
                             // use `limitOnFindCursor` calculated above, and
                             // we don't use the limit provided to the tool either.
-                            ...this.getCountPhaseTimeoutOptions(provider, this.server.config.queryCountTimeoutMs),
-                            signal: request.signal,
+                            ...this.getCountPhaseTimeoutOptions(
+                                operationOptions,
+                                this.server.config.queryCountTimeoutMs
+                            ),
                         }),
                     undefined
                 ),

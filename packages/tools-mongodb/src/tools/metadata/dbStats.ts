@@ -30,13 +30,11 @@ export class DbStatsTool extends MongoDBToolBase {
         { request }: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
+        const operationOptions = await this.getOperationOptions(request, connectionId);
         const result = await provider.runCommandWithCheck(
             database,
-            {
-                dbStats: 1,
-                scale: 1,
-            },
-            { signal: request.signal }
+            this.withTimeLimit({ dbStats: 1, scale: 1 }, operationOptions),
+            { signal: operationOptions.signal }
         );
 
         const stats = bsonToJson(result);

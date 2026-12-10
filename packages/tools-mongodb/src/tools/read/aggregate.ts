@@ -7,6 +7,7 @@ import {
     connectionScopedArgsShape,
     MongoDBToolBase,
     type IMongoDBConfig,
+    type OperationOptions,
 } from "../../mongodbTool.js";
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
@@ -179,12 +180,18 @@ export class AggregateTool extends MongoDBToolBase {
         let aggregationCursor: AggregationCursor | undefined = undefined;
         try {
             const provider = await this.resolveConnection(connectionId);
+            const operationOptions = await this.getOperationOptions(request, connectionId);
             const isSearchSupported = await this.isSearchSupported(connectionId);
             this.assertOnlyUsesPermittedStages({ config: this.resolveConfig(context), isSearchSupported, pipeline });
             if (isSearchSupported) {
                 let searchIndexes: SearchIndex[] | undefined;
                 try {
-                    searchIndexes = (await provider.getSearchIndexes(database, collection)) as SearchIndex[];
+                    searchIndexes = (await provider.getSearchIndexes(
+                        database,
+                        collection,
+                        undefined,
+                        operationOptions
+                    )) as SearchIndex[];
                 } catch (error) {
                     this.server.logger.debug({
                         id: LogId.mongodbGetSearchIndexesFailure,
@@ -204,7 +211,7 @@ export class AggregateTool extends MongoDBToolBase {
             // Check if aggregate operation uses an index if enabled
             if (this.server.config.indexCheck) {
                 const [usesVectorSearchIndex, indexName] = await this.isVectorSearchIndexUsed(
-                    { isSearchSupported, provider },
+                    { isSearchSupported, provider, operationOptions },
                     {
                         database,
                         collection,
@@ -224,7 +231,7 @@ export class AggregateTool extends MongoDBToolBase {
                                         collection,
                                         pipeline,
                                         {
-                                            ...this.getOperationOptions(request),
+                                            ...operationOptions,
                                         },
                                         { writeConcern: undefined }
                                     )
@@ -258,7 +265,7 @@ export class AggregateTool extends MongoDBToolBase {
 
                 // This is a write pipeline, so special-case it and don't attempt to apply limits or caps
                 aggregationCursor = provider.aggregate(database, collection, pipeline, {
-                    signal: request.signal,
+                    ...operationOptions,
                 });
 
                 documents = await aggregationCursor.toArray();
@@ -269,7 +276,7 @@ export class AggregateTool extends MongoDBToolBase {
                     cappedResultsPipeline.push({ $limit: this.server.config.maxDocumentsPerQuery });
                 }
                 aggregationCursor = provider.aggregate(database, collection, cappedResultsPipeline, {
-                    ...this.getOperationOptions(request),
+                    ...operationOptions,
                 });
 
                 const [totalDocuments, cursorResults] = await Promise.all([
@@ -278,7 +285,7 @@ export class AggregateTool extends MongoDBToolBase {
                         database,
                         collection,
                         pipeline,
-                        abortSignal: request.signal,
+                        operationOptions,
                     }),
                     collectCursorUntilMaxBytesLimit({
                         cursor: aggregationCursor,
@@ -373,21 +380,20 @@ export class AggregateTool extends MongoDBToolBase {
             database,
             collection,
             pipeline,
-            abortSignal,
+            operationOptions,
         }: {
             provider: NodeDriverServiceProvider;
             database: string;
             collection: string;
             pipeline: Document[];
-            abortSignal?: AbortSignal;
+            operationOptions: OperationOptions;
         }
     ): Promise<number | undefined> {
         const resultsCountAggregation = [...pipeline, { $count: "totalDocuments" }];
         return await operationWithFallback(async (): Promise<number | undefined> => {
             const aggregationResults = await provider
                 .aggregate(database, collection, resultsCountAggregation, {
-                    signal: abortSignal,
-                    ...this.getCountPhaseTimeoutOptions(provider, config.aggregationCountTimeoutMs),
+                    ...this.getCountPhaseTimeoutOptions(operationOptions, config.aggregationCountTimeoutMs),
                 })
                 .toArray();
 
@@ -405,7 +411,11 @@ export class AggregateTool extends MongoDBToolBase {
     }
 
     private async isVectorSearchIndexUsed(
-        { isSearchSupported, provider }: { isSearchSupported: boolean; provider: NodeDriverServiceProvider },
+        {
+            isSearchSupported,
+            provider,
+            operationOptions,
+        }: { isSearchSupported: boolean; provider: NodeDriverServiceProvider; operationOptions: OperationOptions },
         {
             database,
             collection,
@@ -436,7 +446,7 @@ export class AggregateTool extends MongoDBToolBase {
         let indexExists = false;
         if (isSearchSupported) {
             try {
-                const indexes = await provider.getSearchIndexes(database, collection, indexName);
+                const indexes = await provider.getSearchIndexes(database, collection, indexName, operationOptions);
                 indexExists = indexes.length >= 1;
             } catch (error) {
                 this.server.logger.debug({

@@ -1171,6 +1171,16 @@ describe("custom override logic functions", () => {
             expect(() => customLogic(100, 100)).toThrow("Can only set to a value lower than the base value");
         });
 
+        it("should reject override to zero", () => {
+            const customLogic = onlyLowerThanBaseValueOverride();
+            expect(() => customLogic(100, 0)).toThrow("Can only set to a positive value");
+        });
+
+        it("should reject override to a negative value", () => {
+            const customLogic = onlyLowerThanBaseValueOverride();
+            expect(() => customLogic(100, -1)).toThrow("Can only set to a positive value");
+        });
+
         it("should throw error if base value is not a number", () => {
             const customLogic = onlyLowerThanBaseValueOverride();
             expect(() => customLogic("not a number", 50)).toThrow("Unsupported type for base value for override");

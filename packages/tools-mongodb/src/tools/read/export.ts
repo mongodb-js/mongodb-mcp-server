@@ -10,6 +10,7 @@ import {
     connectionScopedArgsShape,
     MongoDBToolBase,
     type IMongoDBConfig,
+    type OperationOptions,
 } from "../../mongodbTool.js";
 import { FindArgs } from "./find.js";
 import { jsonExportFormat } from "../../common/exportsManager.js";
@@ -67,7 +68,6 @@ export class ExportTool extends MongoDBToolBase {
         }: ToolArgs<ReturnType<typeof this.argsShape>>,
         context: ToolExecutionContext<IMongoDBConfig>
     ): Promise<CallToolResult> {
-        const { request } = context;
         const provider = await this.resolveConnection(connectionId);
         const exportTarget = target[0];
         if (!exportTarget) {
@@ -75,6 +75,8 @@ export class ExportTool extends MongoDBToolBase {
                 "Export target not provided. Expected one of the following: `aggregate`, `find`"
             );
         }
+
+        const exportTimeoutOptions = await this.getExportTimeoutOptions(context, connectionId);
 
         let cursor: FindCursor | AggregationCursor;
         if (exportTarget.name === "find") {
@@ -86,7 +88,7 @@ export class ExportTool extends MongoDBToolBase {
                 limit,
                 promoteValues: false,
                 bsonRegExp: true,
-                ...this.getOperationOptions(request),
+                ...exportTimeoutOptions,
             });
         } else {
             const { pipeline } = exportTarget.arguments;
@@ -99,7 +101,7 @@ export class ExportTool extends MongoDBToolBase {
                 promoteValues: false,
                 bsonRegExp: true,
                 allowDiskUse: true,
-                ...this.getOperationOptions(request),
+                ...exportTimeoutOptions,
             });
         }
 
@@ -142,6 +144,24 @@ export class ExportTool extends MongoDBToolBase {
 
         return {
             content: toolCallContent,
+        };
+    }
+
+    /**
+     * The connection's operation options, with `exportTimeoutMs` (when
+     * configured) replacing the connection's time limit for the export cursor.
+     * A non-positive `exportTimeoutMs` removes the limit.
+     */
+    private async getExportTimeoutOptions(
+        context: ToolExecutionContext<IMongoDBConfig>,
+        connectionId: string
+    ): Promise<OperationOptions> {
+        const { maxTimeMS, ...operationOptions } = await this.getOperationOptions(context.request, connectionId);
+        const { exportTimeoutMs } = this.resolveConfig(context);
+        const exportMaxTimeMS = exportTimeoutMs ?? maxTimeMS;
+        return {
+            ...operationOptions,
+            ...(exportMaxTimeMS !== undefined && exportMaxTimeMS > 0 && { maxTimeMS: exportMaxTimeMS }),
         };
     }
 
