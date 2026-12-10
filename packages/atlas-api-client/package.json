@@ -1,6 +1,6 @@
 {
   "name": "@mongodb-js/mcp-atlas-api-client",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "type": "module",
   "description": "Atlas API client for MongoDB MCP server packages",
   "repository": {
@@ -32,7 +32,7 @@
   "devDependencies": {
     "@types/node": "^25.6.0",
     "typescript": "^5.9.2",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

@@ -80,6 +80,7 @@ export type ConnectionMetadata = AtlasMetadata &
     AtlasLocalToolMetadata & {
         connection_auth_type?: string;
         connection_host_type?: string;
+        connection_hostname?: string;
         /** Atlas cluster the connection points at, when it is an Atlas connection. */
         cluster_name?: string;
         cluster_id?: string;

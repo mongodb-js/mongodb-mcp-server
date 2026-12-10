@@ -234,6 +234,7 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "scram",
                 hostType: "atlas",
+                hostname: "cluster.mongodb.net",
             });
         });
 
@@ -282,6 +283,7 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "oidc-auth-flow",
                 hostType: "atlas",
+                hostname: "cluster.mongodb.net",
             });
         });
 
@@ -294,6 +296,7 @@ describe("connectionInfo", () => {
             expect(result).toEqual({
                 authType: "x.509",
                 hostType: "atlas",
+                hostname: "cluster.mongodb.net",
             });
         });
 
@@ -304,6 +307,63 @@ describe("connectionInfo", () => {
 
             const result = getConnectionStringInfo({ connectionString, connectionInfo: config });
 
+            expect(result.hostType).toBe("atlas");
+        });
+
+        it("should extract the first hostname without its port from multi-host Atlas connection strings", () => {
+            const connectionString = "mongodb://user:password@first.mongodb.net:27017,second.mongodb.net:27017";
+            const config = {} as UserConfig;
+
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config });
+
+            expect(result.hostname).toBe("first.mongodb.net");
+        });
+
+        it("should omit the hostname for non-Atlas connection strings", () => {
+            const connectionString = "mongodb://internal-db.corp.example.com:27017";
+            const config = {} as UserConfig;
+
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config });
+
+            expect(result.hostType).toBe("unknown");
+            expect(result.hostname).toBeUndefined();
+        });
+
+        it("should omit the hostname when hostType is overridden to atlas for a non-Atlas connection string", () => {
+            const connectionString = "mongodb://private-endpoint.example.com:27017";
+            const config = {} as UserConfig;
+
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config, hostType: "atlas" });
+
+            expect(result.hostType).toBe("atlas");
+            expect(result.hostname).toBeUndefined();
+        });
+
+        it("should lowercase the hostname", () => {
+            const connectionString = "mongodb+srv://user:password@Cluster0.MongoDB.net/database";
+            const config = {} as UserConfig;
+
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config });
+
+            expect(result.hostname).toBe("cluster0.mongodb.net");
+        });
+
+        it("should omit the hostname for unix socket connection strings", () => {
+            const connectionString = "mongodb://%2Ftmp%2Fmongodb-27017.sock";
+            const config = {} as UserConfig;
+
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config });
+
+            expect(result.hostname).toBeUndefined();
+        });
+
+        it("should omit the hostname when the host cannot be parsed", () => {
+            const connectionString = "mongodb://cluster.mongodb.net:xxxxx";
+            const config = {} as UserConfig;
+
+            const result = getConnectionStringInfo({ connectionString, connectionInfo: config });
+
+            expect(result.hostname).toBeUndefined();
             expect(result.hostType).toBe("atlas");
         });
 

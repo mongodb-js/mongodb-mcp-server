@@ -1061,6 +1061,9 @@ export abstract class ToolBase<
         if (entry.state.connectionStringInfo !== undefined) {
             metadata.connection_auth_type = entry.state.connectionStringInfo.authType;
             metadata.connection_host_type = entry.state.connectionStringInfo.hostType;
+            if (entry.state.connectionStringInfo.hostname !== undefined) {
+                metadata.connection_hostname = entry.state.connectionStringInfo.hostname;
+            }
         }
 
         if (entry.atlasCluster) {

@@ -59,6 +59,12 @@ const SEARCH_PROBE_COLLECTION_NAME = "test";
 /** See https://github.com/mongodb/mongo/blob/master/src/mongo/base/error_codes.yml (SearchNotEnabled). */
 const MONGODB_SEARCH_NOT_ENABLED_ERROR_CODE = 31082;
 
+/**
+ * Reported by MongoDB < 8.0 without mongot: "$listSearchIndexes stage is only
+ * allowed on MongoDB Atlas". Newer servers report SearchNotEnabled instead.
+ */
+const MONGODB_LIST_SEARCH_INDEXES_ATLAS_ONLY_ERROR_CODE = 6047401;
+
 export const defaultDriverOptions: MongoshConnectionInfo["driverOptions"] = {
     readConcern: {
         level: "local",
@@ -115,6 +121,7 @@ export class ConnectionStateConnected implements ConnectionState {
                 if (
                     probeError instanceof MongoServerError &&
                     (probeError.code === MONGODB_SEARCH_NOT_ENABLED_ERROR_CODE ||
+                        probeError.code === MONGODB_LIST_SEARCH_INDEXES_ATLAS_ONLY_ERROR_CODE ||
                         probeError.codeName === "SearchNotEnabled")
                 ) {
                     logger.debug({

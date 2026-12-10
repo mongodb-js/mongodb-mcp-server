@@ -1,7 +1,7 @@
 {
   "name": "mongodb-mcp-server",
   "description": "Official MongoDB MCP server: let AI agents search and manage databases and the Atlas data platform",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "type": "module",
   "mcpName": "io.github.mongodb-js/mongodb-mcp-server",
   "exports": {
@@ -79,7 +79,7 @@
     "tsx": "^4.23.12",
     "type-fest": "^5.10.0",
     "typescript": "^5.9.2",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "^2.1.1",

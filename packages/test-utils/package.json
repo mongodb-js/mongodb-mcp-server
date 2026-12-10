@@ -1,6 +1,6 @@
 {
   "name": "@mongodb-js/mcp-test-utils",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "private": true,
   "type": "module",
   "description": "Test utilities for the MongoDB MCP server",
@@ -21,7 +21,7 @@
     "mongodb": "~7.7.0",
     "testcontainers": "^12.2.0",
     "mongodb-connection-string-url": "^7.0.2",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   },
   "devDependencies": {
     "@mongodb-js/mcp-types": "workspace:*",

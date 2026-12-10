@@ -30,6 +30,8 @@ export type ConnectionStringAuthType = "scram" | "ldap" | "kerberos" | OIDCConne
 export interface ConnectionStringInfo {
     authType: ConnectionStringAuthType;
     hostType: ConnectionStringHostType;
+    /** The first host of the connection string. Only set for Atlas connection strings. */
+    hostname?: string;
 }
 
 /**
@@ -52,7 +54,29 @@ export function getConnectionStringInfo({
     return {
         authType: getAuthType(connectionInfo, connectionString),
         hostType: hostType ?? getHostType(connectionString),
+        // Like Compass, only report hostnames for connection strings that point at Atlas domains. The type
+        // inferred from the connection string is used (not the override), so non-Atlas addresses (e.g. a
+        // custom DNS name for a private endpoint) are never reported. Atlas-managed hostnames, including
+        // private endpoint ones under mongodb.net, are reported.
+        hostname: getHostType(connectionString) === "atlas" ? getHostname(connectionString) : undefined,
     };
+}
+
+function getHostname(connectionString: string): string | undefined {
+    try {
+        const host = new ConnectionString(connectionString).hosts[0];
+        // Unix domain sockets are filesystem paths, not hostnames (same check as the driver).
+        if (host === undefined || host.endsWith(".sock")) {
+            return undefined;
+        }
+
+        // Use URL normalization to extract the hostname without the port. DNS names are case-insensitive,
+        // so lowercase them to group events for the same host.
+        return new URL(`mongodb://${host}`).hostname.toLowerCase();
+    } catch {
+        // Let the driver report malformed URIs (e.g. invalid ports).
+        return undefined;
+    }
 }
 
 /**

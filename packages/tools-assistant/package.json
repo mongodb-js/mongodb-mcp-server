@@ -1,6 +1,6 @@
 {
   "name": "@mongodb-js/mcp-tools-assistant",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "type": "module",
   "description": "Assistant tools for the MongoDB MCP server",
   "repository": {
@@ -33,7 +33,7 @@
     "@mongodb-js/mcp-types": "workspace:*",
     "@types/node": "^25.6.0",
     "typescript": "^5.9.2",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"
