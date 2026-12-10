@@ -1,7 +1,15 @@
 import express from "express";
 import type http from "http";
+import {
+    localhostAllowedHostnames,
+    localhostAllowedOrigins,
+    validateHostHeader,
+    validateOriginHeader,
+} from "@modelcontextprotocol/server";
 import type { ILogger, HttpServerOptions } from "@mongodb-js/mcp-types";
 import { LogId } from "@mongodb-js/mcp-core";
+
+const LOOPBACK_BIND_HOSTS: ReadonlySet<string> = new Set(["127.0.0.1", "localhost", "::1"]);
 
 export type ExpressBasedHttpServerOptions = {
     logContext: string;
@@ -30,13 +38,7 @@ export abstract class ExpressBasedHttpServer {
 
     private checkHttpHost(): void {
         const host = this.httpOptions.host;
-        const trimmed = host.trim();
-        // Loopback only. Everything else (0.0.0.0, ::, a LAN IP, a hostname, or
-        // an empty string meaning "listen on all interfaces") exposes the server
-        // to the network and is treated as dangerous.
-        const safeHosts = new Set(["127.0.0.1", "localhost", "::1"]);
-        const isDangerous = !safeHosts.has(trimmed);
-        if (!isDangerous) {
+        if (this.isLoopbackBind) {
             return;
         }
 
@@ -57,6 +59,72 @@ export abstract class ExpressBasedHttpServer {
         });
     }
 
+    /**
+     * Loopback only. Everything else (0.0.0.0, ::, a LAN IP, a hostname, or an
+     * empty string meaning "listen on all interfaces") exposes the server to
+     * the network.
+     */
+    private get isLoopbackBind(): boolean {
+        return LOOPBACK_BIND_HOSTS.has(this.httpOptions.host.trim());
+    }
+
+    /**
+     * Rejects requests whose `Host` or `Origin` header is not allowed, which
+     * protects the server against DNS rebinding and cross-site requests from
+     * browsers. Bind-time checks alone don't help here: a rebound page reaches
+     * the loopback interface with its own hostname in `Host`/`Origin`.
+     */
+    private setupRequestOriginValidation(): void {
+        const isLoopbackBind = this.isLoopbackBind;
+        const allowedHosts =
+            this.httpOptions.allowedHosts ?? (isLoopbackBind ? localhostAllowedHostnames() : undefined);
+        const allowedOrigins =
+            this.httpOptions.allowedOrigins ?? (isLoopbackBind ? localhostAllowedOrigins() : undefined);
+
+        if (!allowedHosts) {
+            this.logger.warning({
+                id: LogId.httpServerHostValidationDisabled,
+                context: this.logContext,
+                message: `Host header validation is disabled because the ${this.logContext} server is bound to a non-loopback host and no allowed hosts are configured. Configure the allowed hostnames to protect against DNS rebinding attacks.`,
+                noRedaction: true,
+            });
+        }
+
+        if (!allowedHosts && !allowedOrigins) {
+            return;
+        }
+
+        // eslint-disable-next-line max-params -- express middleware callback signature
+        this.app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
+            const hostResult = allowedHosts ? validateHostHeader(req.headers.host, allowedHosts) : undefined;
+            if (hostResult && !hostResult.ok) {
+                this.rejectRequest(res, hostResult.message);
+                return;
+            }
+
+            const originResult = allowedOrigins ? validateOriginHeader(req.headers.origin, allowedOrigins) : undefined;
+            if (originResult && !originResult.ok) {
+                this.rejectRequest(res, originResult.message);
+                return;
+            }
+
+            next();
+        });
+    }
+
+    private rejectRequest(res: express.Response, message: string): void {
+        this.logger.warning({
+            id: LogId.httpServerRequestRejected,
+            context: this.logContext,
+            message: `Rejected request: ${message}`,
+        });
+        res.status(403).json({
+            jsonrpc: "2.0",
+            error: { code: -32000, message },
+            id: null,
+        });
+    }
+
     public get serverAddress(): string {
         const result = this.httpServer?.address();
         if (typeof result === "string") {
@@ -73,6 +141,7 @@ export abstract class ExpressBasedHttpServer {
     public async start(): Promise<void> {
         this.checkHttpHost();
 
+        this.setupRequestOriginValidation();
         await this.setupRoutes();
 
         const { port, host } = this.httpOptions;

@@ -1123,6 +1123,8 @@ export const UserConfigSchema: z.ZodObject<{
     }>>;
     httpPort: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     httpHost: z.ZodDefault<z.ZodString>;
+    httpAllowedHosts: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
+    httpAllowedOrigins: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
     httpHeaders: z.ZodDefault<z.ZodObject<{}, z.core.$catchall<z.ZodString>>>;
     dangerousHostBinding: z.ZodDefault<z.ZodPreprocess<z.ZodBoolean, unknown>>;
     httpBodyLimit: z.ZodDefault<z.ZodCoercedNumber<unknown>>;

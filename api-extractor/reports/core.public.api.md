@@ -306,6 +306,8 @@ export const LogId: {
     readonly httpServerStarted: MongoLogId;
     readonly httpServerStopping: MongoLogId;
     readonly httpServerStopped: MongoLogId;
+    readonly httpServerRequestRejected: MongoLogId;
+    readonly httpServerHostValidationDisabled: MongoLogId;
     readonly exportCleanupError: MongoLogId;
     readonly exportCreationError: MongoLogId;
     readonly exportCreationCleanupError: MongoLogId;

@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
+import http from "http";
 import type express from "express";
 import { MCPHttpServer } from "./mcpHttpServer.js";
 import type { LegacyMcpHandler, LegacySessionOptions } from "./legacyMcpHttpHandler.js";
@@ -849,5 +850,119 @@ describe("MCPHttpServer client protocol reporting", () => {
         const reported = seen.map((request) => request.mcp_client_protocol);
         expect(reported).toContain("legacy");
         expect(reported).not.toContain("2025-06-18");
+    });
+});
+
+describe("MCPHttpServer Host/Origin validation", () => {
+    let server: MCPHttpServer<BaseServer> | undefined;
+
+    afterEach(async () => {
+        await server?.stop().catch(() => undefined);
+        server = undefined;
+    });
+
+    async function startServer(opts: Partial<HttpServerOptions> = {}): Promise<URL> {
+        const httpOpts: HttpServerOptions = { ...httpOptions, ...opts };
+        server = new (class extends MCPHttpServer<BaseServer> {
+            constructor() {
+                super({ options: { http: httpOpts }, logger: new InMemoryLogger(), metrics: new MockMetrics() });
+            }
+
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            protected override createServerForRequest(_request: TransportRequestContext): Promise<BaseServer> {
+                return Promise.resolve(makeFakeServer());
+            }
+        })();
+        await server.start();
+        return new URL(server.serverAddress);
+    }
+
+    /** Posts a modern tools/list with explicit Host/Origin headers (fetch can't override Host). */
+    function post(
+        address: URL,
+        headers: { host?: string; origin?: string }
+    ): Promise<{ status: number; body: string }> {
+        return new Promise((resolve, reject) => {
+            const req = http.request(
+                {
+                    hostname: address.hostname,
+                    port: address.port,
+                    path: "/mcp",
+                    method: "POST",
+                    headers: {
+                        "content-type": "application/json",
+                        accept: "application/json, text/event-stream",
+                        "mcp-protocol-version": "2026-07-28",
+                        "mcp-method": "tools/list",
+                        ...headers,
+                    },
+                },
+                (res) => {
+                    let body = "";
+                    res.on("data", (chunk: Buffer) => (body += chunk.toString()));
+                    res.on("end", () => resolve({ status: res.statusCode ?? 0, body }));
+                }
+            );
+            req.on("error", reject);
+            req.end(MODERN_BODY);
+        });
+    }
+
+    it("rejects a rebound Host header when bound to loopback", async () => {
+        const address = await startServer();
+        const response = await post(address, { host: `evil.example:${address.port}` });
+        expect(response.status).toBe(403);
+        expect(response.body).toContain("Invalid Host: evil.example");
+    });
+
+    it("rejects a foreign Origin header when bound to loopback", async () => {
+        const address = await startServer();
+        const response = await post(address, { host: address.host, origin: "http://evil.example" });
+        expect(response.status).toBe(403);
+        expect(response.body).toContain("Invalid Origin: evil.example");
+    });
+
+    it.each(["127.0.0.1", "localhost"])("accepts Host %s when bound to loopback", async (hostname) => {
+        const address = await startServer();
+        const response = await post(address, { host: `${hostname}:${address.port}` });
+        expect(response.status).toBe(200);
+    });
+
+    it("accepts a localhost Origin when bound to loopback", async () => {
+        const address = await startServer();
+        const response = await post(address, { host: address.host, origin: "http://localhost:6274" });
+        expect(response.status).toBe(200);
+    });
+
+    it("rejects GET and DELETE with a foreign Origin header", async () => {
+        const address = await startServer();
+        for (const method of ["GET", "DELETE"]) {
+            const response = await fetch(new URL("/mcp", address), {
+                method,
+                headers: { origin: "http://evil.example" },
+            });
+            expect(response.status).toBe(403);
+        }
+    });
+
+    it("honors a custom allowedHosts list", async () => {
+        const address = await startServer({ allowedHosts: ["mcp.example.com"] });
+        expect((await post(address, { host: "mcp.example.com" })).status).toBe(200);
+        expect((await post(address, { host: address.host })).status).toBe(403);
+    });
+
+    it("honors a custom allowedOrigins list", async () => {
+        const address = await startServer({ allowedOrigins: ["app.example.com"] });
+        expect((await post(address, { host: address.host, origin: "https://app.example.com" })).status).toBe(200);
+        expect((await post(address, { host: address.host, origin: "http://localhost" })).status).toBe(403);
+    });
+
+    it("does not validate Host or Origin when bound to a non-loopback host without allowlists", async () => {
+        const address = await startServer({ host: "0.0.0.0", dangerousHostBinding: true });
+        const response = await post(new URL(`http://127.0.0.1:${address.port}`), {
+            host: "mcp.example.com",
+            origin: "https://app.example.com",
+        });
+        expect(response.status).toBe(200);
     });
 });
