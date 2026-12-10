@@ -21,6 +21,7 @@ const InsertManyArgsShapeVariants = connectionScopedArgsShape({
     ...CollOperationArgs,
     documents: z
         .array(zEJSON().describe("An individual MongoDB document"))
+        .min(1)
         .describe(
             "The array of documents to insert, matching the syntax of the document argument of db.collection.insertMany()."
         ),

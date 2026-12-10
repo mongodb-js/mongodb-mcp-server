@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zSingleDiscriminatedUnion } from "../../args.js";
 import { ObjectId } from "bson";
 import type { AggregationCursor, FindCursor } from "mongodb";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
@@ -20,33 +21,23 @@ import { assertNoWriteStages } from "../../helpers/mqlGuards.js";
 const ExportArgsShapeVariants = connectionScopedArgsShape({
     ...CollOperationArgs,
     exportTitle: z.string().describe("A short description to uniquely identify the export."),
-    // Note: Although it is not required to wrap the discriminated union in
-    // an array here because we only expect exactly one exportTarget to be
-    // provided here, we unfortunately cannot use the discriminatedUnion as
-    // is because Cursor is unable to construct payload for tool calls where
-    // the input schema contains a discriminated union without such
-    // wrapping. This is a workaround for enabling the tool calls on Cursor.
-    exportTarget: z
-        .array(
-            z.discriminatedUnion("name", [
-                z.object({
-                    name: z.literal("find").describe("The literal name 'find' to represent a find cursor as target."),
-                    arguments: z
-                        .object({
-                            ...FindArgs,
-                            limit: FindArgs.limit.removeDefault(),
-                        })
-                        .describe("The arguments for 'find' operation."),
-                }),
-                z.object({
-                    name: z
-                        .literal("aggregate")
-                        .describe("The literal name 'aggregate' to represent an aggregation cursor as target."),
-                    arguments: z.object(AggregateArgs).describe("The arguments for 'aggregate' operation."),
-                }),
-            ])
-        )
-        .describe("The export target along with its arguments."),
+    exportTarget: zSingleDiscriminatedUnion("name", [
+        z.object({
+            name: z.literal("find").describe("The literal name 'find' to represent a find cursor as target."),
+            arguments: z
+                .object({
+                    ...FindArgs,
+                    limit: FindArgs.limit.removeDefault(),
+                })
+                .describe("The arguments for 'find' operation."),
+        }),
+        z.object({
+            name: z
+                .literal("aggregate")
+                .describe("The literal name 'aggregate' to represent an aggregation cursor as target."),
+            arguments: z.object(AggregateArgs).describe("The arguments for 'aggregate' operation."),
+        }),
+    ]).describe("The export target along with its arguments."),
     jsonExportFormat: jsonExportFormat
         .default("relaxed")
         .describe(
