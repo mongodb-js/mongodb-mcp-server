@@ -804,6 +804,72 @@ describe("StreamsBuildTool", () => {
             });
 
             it.each([
+                { name: "mechanism", cleared: "mechanism", original: "PLAIN" },
+                { name: "bootstrap servers", cleared: "bootstrapServers", original: "broker:9092" },
+                { name: "protocol", cleared: "protocol", original: "SASL_SSL" },
+            ])("should re-ask the round 2 form when the prefilled $name is cleared", async ({ cleared, original }) => {
+                // The caller supplied the non-secret fields in the original
+                // config, so round 2 repeats them as prefilled context
+                // fields rather than required form fields. An explicit
+                // empty answer to one of them is a cleared value, not a
+                // keep-the-default.
+                const supplied = {
+                    bootstrapServers: "broker:9092",
+                    authentication: { mechanism: "PLAIN" },
+                    security: { protocol: "SASL_SSL" },
+                };
+                const answers = {
+                    bootstrapServers: "broker:9092",
+                    mechanism: "PLAIN",
+                    protocol: "SASL_SSL",
+                    username: "user",
+                    password: "pass",
+                    [cleared]: "",
+                };
+
+                const incomplete = await run(supplied, {
+                    "kafka-credentials": { action: "accept", content: answers },
+                });
+
+                expect(incomplete.resultType).toBe("input_required");
+                expect(lastPrompt().key).toBe("kafka-credentials");
+                const properties = lastPrompt().schema.properties;
+                expect(Object.keys(properties).sort()).toEqual([
+                    "bootstrapServers",
+                    "mechanism",
+                    "password",
+                    "protocol",
+                    "username",
+                ]);
+                expect(properties[cleared]?.default).toBeUndefined();
+                // The other repeated fields keep their prefills; a cleared
+                // one is re-asked without echoing the cleared value.
+                expect(properties.mechanism?.default).toBe(cleared === "mechanism" ? undefined : "PLAIN");
+                expect(properties.bootstrapServers?.default).toBe(
+                    cleared === "bootstrapServers" ? undefined : "broker:9092"
+                );
+                expect(properties.protocol?.default).toBe(cleared === "protocol" ? undefined : "SASL_SSL");
+                expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+
+                // The completing retry creates the connection with the re-asked value.
+                const done = await run(supplied, {
+                    "kafka-credentials": { action: "accept", content: { ...answers, [cleared]: original } },
+                });
+
+                expect(done.isError).toBeUndefined();
+                expect(mockApiClient.createStreamConnection).toHaveBeenCalledExactlyOnceWith(
+                    expect.objectContaining({
+                        body: expect.objectContaining({
+                            bootstrapServers: "broker:9092",
+                            authentication: { mechanism: "PLAIN", username: "user", password: "pass" },
+                            security: { protocol: "SASL_SSL" },
+                        }),
+                    }),
+                    expect.anything()
+                );
+            });
+
+            it.each([
                 {
                     name: "password blank",
                     first: { username: "user" },

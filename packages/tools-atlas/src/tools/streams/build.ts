@@ -630,16 +630,6 @@ export class StreamsBuildTool extends StreamsToolBase {
             delete auth.username;
             delete auth.password;
         }
-        const missingFields = StreamsBuildTool.collectMissingFields(
-            StreamsBuildTool.kafkaFieldChecks(config, isMskIam)
-        );
-        const formFields = StreamsBuildTool.collectMissingFields(
-            StreamsBuildTool.kafkaFieldChecks(suppliedConfig, isMskIam)
-        );
-
-        if (missingFields.length === 0) {
-            return null;
-        }
 
         // Round 2: repeat the non-secret round 1 answers so this round is
         // self-contained, defaulting them to what the user already chose.
@@ -652,6 +642,27 @@ export class StreamsBuildTool extends StreamsToolBase {
             { key: "mechanism", ...KAFKA_FIELDS.mechanism, default: asString(auth?.mechanism) },
             { key: "protocol", ...KAFKA_FIELDS.protocol, default: asString(security?.protocol) },
         ].filter((f) => f.default);
+
+        // An explicit empty answer to a repeated field is a cleared value, not
+        // a keep-the-default: it makes the answer incomplete, so the form is
+        // re-asked instead of silently keeping the original value. The keys to
+        // check are exactly the repeated fields the form shows.
+        const clearedKeys = credentials
+            ? StreamsBuildTool.clearedFieldKeys(
+                  credentials.fields,
+                  contextFields.map((c) => c.key)
+              )
+            : [];
+        const missingFields = StreamsBuildTool.collectMissingFields(
+            StreamsBuildTool.kafkaFieldChecks(config, isMskIam)
+        );
+        const formFields = StreamsBuildTool.collectMissingFields(
+            StreamsBuildTool.kafkaFieldChecks(suppliedConfig, isMskIam)
+        );
+
+        if (missingFields.length === 0 && clearedKeys.length === 0) {
+            return null;
+        }
 
         return this.elicitOrReportMissing({
             connectionType: "Kafka",
@@ -1169,19 +1180,32 @@ export class StreamsBuildTool extends StreamsToolBase {
                 applyFields(elicited.fields, config);
 
                 // Re-check: did the user leave any fields empty in the form?
+                // An empty answer to a prefilled context field is a cleared
+                // value, not a keep-the-default: the caller supplied it, so
+                // the answer is incomplete and round 2 must re-ask it.
+                const clearedKeys = new Set(
+                    StreamsBuildTool.clearedFieldKeys(
+                        elicited.fields,
+                        contextFields.map((c) => c.key)
+                    )
+                );
+                const clearedFields = contextFields.filter((c) => clearedKeys.has(c.key));
                 const stillMissing = formFields.filter((f) => !elicited.fields[f.key]);
-                if (stillMissing.length > 0) {
+                if (stillMissing.length > 0 || clearedFields.length > 0) {
                     // Ask again rather than failing, as the multi round-trip
                     // spec recommends for incomplete answers. A retry carries
                     // only the latest answers, so re-ask the whole form and
                     // prefill what was already entered. Secrets are never
                     // echoed back, so those are asked for again.
-                    return buildPrompt(
-                        formFields.map((f) => {
+                    return buildPrompt([
+                        ...formFields.map((f) => {
                             const answered = elicited.fields[f.key];
                             return answered && !f.secret ? { ...f, default: answered } : f;
-                        })
-                    );
+                        }),
+                        // Cleared context fields come back as required form
+                        // fields without defaults, so they must be answered.
+                        ...clearedFields.map(({ key, title, description }) => ({ key, title, description })),
+                    ]);
                 }
                 return null;
             }
@@ -1199,6 +1223,15 @@ export class StreamsBuildTool extends StreamsToolBase {
         checks: { key: string; present: boolean; schema: FieldSchema }[]
     ): MissingField[] {
         return checks.filter((c) => !c.present).map((c) => ({ key: c.key, ...c.schema }));
+    }
+
+    /**
+     * The keys that a form's answers filled with an explicit empty string: a
+     * cleared value, not a keep-the-default. Keys the answer omits entirely
+     * are not cleared answers.
+     */
+    private static clearedFieldKeys(fields: Record<string, string>, keys: readonly string[]): string[] {
+        return keys.filter((k) => fields[k] !== undefined && !fields[k]);
     }
 
     private static buildElicitationSchema(_connectionType: string, missingFields: MissingField[]): ElicitRequestSchema {
