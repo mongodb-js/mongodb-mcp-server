@@ -104,13 +104,6 @@ describeWithMongoDB({
                         { name: "aggregate", arguments: { pipeline: [{ $match: {} }] } },
                     ],
                 },
-                {
-                    connectionId: "test",
-                    database: "test",
-                    collection: "bar",
-                    exportTitle: "t",
-                    exportTarget: [{ name: "aggregate", arguments: { pipeline: [] } }],
-                },
             ],
         });
         beforeEach(async () => {
@@ -447,6 +440,30 @@ describeWithMongoDB({
                 >[];
                 expect(exportedContent).toHaveLength(1);
                 expect(exportedContent[0]?.name).toEqual("foo");
+            });
+            it("should export the entire namespace for an empty aggregation pipeline", async () => {
+                const response = await integration.mcpClient().callTool({
+                    name: "export",
+                    arguments: {
+                        connectionId,
+                        database: integration.randomDbName(),
+                        collection: "foo",
+                        exportTitle: `Export for ${integration.randomDbName()}.foo`,
+                        exportTarget: [{ name: "aggregate", arguments: { pipeline: [] } }],
+                    },
+                });
+                const content = response.content as CallToolResult["content"];
+                const exportURI = contentWithResourceURILink(content)?.uri as string;
+                await resourceChangedNotification(integration.mcpClient(), exportURI);
+                const localPathPart = contentWithExportPath(content);
+                expect(localPathPart).toBeDefined();
+                const [, localPath] = /"(.*)"/.exec(String(localPathPart?.text)) ?? [];
+                expect(localPath).toBeDefined();
+                const exportedContent = JSON.parse(await fs.readFile(localPath as string, "utf8")) as Record<
+                    string,
+                    unknown
+                >[];
+                expect(exportedContent.map((doc) => doc.name)).toEqual(["foo", "bar"]);
             });
         });
         describe("server-side JavaScript operators", function () {

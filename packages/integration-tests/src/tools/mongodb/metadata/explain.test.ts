@@ -55,12 +55,6 @@ describeWithMongoDB({
                         { name: "count", arguments: {} },
                     ],
                 },
-                {
-                    connectionId: "test",
-                    database: "test",
-                    collection: "bar",
-                    method: [{ name: "aggregate", arguments: { pipeline: [] } }],
-                },
             ],
         });
         const testCases = [
@@ -238,6 +232,30 @@ describeWithMongoDB({
                     }
                 });
             }
+            it("should return the explain plan for an empty aggregation pipeline", async () => {
+                await integration
+                    .mongoClient()
+                    .db(integration.randomDbName())
+                    .collection("people")
+                    .insertMany([{ name: "Alice" }, { name: "Bob" }]);
+                const connectionId = await integration.connectMcpClient();
+                const response = await integration.mcpClient().callTool({
+                    name: "explain",
+                    arguments: {
+                        connectionId,
+                        database: integration.randomDbName(),
+                        collection: "people",
+                        method: [{ name: "aggregate", arguments: { pipeline: [] } }],
+                    },
+                });
+                expect(response.isError).toBeFalsy();
+                const content = getResponseElements(response.content);
+                expect(content).toHaveLength(2);
+                expect(content[1]?.text).toContain("COLLSCAN");
+                const structuredContent = response.structuredContent as ExplainOutput;
+                expect(structuredContent.method).toBe("aggregate");
+                expect(structuredContent.explainResult).toHaveProperty("queryPlanner");
+            });
         });
         validateAutoConnectBehavior({
             integration,

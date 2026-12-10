@@ -90,7 +90,6 @@ describeWithMongoDB({
                 { database: "test", collection: "foo", pipeline: {} },
                 { database: "test", collection: [], pipeline: [] },
                 { database: 123, collection: "foo", pipeline: [] },
-                { connectionId: "test", database: "test", collection: "foo", pipeline: [] },
             ],
         });
         it("can run aggregation on non-existent database", async () => {
@@ -167,6 +166,36 @@ describeWithMongoDB({
                     age: 10,
                 })
             );
+            expectAggregateStructuredContent(response, {
+                count: 2,
+                appliedLimits: [],
+            });
+        });
+        it("can run an empty pipeline on an existing collection", async () => {
+            await integration
+                .mongoClient()
+                .db(integration.randomDbName())
+                .collection("people")
+                .insertMany([
+                    { name: "Peter", age: 5 },
+                    { name: "Laura", age: 10 },
+                ]);
+            const connectionId = await integration.connectMcpClient();
+            const response = await integration.mcpClient().callTool({
+                name: "aggregate",
+                arguments: {
+                    connectionId,
+                    database: integration.randomDbName(),
+                    collection: "people",
+                    pipeline: [],
+                },
+            });
+            const content = getResponseContent(response);
+            expect(content).toContain("The aggregation resulted in 2 documents");
+            expect(getDocsFromUntrustedContent(content)).toEqual([
+                expect.objectContaining({ name: "Peter", age: 5 }),
+                expect.objectContaining({ name: "Laura", age: 10 }),
+            ]);
             expectAggregateStructuredContent(response, {
                 count: 2,
                 appliedLimits: [],

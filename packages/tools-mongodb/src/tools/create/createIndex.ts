@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zSingleDiscriminatedUnion } from "../../args.js";
 import { CollOperationArgs, connectionScopedArgsShape, MongoDBToolBase } from "../../mongodbTool.js";
 import {
     ANY_ADDITIONAL_PROPERTIES,
@@ -213,32 +214,20 @@ This definition also accepts the following top-level fields, which are forwarded
 const CreateIndexArgsShapeVariants = connectionScopedArgsShape({
     ...CollOperationArgs,
     name: z.string().optional().describe("The name of the index"),
-    // Note: Although it is not required to wrap the discriminated union in
-    // an array here because we only expect exactly one definition to be
-    // provided here, we unfortunately cannot use the discriminatedUnion as
-    // is because Cursor is unable to construct payload for tool calls where
-    // the input schema contains a discriminated union without such
-    // wrapping. This is a workaround for enabling the tool calls on Cursor.
-    definition: z
-        .array(
-            z.discriminatedUnion("type", [
-                z
-                    .object({
-                        type: z.literal("classic"),
-                        keys: z
-                            .record(z.string(), IndexDirectionSchema.describe("The index key and its direction"))
-                            .describe("The index definition"),
-                    })
-                    .describe("Definition for a MongoDB index (e.g. ascending/descending/geospatial/text)."),
-                vectorSearchIndexDefinition,
-                atlasSearchIndexDefinition,
-            ])
-        )
-        .min(1)
-        .max(1)
-        .describe(
-            "The index definition. Use 'classic' for standard indexes, 'vectorSearch' for vector search indexes, and 'search' for Atlas Search (lexical) indexes."
-        ),
+    definition: zSingleDiscriminatedUnion("type", [
+        z
+            .object({
+                type: z.literal("classic"),
+                keys: z
+                    .record(z.string(), IndexDirectionSchema.describe("The index key and its direction"))
+                    .describe("The index definition"),
+            })
+            .describe("Definition for a MongoDB index (e.g. ascending/descending/geospatial/text)."),
+        vectorSearchIndexDefinition,
+        atlasSearchIndexDefinition,
+    ]).describe(
+        "The index definition. Use 'classic' for standard indexes, 'vectorSearch' for vector search indexes, and 'search' for Atlas Search (lexical) indexes."
+    ),
 });
 
 export class CreateIndexTool extends MongoDBToolBase {
