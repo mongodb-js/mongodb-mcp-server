@@ -612,8 +612,8 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0
       '@braintrust/bt':
-        specifier: ^0.22.1
-        version: 0.22.1
+        specifier: ^0.35.0
+        version: 0.35.0
       '@types/node':
         specifier: ^25.6.0
         version: 25.6.0
@@ -1630,8 +1630,8 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
-  '@braintrust/bt-darwin-arm64@0.22.1':
-    resolution: {integrity: sha512-d2ywYxwEGhzk3g0fct3HtzJfKsYVxsSfyvKrF1tQ7C98SeEf7+WnrbToWgT+2mA9WNSxfQ7fdy/gYQmlapdj4g==}
+  '@braintrust/bt-darwin-arm64@0.35.0':
+    resolution: {integrity: sha512-7Xdpej+BjLipe7wYwQgLj5T35eMe0lFw4cfiYU1KRj+vxoSbWeHU7Vgwz5B+DjF9CRhCupx20aQwFGQFHnbIAw==}
     cpu: [arm64]
     os: [darwin]
 
@@ -1640,8 +1640,8 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@braintrust/bt-darwin-x64@0.22.1':
-    resolution: {integrity: sha512-Z9lBFYwqV2pbbb+pAUmY5kZ6XlOM04EzySXB3AuHw+CKyfYalbkKB3rriYzX/cdq0aRXk2uQ6/xYmv+ZsakhYg==}
+  '@braintrust/bt-darwin-x64@0.35.0':
+    resolution: {integrity: sha512-U6TSVAsum3asvjoITgwKKS5Vej6k+5iVX9XrnCflHrMNQWuBEgmnkB7gCMPAnKOQ2fgJbFM7OCBSypytohz1gA==}
     cpu: [x64]
     os: [darwin]
 
@@ -1651,8 +1651,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@braintrust/bt-linux-arm64@0.22.1':
-    resolution: {integrity: sha512-8VDrDFqighH71roBygrx/wKK6pp/1fxLQ0O1o3ZbnuIxHump0l5Hyuv/pczlXLsjubQcP3PgocFmJfXxE/oPVg==}
+  '@braintrust/bt-linux-arm64@0.35.0':
+    resolution: {integrity: sha512-HDqckT3Cjv6Po5Sqhz6TS+Og4oy8qSrknNo3Mb7fk0NwtznsXprLWmN7d3e8UR2QSHKc7h6Btt92p1IpJ8M9KA==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
@@ -1663,8 +1663,8 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@braintrust/bt-linux-x64-musl@0.22.1':
-    resolution: {integrity: sha512-ieNVOy2v41UlZ3kuH9+tZRoBDoa9BFNQQovx3tIL4UJ66reSbx5zT+iHCN4aOZwEwYJoOR8zVMH4jcyq2++dBg==}
+  '@braintrust/bt-linux-x64-musl@0.35.0':
+    resolution: {integrity: sha512-XF5nnqsTjZAJPJ8TrnK1UofPGuSKWwi5bf8e6sjwpWUFqSdWXWVtGhNE/G0YzI8yoQWQjmWYT2XuKs5WLIY++w==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
@@ -1675,8 +1675,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@braintrust/bt-linux-x64@0.22.1':
-    resolution: {integrity: sha512-DM4bLRbTHEXj6xmGyj+vskJBcfjTQGRrfRbWebXXf8Oz6GmnsgOGf2n+/OKdQuefSVWA506FKxOs5vZ3v9SUMQ==}
+  '@braintrust/bt-linux-x64@0.35.0':
+    resolution: {integrity: sha512-K0pFwbhTamt4tJkfAX97hYyZgLOxkdhdL4PLJ/MSAlbh84xEtBday6lliZmqCbIJwUqt/vjYVBcjp1tLV0eLUg==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
@@ -1686,8 +1686,8 @@ packages:
     cpu: [arm64]
     os: [win32]
 
-  '@braintrust/bt-win32-arm64@0.22.1':
-    resolution: {integrity: sha512-smP0fhJ+0ZEALSDFB6iK9YKYdFse7w12NywMVGOKfPgve+ppZvqJk8PWEH1tf1EugLAAkk+jDu/mktdfJ65Smg==}
+  '@braintrust/bt-win32-arm64@0.35.0':
+    resolution: {integrity: sha512-5moF9mC88uD9PeqZQ5I8YaVIRzHmIjHHQiJ4Le/ps4WvH6oN66Ydme0AXeVlRyswcz7zoaOjGl3ncjqFLMBGhw==}
     cpu: [arm64]
     os: [win32]
 
@@ -1696,13 +1696,13 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@braintrust/bt-win32-x64@0.22.1':
-    resolution: {integrity: sha512-VS51erzL0a+/hhaIUx0+dDpodeqVbGiY3l16NTAsv832qDld7QeYCLCtcE1SvCQvNK+jcAhoLcndkkKYdCk3WA==}
+  '@braintrust/bt-win32-x64@0.35.0':
+    resolution: {integrity: sha512-8qu/AR3X23a/AHVMGna7vebFkml7P73K1B1KUMN9I36tn5oYrgWCPxz9wp+49YGgUmKyA2fbhn1AiKbGUBBiHg==}
     cpu: [x64]
     os: [win32]
 
-  '@braintrust/bt@0.22.1':
-    resolution: {integrity: sha512-uZz8I13kPpP46eDYslMij5ThPtlc9YZFuBMY9UOFDBzwfpc+cABYXcvP0RgmGUMpmFY/sqdNGxf4ylXkDWcDlQ==}
+  '@braintrust/bt@0.35.0':
+    resolution: {integrity: sha512-Q840oeHwXzED5dx6hUZLOn+nV2Slljqd5kj2TnkbLG5WCewY68BNZkV//Ice2IWhQhHNFKzPApAqMeuOPMcdVg==}
     hasBin: true
 
   '@bramus/specificity@2.4.3':
@@ -7787,54 +7787,54 @@ snapshots:
   '@braintrust/bt-darwin-arm64@0.12.0':
     optional: true
 
-  '@braintrust/bt-darwin-arm64@0.22.1':
+  '@braintrust/bt-darwin-arm64@0.35.0':
     optional: true
 
   '@braintrust/bt-darwin-x64@0.12.0':
     optional: true
 
-  '@braintrust/bt-darwin-x64@0.22.1':
+  '@braintrust/bt-darwin-x64@0.35.0':
     optional: true
 
   '@braintrust/bt-linux-arm64@0.12.0':
     optional: true
 
-  '@braintrust/bt-linux-arm64@0.22.1':
+  '@braintrust/bt-linux-arm64@0.35.0':
     optional: true
 
   '@braintrust/bt-linux-x64-musl@0.12.0':
     optional: true
 
-  '@braintrust/bt-linux-x64-musl@0.22.1':
+  '@braintrust/bt-linux-x64-musl@0.35.0':
     optional: true
 
   '@braintrust/bt-linux-x64@0.12.0':
     optional: true
 
-  '@braintrust/bt-linux-x64@0.22.1':
+  '@braintrust/bt-linux-x64@0.35.0':
     optional: true
 
   '@braintrust/bt-win32-arm64@0.12.0':
     optional: true
 
-  '@braintrust/bt-win32-arm64@0.22.1':
+  '@braintrust/bt-win32-arm64@0.35.0':
     optional: true
 
   '@braintrust/bt-win32-x64@0.12.0':
     optional: true
 
-  '@braintrust/bt-win32-x64@0.22.1':
+  '@braintrust/bt-win32-x64@0.35.0':
     optional: true
 
-  '@braintrust/bt@0.22.1':
+  '@braintrust/bt@0.35.0':
     optionalDependencies:
-      '@braintrust/bt-darwin-arm64': 0.22.1
-      '@braintrust/bt-darwin-x64': 0.22.1
-      '@braintrust/bt-linux-arm64': 0.22.1
-      '@braintrust/bt-linux-x64': 0.22.1
-      '@braintrust/bt-linux-x64-musl': 0.22.1
-      '@braintrust/bt-win32-arm64': 0.22.1
-      '@braintrust/bt-win32-x64': 0.22.1
+      '@braintrust/bt-darwin-arm64': 0.35.0
+      '@braintrust/bt-darwin-x64': 0.35.0
+      '@braintrust/bt-linux-arm64': 0.35.0
+      '@braintrust/bt-linux-x64': 0.35.0
+      '@braintrust/bt-linux-x64-musl': 0.35.0
+      '@braintrust/bt-win32-arm64': 0.35.0
+      '@braintrust/bt-win32-x64': 0.35.0
 
   '@bramus/specificity@2.4.3':
     dependencies:
