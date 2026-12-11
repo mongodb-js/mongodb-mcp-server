@@ -1,7 +1,7 @@
 import { describeAccuracyTests } from "./sdk/describeAccuracyTests.js";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
 import { formatUntrustedData } from "@mongodb-js/mcp-core";
-import { mockCreateDeploymentResponse } from "./createDeployment.test.js";
+import { mockCreateDeploymentResponse } from "./deploymentMocks.js";
 import { Matcher } from "./sdk/matcher.js";
 
 describeAccuracyTests([
