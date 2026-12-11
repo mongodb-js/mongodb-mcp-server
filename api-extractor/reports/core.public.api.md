@@ -524,6 +524,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
         result: CallToolResult;
     }): TelemetryToolMetadata | Promise<TelemetryToolMetadata>;
     protected readonly server: TServer;
+    title?: string;
     protected get toolMeta(): Record<string, unknown>;
     protected readonly transportRequest?: TransportRequestContext;
     // (undocumented)

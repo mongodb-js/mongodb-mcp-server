@@ -6,7 +6,7 @@ import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import { MockMetrics, createMockElicitation } from "@mongodb-js/mcp-test-utils";
 import { Keychain, ToolArgumentValidationError } from "@mongodb-js/mcp-core";
 import { UIRegistry } from "@mongodb-js/mcp-ui";
-import type { RegisteredTool } from "@modelcontextprotocol/server";
+import type { RegisteredTool, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import type { AtlasToolServer } from "../../atlasTool.js";
 
 const projectId = "507f1f77bcf86cd799439011";
@@ -149,9 +149,7 @@ describe("CreateAccessListTool", () => {
     });
 
     describe("argsShape variant by IP-lookup support", () => {
-        type CapturedSchema = { safeParse: (value: unknown) => { success: boolean } };
-
-        function registeredInputSchema(t: CreateAccessListTool): CapturedSchema {
+        function registeredInputSchema(t: CreateAccessListTool): StandardSchemaWithJSON {
             let inputSchema: unknown;
             (t as unknown as { server: { mcpServer: { registerTool: unknown } } }).server.mcpServer.registerTool = (
                 _name: string,
@@ -161,16 +159,21 @@ describe("CreateAccessListTool", () => {
                 return { enabled: true, disable: vi.fn(), enable: vi.fn() } as unknown as RegisteredTool;
             };
             t.register();
-            return inputSchema as CapturedSchema;
+            return inputSchema as StandardSchemaWithJSON;
         }
 
-        it("produces distinct shapes for the two variants without cross-talk", () => {
+        async function isValid(schema: StandardSchemaWithJSON, value: unknown): Promise<boolean> {
+            const result = await schema["~standard"].validate(value);
+            return result.issues === undefined;
+        }
+
+        it("produces distinct shapes for the two variants without cross-talk", async () => {
             const withLookup = registeredInputSchema(makeTool({ ...mockApiClient, supportsCurrentIpLookup: true }));
             const withoutLookup = registeredInputSchema(makeTool({ ...mockApiClient, supportsCurrentIpLookup: false }));
 
             expect(withLookup).not.toBe(withoutLookup);
-            expect(withLookup.safeParse({ projectId, currentIpAddress: true }).success).toBe(true);
-            expect(withoutLookup.safeParse({ projectId, currentIpAddress: true }).success).toBe(false);
+            expect(await isValid(withLookup, { projectId, currentIpAddress: true })).toBe(true);
+            expect(await isValid(withoutLookup, { projectId, currentIpAddress: true })).toBe(false);
         });
 
         it("returns the same argsShape object across instances selecting the same variant", () => {
@@ -179,12 +182,12 @@ describe("CreateAccessListTool", () => {
             expect(a.argsShape()).toBe(b.argsShape());
         });
 
-        it("accepts a comment at the 80-character limit and rejects longer ones", () => {
+        it("accepts a comment at the 80-character limit and rejects longer ones", async () => {
             const schema = registeredInputSchema(tool);
-            expect(schema.safeParse({ projectId, ipAddresses: ["192.168.1.1"], comment: "a".repeat(80) }).success).toBe(
+            expect(await isValid(schema, { projectId, ipAddresses: ["192.168.1.1"], comment: "a".repeat(80) })).toBe(
                 true
             );
-            expect(schema.safeParse({ projectId, ipAddresses: ["192.168.1.1"], comment: "a".repeat(81) }).success).toBe(
+            expect(await isValid(schema, { projectId, ipAddresses: ["192.168.1.1"], comment: "a".repeat(81) })).toBe(
                 false
             );
         });

@@ -57,6 +57,7 @@ const FindArgsShapeVariants = connectionScopedArgsShape({
 
 export class FindTool extends MongoDBToolBase {
     static toolName = "find";
+    public title = "Find Documents";
     public description = "Run a find query against a MongoDB collection";
     public argsShape(): typeof FindArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(FindArgsShapeVariants);

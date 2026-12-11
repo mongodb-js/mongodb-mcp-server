@@ -31,6 +31,7 @@ const DeleteManyArgsShapeVariants = connectionScopedArgsShape({
 
 export class DeleteManyTool extends MongoDBToolBase {
     static toolName = "delete-many";
+    public title = "Delete Documents";
     public description = "Removes all documents that match the filter from a MongoDB collection";
     public argsShape(): typeof DeleteManyArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(DeleteManyArgsShapeVariants);

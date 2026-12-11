@@ -492,7 +492,9 @@ function validateToolAnnotations({
     operationType: OperationType;
 }): void {
     expectDefined(tool.annotations);
-    expect(tool.annotations.title).toBe(name);
+    expectDefined(tool.annotations.title);
+    expect(tool.annotations.title.trim()).not.toBe("");
+    expect(tool.annotations.title).not.toBe(name);
     expect(tool.annotations.openWorldHint).toBe(true);
 
     switch (operationType) {

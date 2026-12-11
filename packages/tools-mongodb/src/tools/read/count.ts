@@ -25,6 +25,7 @@ const CountArgsShapeVariants = connectionScopedArgsShape({
 
 export class CountTool extends MongoDBToolBase {
     static toolName = "count";
+    public title = "Count Documents";
     public description =
         "Gets the number of documents in a MongoDB collection using db.collection.count() and query as an optional filter parameter";
     public argsShape(): typeof CountArgsShapeVariants.preconfigured {

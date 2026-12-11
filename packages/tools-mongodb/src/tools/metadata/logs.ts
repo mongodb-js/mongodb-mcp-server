@@ -32,6 +32,7 @@ const LogsArgsShapeVariants = connectionScopedArgsShape({
 
 export class LogsTool extends MongoDBToolBase {
     static toolName = "mongodb-logs";
+    public title = "Get MongoDB Logs";
     public description = "Returns the most recent logged mongod events";
     public argsShape(): typeof LogsArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(LogsArgsShapeVariants);

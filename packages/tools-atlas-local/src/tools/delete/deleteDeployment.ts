@@ -17,6 +17,7 @@ const DeleteDeploymentArgsShape = {
 
 export class DeleteDeploymentTool extends AtlasLocalToolBase {
     static toolName = "atlas-local-delete-deployment";
+    public title = "Delete Atlas Local Deployment";
     public description = "Delete a MongoDB Atlas local deployment";
     static operationType: OperationType = "delete";
     public argsShape(): typeof DeleteDeploymentArgsShape {

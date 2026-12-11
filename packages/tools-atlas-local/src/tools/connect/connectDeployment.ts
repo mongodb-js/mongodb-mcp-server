@@ -18,6 +18,7 @@ const ConnectDeploymentArgsShape = {
 
 export class ConnectDeploymentTool extends AtlasLocalToolBase {
     static toolName = "atlas-local-connect-deployment";
+    public title = "Connect to Atlas Local Deployment";
     public description =
         "Connect to a MongoDB Atlas Local deployment and get back a connectionId to pass to the other MongoDB tools";
     static operationType: OperationType = "connect";

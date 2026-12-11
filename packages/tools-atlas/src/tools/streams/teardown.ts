@@ -45,6 +45,7 @@ export class StreamsTeardownTool extends StreamsToolBase {
     static toolName = "atlas-streams-teardown";
     static operationType: OperationType = "delete";
 
+    public title = "Delete Atlas Stream Processing Resources";
     public description =
         "Delete Atlas Stream Processing resources. " +
         "Also use for 'remove my workspace', 'disconnect a source', 'delete all processors', or 'clean up my streams environment'. " +

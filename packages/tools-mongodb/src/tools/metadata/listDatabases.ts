@@ -21,6 +21,7 @@ const ListDatabasesArgsShapeVariants = connectionScopedArgsShape({});
 
 export class ListDatabasesTool extends MongoDBToolBase {
     static toolName = "list-databases";
+    public title = "List Databases";
     public description = "List all databases for a MongoDB connection";
     public argsShape(): typeof ListDatabasesArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(ListDatabasesArgsShapeVariants);

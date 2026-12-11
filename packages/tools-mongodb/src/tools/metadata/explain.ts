@@ -10,7 +10,7 @@ import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData, ToolArgumentValidationE
 import { z } from "zod";
 import { zSingleDiscriminatedUnion } from "../../args.js";
 import type { Document } from "mongodb";
-import { AggregateArgs } from "../read/aggregate.js";
+import { NestedAggregateArgs } from "../read/aggregate.js";
 import { FindArgs } from "../read/find.js";
 import { CountArgs } from "../read/count.js";
 import { assertNoWriteStages } from "../../helpers/mqlGuards.js";
@@ -30,7 +30,7 @@ const ExplainArgsShapeVariants = connectionScopedArgsShape({
     method: zSingleDiscriminatedUnion("name", [
         z.object({
             name: z.literal("aggregate"),
-            arguments: z.object(AggregateArgs),
+            arguments: z.object(NestedAggregateArgs),
         }),
         z.object({
             name: z.literal("find"),
@@ -51,6 +51,7 @@ const ExplainArgsShapeVariants = connectionScopedArgsShape({
 
 export class ExplainTool extends MongoDBToolBase {
     static toolName = "explain";
+    public title = "Explain Query Plan";
     public description =
         "Returns statistics describing the execution of the winning plan chosen by the query optimizer for the evaluated method. Pipelines with $out or $merge stages are not accepted, because explain never writes.";
 

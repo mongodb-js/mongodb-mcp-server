@@ -19,6 +19,7 @@ const ListCollectionsArgsShapeVariants = connectionScopedArgsShape(DBOperationAr
 
 export class ListCollectionsTool extends MongoDBToolBase {
     static toolName = "list-collections";
+    public title = "List Collections";
     public description = "List all collections for a given database";
     public argsShape(): typeof ListCollectionsArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(ListCollectionsArgsShapeVariants);
