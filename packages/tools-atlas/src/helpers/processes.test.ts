@@ -77,6 +77,57 @@ describe("listClusterProcesses", () => {
         expect(result.map((p) => p.userAlias)).toEqual(["my-shard-00-00.ab1cd.mongodb.net"]);
     });
 
+    it("matches legacy hostnames that carry the project suffix in the node label", async () => {
+        const { apiClient } = createApiClient({
+            connectionString:
+                "mongodb://foo-shard-00-00-ab123.mongodb.net:27017,foo-shard-00-01-ab123.mongodb.net:27017",
+            processes: [
+                { ...process("foo-shard-00-00-ab123.mongodb.net", 27017, "REPLICA_PRIMARY") },
+                { ...process("foo-shard-00-01-ab123.mongodb.net", 27017, "REPLICA_SECONDARY") },
+                { ...process("foo-shard-00-00-zz999.mongodb.net", 27017, "REPLICA_PRIMARY") },
+            ],
+        });
+
+        const result = await listClusterProcesses({ apiClient, projectId: "p1", clusterName: "foo" });
+
+        expect(result.map((p) => p.userAlias)).toEqual([
+            "foo-shard-00-00-ab123.mongodb.net",
+            "foo-shard-00-01-ab123.mongodb.net",
+        ]);
+    });
+
+    it("matches private endpoint hostnames to the public process aliases", async () => {
+        const { apiClient } = createApiClient({
+            connectionString: "mongodb://foo-shard-00-00-pri.ab123.mongodb.net:27017",
+            processes: [
+                process("foo-shard-00-00.ab123.mongodb.net", 27017, "REPLICA_PRIMARY"),
+                process("foo-shard-00-01.ab123.mongodb.net", 27017, "REPLICA_SECONDARY"),
+            ],
+        });
+
+        const result = await listClusterProcesses({ apiClient, projectId: "p1", clusterName: "foo" });
+
+        expect(result).toHaveLength(2);
+    });
+
+    it("forwards the request's abort signal to each page request", async () => {
+        const { apiClient, listGroupProcesses } = createApiClient({
+            connectionString: "mongodb://prod-shard-00-00.ab1cd.mongodb.net:27017",
+            processes: [process("prod-shard-00-00.ab1cd.mongodb.net", 27017, "REPLICA_PRIMARY")],
+        });
+        const controller = new AbortController();
+
+        await listClusterProcesses({
+            apiClient,
+            projectId: "p1",
+            clusterName: "prod",
+            request: { signal: controller.signal },
+        });
+
+        const options = listGroupProcesses.mock.calls[0]![0] as { signal?: AbortSignal };
+        expect(options.signal).toBe(controller.signal);
+    });
+
     it("includes config servers and shards of a sharded cluster", async () => {
         const { apiClient } = createApiClient({
             connectionString: "mongodb://prod-mongos-00-00.ab1cd.mongodb.net:27016",
@@ -186,6 +237,15 @@ describe("pickDefaultProcess", () => {
         expect(pickDefaultProcess([secondary, mongos, primary])).toBe(primary);
         expect(pickDefaultProcess([secondary, mongos])).toBe(mongos);
         expect(pickDefaultProcess([secondary, make("d", "REPLICA_SECONDARY")])).toBe(secondary);
+    });
+
+    it("skips mongos processes when excludeMongos is set", () => {
+        const mongos = make("m", "SHARD_MONGOS");
+        const config = make("c", "SHARD_CONFIG_SECONDARY");
+        const shardSecondary = make("s", "SHARD_SECONDARY");
+
+        expect(pickDefaultProcess([mongos, shardSecondary, config], { excludeMongos: true })).toBe(shardSecondary);
+        expect(() => pickDefaultProcess([mongos], { excludeMongos: true })).toThrow();
     });
 });
 

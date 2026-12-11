@@ -4,7 +4,12 @@ import { type ToolArgs, type ToolResult, formatUntrustedData } from "@mongodb-js
 import { AtlasToolBase } from "../../atlasTool.js";
 import { AtlasArgs } from "../../args.js";
 import { inspectCluster } from "../../helpers/cluster.js";
-import { ClusterProcessesUnavailableError, listClusterProcesses, resolveProcess } from "../../helpers/processes.js";
+import {
+    type AtlasProcess,
+    ClusterProcessesUnavailableError,
+    listClusterProcesses,
+    resolveProcess,
+} from "../../helpers/processes.js";
 
 const TOP_N = 10;
 
@@ -54,6 +59,14 @@ const ListAccessLogsOutputSchema = {
     ),
     message: z.string().optional(),
 };
+
+function stripPort(host: string): string {
+    return host.replace(/:\d+$/, "");
+}
+
+function processHostNames(process: AtlasProcess): Set<string> {
+    return new Set([process.hostname, process.userAlias].filter((h): h is string => !!h).map((h) => h.toLowerCase()));
+}
 
 function topCounts(values: string[]): { key: string; count: number }[] {
     const counts = new Map<string, number>();
@@ -111,7 +124,7 @@ export class ListAccessLogsTool extends AtlasToolBase {
             },
         });
 
-        let resolvedHostname: string | undefined;
+        let resolvedProcess: AtlasProcess | undefined;
         if (hostname !== undefined) {
             let processes;
             try {
@@ -133,7 +146,7 @@ export class ListAccessLogsTool extends AtlasToolBase {
                     `Hostname "${hostname}" is not part of cluster "${clusterName}". Valid hostnames: ${processes.map((p) => p.hostname).join(", ")}.`
                 );
             }
-            resolvedHostname = resolved.hostname;
+            resolvedProcess = resolved;
         } else {
             const cluster = await inspectCluster({
                 apiClient: this.server.apiClient,
@@ -159,9 +172,9 @@ export class ListAccessLogsTool extends AtlasToolBase {
             nLogs: limit,
         };
 
-        const data = resolvedHostname
+        const data = resolvedProcess
             ? await this.server.apiClient.getAccessHistoryProcess(
-                  { params: { path: { groupId: projectId, hostname: resolvedHostname }, query } },
+                  { params: { path: { groupId: projectId, hostname: resolvedProcess.hostname }, query } },
                   request
               )
             : await this.server.apiClient.getAccessHistoryCluster(
@@ -169,7 +182,12 @@ export class ListAccessLogsTool extends AtlasToolBase {
                   request
               );
 
-        const logs = data?.accessLogs ?? [];
+        // The by-hostname endpoint identifies the cluster through one of its hosts and can return
+        // attempts made against the other nodes, so keep only the requested process's entries.
+        const hostNames = resolvedProcess ? processHostNames(resolvedProcess) : undefined;
+        const logs = (data?.accessLogs ?? []).filter(
+            (log) => !hostNames || !log.hostname || hostNames.has(stripPort(log.hostname).toLowerCase())
+        );
         const entries = logs.map((log) => ({
             timestamp: log.timestamp,
             username: log.username,
@@ -208,7 +226,7 @@ export class ListAccessLogsTool extends AtlasToolBase {
         }
 
         const capNote =
-            entries.length === limit
+            (data?.accessLogs?.length ?? 0) >= limit
                 ? ` Results are capped at ${limit} entries, so this summary covers only the newest ${limit}. Narrow the time window or use authResult "failure" to see more.`
                 : "";
         return {

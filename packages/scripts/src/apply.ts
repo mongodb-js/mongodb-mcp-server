@@ -166,30 +166,41 @@ async function main(): Promise<void> {
                 acceptOverride,
                 responseBodySchemaKey,
             } = operation;
+            // Binary downloads are returned unparsed so callers can process them incrementally.
+            const isStream = acceptOverride?.endsWith("+gzip") ?? false;
+            const parseAsArg = isStream ? `parseAs: "stream", ` : "";
             const baseOptionsArg = acceptOverride
-                ? `{ ...options, headers: { Accept: "${acceptOverride}", ...options?.headers } }`
+                ? `{ ...options, ${parseAsArg}headers: { Accept: "${acceptOverride}", ...options?.headers } }`
                 : `options`;
             const optionsArg = `this.applyRequestContext(${baseOptionsArg}, context)`;
-            const returnType =
-                hasResponseBody && responseBodySchemaKey
-                    ? `: Promise<components['schemas']['${responseBodySchemaKey}']>`
-                    : "";
-            const explicitReturnLint =
-                hasResponseBody && responseBodySchemaKey
-                    ? ""
-                    : `// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+            let returnType = "";
+            if (isStream) {
+                returnType = `: Promise<ReadableStream<Uint8Array>>`;
+            } else if (hasResponseBody && responseBodySchemaKey) {
+                returnType = `: Promise<components['schemas']['${responseBodySchemaKey}']>`;
+            }
+            const explicitReturnLint = returnType
+                ? ""
+                : `// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 `;
+            let returnStatement = "";
+            if (isStream) {
+                returnStatement = `if (!response.body) {
+        throw new Error("${methodName} returned an empty response body.");
+    }
+    return response.body;
+`;
+            } else if (hasResponseBody) {
+                returnStatement = `return data;
+`;
+            }
+            const destructured = hasResponseBody && !isStream ? `data, ` : ``;
             return `${explicitReturnLint}async ${methodName}(options${requiredParams ? "" : "?"}: FetchOptions<operations["${operationId}"]>, context?: ApiClientRequestContext)${returnType} {
-    const { ${hasResponseBody ? `data, ` : ``}error, response } = await this.client.${method}("${opPath}", ${optionsArg});
+    const { ${destructured}error, response } = await this.client.${method}("${opPath}", ${optionsArg});
     if (error) {
         throw ApiClientError.fromError({ response, error });
     }
-    ${
-        hasResponseBody
-            ? `return data;
-`
-            : ``
-    }}
+    ${returnStatement}}
 `;
         })
         .join("\n");

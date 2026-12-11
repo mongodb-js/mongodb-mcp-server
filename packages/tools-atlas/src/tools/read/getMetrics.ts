@@ -120,7 +120,9 @@ export const GetMetricsArgs = {
     period: z
         .string()
         .optional()
-        .describe("Look-back duration ending now, e.g. PT6H or P7D. Defaults to PT1H. Cannot be combined with start."),
+        .describe(
+            "Look-back duration ending now, as an ISO 8601 duration in days, hours and minutes, e.g. PT30M, PT6H, P7D or P1DT12H. Defaults to PT1H. Cannot be combined with start."
+        ),
     start: AtlasArgs.isoTimestamp().optional().describe("ISO 8601 start timestamp of the time window."),
     end: AtlasArgs.isoTimestamp().optional().describe("ISO 8601 end timestamp of the time window. Defaults to now."),
     partitionName: z.string().optional().describe("Disk partition name (e.g. data). Required for the disk scope."),
@@ -227,7 +229,7 @@ export class GetMetricsTool extends AtlasToolBase {
                 start: args.start,
                 end: args.end,
                 period: args.period,
-                granularity: args.granularity,
+                granularity: scope === "collection" ? undefined : args.granularity,
             });
         } catch (error) {
             return fail(error instanceof Error ? error.message : String(error));
@@ -273,8 +275,15 @@ export class GetMetricsTool extends AtlasToolBase {
             }
         }
 
-        const measurements = await this.fetchMeasurements({ args, processId, metricNames, window, request });
+        const { measurements, atlasMessages } = await this.fetchMeasurements({
+            args,
+            processId,
+            metricNames,
+            window,
+            request,
+        });
         const summaries = summarizeMeasurements(measurements, { includeSeries });
+        const atlasMessage = atlasMessages.length > 0 ? atlasMessages.join(" ") : undefined;
 
         const granularityText =
             scope === "collection" ? "granularity chosen by Atlas" : `${window.granularity} granularity`;
@@ -283,13 +292,17 @@ export class GetMetricsTool extends AtlasToolBase {
             content: formatUntrustedData(
                 this.server.config,
                 header,
-                summaries.length > 0 ? formatTable(summaries) : "No measurements were returned."
+                [
+                    summaries.length > 0 ? formatTable(summaries) : "No measurements were returned.",
+                    ...(atlasMessage ? [`Atlas reported: ${atlasMessage}`] : []),
+                ].join("\n")
             ),
             structuredContent: {
                 ...base,
                 processId,
                 window: scope === "collection" ? { start: window.start, end: window.end } : window,
                 metrics: summaries,
+                ...(atlasMessage && { message: atlasMessage }),
             },
         };
     }
@@ -306,11 +319,19 @@ export class GetMetricsTool extends AtlasToolBase {
         metricNames: string[];
         window: TimeWindow;
         request: ToolExecutionContext["request"];
-    }): Promise<Parameters<typeof summarizeMeasurements>[0]> {
+    }): Promise<{ measurements: Parameters<typeof summarizeMeasurements>[0]; atlasMessages: string[] }> {
         const { projectId, clusterName, scope } = args;
         const apiClient = this.server.apiClient;
         const groupId = projectId;
         const timeQuery = { granularity: window.granularity, start: window.start, end: window.end };
+        const withMessages = (data: {
+            measurements?: Parameters<typeof summarizeMeasurements>[0];
+            message?: string;
+            warningMessage?: string;
+        }): { measurements: Parameters<typeof summarizeMeasurements>[0]; atlasMessages: string[] } => ({
+            measurements: data.measurements ?? [],
+            atlasMessages: [data.message, data.warningMessage].filter((m): m is string => !!m),
+        });
 
         switch (scope) {
             case "process": {
@@ -319,7 +340,7 @@ export class GetMetricsTool extends AtlasToolBase {
                     { params: { path: { groupId, processId: processId as string }, query: { m, ...timeQuery } } },
                     request
                 );
-                return data.measurements ?? [];
+                return withMessages(data);
             }
             case "disk": {
                 const m = metricNames.filter((name) => isOneOf(DISK_METRICS, name));
@@ -336,7 +357,7 @@ export class GetMetricsTool extends AtlasToolBase {
                     },
                     request
                 );
-                return data.measurements ?? [];
+                return withMessages(data);
             }
             case "database": {
                 const m = metricNames.filter((name) => isOneOf(DATABASE_METRICS, name));
@@ -353,7 +374,7 @@ export class GetMetricsTool extends AtlasToolBase {
                     },
                     request
                 );
-                return data.measurements ?? [];
+                return withMessages(data);
             }
             case "collection": {
                 const metrics = metricNames.filter((name) => isOneOf(COLLECTION_METRICS, name));
@@ -372,7 +393,7 @@ export class GetMetricsTool extends AtlasToolBase {
                     },
                     request
                 );
-                return data.measurements ?? [];
+                return { measurements: data.measurements ?? [], atlasMessages: [] };
             }
             case "searchIndex": {
                 const metrics = metricNames.filter((name) => isOneOf(SEARCH_INDEX_METRICS, name));
@@ -391,7 +412,7 @@ export class GetMetricsTool extends AtlasToolBase {
                     },
                     request
                 );
-                return data.indexStatsMeasurements ?? [];
+                return { measurements: data.indexStatsMeasurements ?? [], atlasMessages: [] };
             }
         }
     }

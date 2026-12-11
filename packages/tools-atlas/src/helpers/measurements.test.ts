@@ -22,6 +22,13 @@ describe("resolveTimeWindow", () => {
         expect(resolveTimeWindow({ period: "PT6H", now }).granularity).toBe("PT1M");
     });
 
+    it("accepts minute and combined periods", () => {
+        const thirty = resolveTimeWindow({ period: "PT30M", now });
+        expect(new Date(thirty.end).getTime() - new Date(thirty.start).getTime()).toBe(30 * 60 * 1000);
+        const mixed = resolveTimeWindow({ period: "P1DT12H", now });
+        expect(new Date(mixed.end).getTime() - new Date(mixed.start).getTime()).toBe(36 * HOUR);
+    });
+
     it("picks granularity by window length", () => {
         const g = (hours: number): string =>
             resolveTimeWindow({ start: new Date(now.getTime() - hours * HOUR).toISOString(), now }).granularity;
@@ -79,6 +86,9 @@ describe("resolveTimeWindow", () => {
     it("throws on unsupported periods", () => {
         expect(() => resolveTimeWindow({ period: "P1W", now })).toThrow(/period/);
         expect(() => resolveTimeWindow({ period: "1 day", now })).toThrow(/period/);
+        expect(() => resolveTimeWindow({ period: "P", now })).toThrow(/period/);
+        expect(() => resolveTimeWindow({ period: "PT", now })).toThrow(/period/);
+        expect(() => resolveTimeWindow({ period: "PT0M", now })).toThrow(/period/);
     });
 
     it("throws when an explicit granularity would produce more than 1500 points", () => {

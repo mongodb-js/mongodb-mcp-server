@@ -32,7 +32,8 @@ const LogsArgsShapeVariants = connectionScopedArgsShape({
 
 export class LogsTool extends MongoDBToolBase {
     static toolName = "mongodb-logs";
-    public description = "Returns the most recent logged mongod events";
+    public description =
+        "Returns the most recent in-memory log entries (up to ~1024) of the mongod this connection is talking to, using getLog. Has no history or filtering. For dedicated Atlas clusters, use atlas-get-cluster-logs to search older logs, filter by severity/component/text, or read a specific node.";
     public argsShape(): typeof LogsArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(LogsArgsShapeVariants);
     }

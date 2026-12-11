@@ -606,22 +606,28 @@ export class ApiClient {
         return data;
     }
 
-    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
     async downloadClusterLog(
         options: FetchOptions<operations["downloadGroupClusterLog"]>,
         context?: ApiClientRequestContext
-    ) {
-        const { data, error, response } = await this.client.GET(
+    ): Promise<ReadableStream<Uint8Array>> {
+        const { error, response } = await this.client.GET(
             "/api/atlas/v2/groups/{groupId}/clusters/{hostName}/logs/{logName}.gz",
             this.applyRequestContext(
-                { ...options, headers: { Accept: "application/vnd.atlas.2023-02-01+gzip", ...options?.headers } },
+                {
+                    ...options,
+                    parseAs: "stream",
+                    headers: { Accept: "application/vnd.atlas.2023-02-01+gzip", ...options?.headers },
+                },
                 context
             )
         );
         if (error) {
             throw ApiClientError.fromError({ response, error });
         }
-        return data;
+        if (!response.body) {
+            throw new Error("downloadClusterLog returned an empty response body.");
+        }
+        return response.body;
     }
 
     async listDatabaseUsers(
@@ -1128,22 +1134,28 @@ export class ApiClient {
         return data;
     }
 
-    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
     async downloadAuditLogs(
         options: FetchOptions<operations["downloadGroupStreamAuditLogs"]>,
         context?: ApiClientRequestContext
-    ) {
-        const { data, error, response } = await this.client.GET(
+    ): Promise<ReadableStream<Uint8Array>> {
+        const { error, response } = await this.client.GET(
             "/api/atlas/v2/groups/{groupId}/streams/{tenantName}/auditLogs",
             this.applyRequestContext(
-                { ...options, headers: { Accept: "application/vnd.atlas.2023-02-01+gzip", ...options?.headers } },
+                {
+                    ...options,
+                    parseAs: "stream",
+                    headers: { Accept: "application/vnd.atlas.2023-02-01+gzip", ...options?.headers },
+                },
                 context
             )
         );
         if (error) {
             throw ApiClientError.fromError({ response, error });
         }
-        return data;
+        if (!response.body) {
+            throw new Error("downloadAuditLogs returned an empty response body.");
+        }
+        return response.body;
     }
 
     async listStreamConnections(
@@ -1328,22 +1340,28 @@ export class ApiClient {
         return data;
     }
 
-    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
     async downloadOperationalLogs(
         options: FetchOptions<operations["downloadGroupStreamOperationalLogs"]>,
         context?: ApiClientRequestContext
-    ) {
-        const { data, error, response } = await this.client.GET(
+    ): Promise<ReadableStream<Uint8Array>> {
+        const { error, response } = await this.client.GET(
             "/api/atlas/v2/groups/{groupId}/streams/{tenantName}:downloadOperationalLogs",
             this.applyRequestContext(
-                { ...options, headers: { Accept: "application/vnd.atlas.2025-03-12+gzip", ...options?.headers } },
+                {
+                    ...options,
+                    parseAs: "stream",
+                    headers: { Accept: "application/vnd.atlas.2025-03-12+gzip", ...options?.headers },
+                },
                 context
             )
         );
         if (error) {
             throw ApiClientError.fromError({ response, error });
         }
-        return data;
+        if (!response.body) {
+            throw new Error("downloadOperationalLogs returned an empty response body.");
+        }
+        return response.body;
     }
 
     async withStreamSampleConnections(

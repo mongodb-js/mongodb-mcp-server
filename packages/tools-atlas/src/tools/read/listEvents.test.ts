@@ -166,6 +166,56 @@ describe("ListEventsTool", () => {
         });
     });
 
+    it("keeps the fields that identify what an event affected", async () => {
+        mockApiClient.listGroupEvents!.mockResolvedValue({
+            results: [
+                {
+                    id: "e2",
+                    created: "2026-01-01T00:00:00Z",
+                    eventTypeName: "MONGODB_USER_UPDATED",
+                    dbUserUsername: "app-user",
+                    username: "alice",
+                    groupId: "proj1",
+                    orgId: "org1",
+                    isGlobalAdmin: false,
+                },
+                {
+                    id: "e3",
+                    created: "2026-01-01T00:00:00Z",
+                    eventTypeName: "HOST_DOWN",
+                    hostname: "prod-shard-00-01.ab1cd.mongodb.net",
+                    port: 27017,
+                    replicaSetName: "atlas-abc-shard-0",
+                    shardName: "atlas-abc-shard-0",
+                },
+            ],
+        });
+
+        const result = await exec(baseArgs);
+
+        expect(result.structuredContent).toEqual({
+            projectId: "proj1",
+            events: [
+                {
+                    id: "e2",
+                    created: "2026-01-01T00:00:00Z",
+                    eventTypeName: "MONGODB_USER_UPDATED",
+                    dbUserUsername: "app-user",
+                    username: "alice",
+                },
+                {
+                    id: "e3",
+                    created: "2026-01-01T00:00:00Z",
+                    eventTypeName: "HOST_DOWN",
+                    hostname: "prod-shard-00-01.ab1cd.mongodb.net",
+                    port: 27017,
+                    replicaSetName: "atlas-abc-shard-0",
+                    shardName: "atlas-abc-shard-0",
+                },
+            ],
+        });
+    });
+
     it("returns an empty-state message", async () => {
         mockApiClient.listGroupEvents!.mockResolvedValue({ results: [] });
 

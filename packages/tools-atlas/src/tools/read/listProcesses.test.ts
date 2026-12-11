@@ -103,6 +103,34 @@ describe("ListProcessesTool", () => {
         ]);
     });
 
+    it("fetches every page of database names", async () => {
+        const firstPage = Array.from({ length: 500 }, (_, i) => ({ databaseName: `db${i}` }));
+        mockApiClient.listDatabases!.mockImplementation((options: { params: { query: { pageNum: number } } }) =>
+            options.params.query.pageNum === 1
+                ? { results: firstPage, totalCount: 501 }
+                : { results: [{ databaseName: "db500" }], totalCount: 501 }
+        );
+
+        const result = await exec({ ...baseArgs, includeDetails: true });
+
+        expect(result.structuredContent?.processes[0]?.databaseNames).toHaveLength(501);
+        expect(result.structuredContent?.processes[0]?.databaseNames?.at(-1)).toBe("db500");
+    });
+
+    it("includes the unavailability message in structured content", async () => {
+        mockApiClient.getCluster!.mockResolvedValue({
+            name: "prod",
+            paused: true,
+            connectionStrings: { standard: "mongodb://prod-shard-00-00.ab1cd.mongodb.net:27017" },
+            replicationSpecs: [{ regionConfigs: [{ providerName: "AWS", electableSpecs: { instanceSize: "M10" } }] }],
+        });
+
+        const result = await exec(baseArgs);
+
+        expect(result.structuredContent?.processes).toEqual([]);
+        expect(result.structuredContent?.message).toContain("paused");
+    });
+
     it("includes partition and database names when includeDetails is true", async () => {
         const result = await exec({ ...baseArgs, includeDetails: true });
 
@@ -114,8 +142,9 @@ describe("ListProcessesTool", () => {
                     {
                         params: {
                             path: { groupId: "proj1", processId: process.id },
-                            query: { itemsPerPage: 500 },
+                            query: { itemsPerPage: 500, pageNum: 1 },
                         },
+                        signal: expect.any(AbortSignal) as AbortSignal,
                     },
                     expect.anything()
                 );

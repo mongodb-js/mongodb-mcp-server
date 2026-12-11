@@ -80,7 +80,7 @@ export async function tailMatchingLines(
     return { lines: tail, scanned, matched, droppedForSize: dropped };
 }
 
-export const MAX_DECOMPRESSED_BYTES = 512 * 1024 * 1024;
+export const MAX_DECOMPRESSED_BYTES = 128 * 1024 * 1024;
 
 export const MAX_LINE_CHARS = 1024 * 1024;
 

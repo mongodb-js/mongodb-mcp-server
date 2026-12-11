@@ -120,6 +120,22 @@ describe("ListAccessLogsTool", () => {
         expect(call.params.path.hostname).toBe("ac-c1-shard-00-00.ab1cd.mongodb.net");
     });
 
+    it("keeps only the requested host's entries from the by-hostname endpoint", async () => {
+        mockApiClient.getAccessHistoryProcess!.mockResolvedValue({
+            accessLogs: [
+                log({ hostname: "ac-c1-shard-00-00.ab1cd.mongodb.net", username: "on-host", authResult: false }),
+                log({ hostname: "c1-shard-00-00.ab1cd.mongodb.net:27017", username: "on-alias", authResult: false }),
+                log({ hostname: "ac-c1-shard-00-01.ab1cd.mongodb.net", username: "other-node", authResult: false }),
+            ],
+        });
+
+        const result = await exec({ ...baseArgs, hostname: "c1-shard-00-00.ab1cd.mongodb.net" });
+
+        expect(result.structuredContent.entries.map((e) => e.username)).toEqual(["on-host", "on-alias"]);
+        expect(result.structuredContent.summary.failures).toBe(2);
+        expect(result.structuredContent.summary.topFailedUsers.map((u) => u.username)).not.toContain("other-node");
+    });
+
     it("rejects a host that is not part of the cluster", async () => {
         await expect(exec({ ...baseArgs, hostname: "foreign.example.com" })).rejects.toThrow(
             /not part of cluster "c1".*ac-c1-shard-00-00\.ab1cd\.mongodb\.net/

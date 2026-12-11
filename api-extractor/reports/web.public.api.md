@@ -86,11 +86,11 @@ export class ApiClient {
     // (undocumented)
     deleteVpcPeeringConnection(options: FetchOptions<operations["deleteGroupStreamVpcPeeringConnection"]>, context?: ApiClientRequestContext): Promise<void>;
     // (undocumented)
-    downloadAuditLogs(options: FetchOptions<operations["downloadGroupStreamAuditLogs"]>, context?: ApiClientRequestContext): Promise<string>;
+    downloadAuditLogs(options: FetchOptions<operations["downloadGroupStreamAuditLogs"]>, context?: ApiClientRequestContext): Promise<ReadableStream<Uint8Array>>;
     // (undocumented)
-    downloadClusterLog(options: FetchOptions<operations["downloadGroupClusterLog"]>, context?: ApiClientRequestContext): Promise<string>;
+    downloadClusterLog(options: FetchOptions<operations["downloadGroupClusterLog"]>, context?: ApiClientRequestContext): Promise<ReadableStream<Uint8Array>>;
     // (undocumented)
-    downloadOperationalLogs(options: FetchOptions<operations["downloadGroupStreamOperationalLogs"]>, context?: ApiClientRequestContext): Promise<string>;
+    downloadOperationalLogs(options: FetchOptions<operations["downloadGroupStreamOperationalLogs"]>, context?: ApiClientRequestContext): Promise<ReadableStream<Uint8Array>>;
     // (undocumented)
     getAccessHistoryCluster(options: FetchOptions<operations["getGroupDbAccessHistoryCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
     // (undocumented)

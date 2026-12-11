@@ -11,6 +11,7 @@ import {
     getSlowQueries,
     getQueryShapeInsights,
     DEFAULT_SLOW_QUERY_LOGS_LIMIT,
+    QUERY_SHAPE_SUMMARIES_LIMIT,
     SUGGESTED_INDEXES_COPY,
     SLOW_QUERY_LOGS_COPY,
 } from "../../helpers/performanceAdvisorUtils.js";
@@ -46,6 +47,7 @@ const GetPerformanceAdvisorOutputSchema = {
     slowQueryLogs: z.array(z.unknown()).optional(),
     schemaSuggestions: z.array(z.unknown()).optional(),
     queryShapeInsights: z.array(z.unknown()).optional(),
+    queryShapeInsightsMessage: z.string().optional(),
 };
 
 const GetPerformanceAdvisorArgsShape = {
@@ -76,7 +78,7 @@ const GetPerformanceAdvisorArgsShape = {
 
 export class GetPerformanceAdvisorTool extends AtlasToolBase {
     static toolName = "atlas-get-performance-advisor";
-    public description = `Get MongoDB Atlas performance advisor recommendations and suggestions, which includes the operations: suggested indexes, drop index suggestions, schema suggestions, and a sample of the most recent (max ${DEFAULT_SLOW_QUERY_LOGS_LIMIT}) slow query logs. Query shape insights (top query shape statistics, dedicated clusters on MongoDB 8.0 or later) are available as an opt-in operation: include "queryShapeInsights" in operations`;
+    public description = `Get MongoDB Atlas performance advisor recommendations and suggestions, which includes the operations: suggested indexes, drop index suggestions, schema suggestions, and a sample of the most recent (max ${DEFAULT_SLOW_QUERY_LOGS_LIMIT}) slow query logs. Query shape insights (statistics for the top ${QUERY_SHAPE_SUMMARIES_LIMIT} query shapes, dedicated clusters on MongoDB 8.0 or later) are available as an opt-in operation: include "queryShapeInsights" in operations`;
     static operationType: OperationType = "read";
     public argsShape(): typeof GetPerformanceAdvisorArgsShape {
         return GetPerformanceAdvisorArgsShape;
@@ -168,6 +170,16 @@ export class GetPerformanceAdvisorTool extends AtlasToolBase {
             queryShapeInsightsResult.value?.queryShapes &&
             queryShapeInsightsResult.value.queryShapes.length > 0;
 
+        let queryShapeInsightsMessage: string | undefined;
+        if (queryShapeInsightsResult.status === "rejected") {
+            queryShapeInsightsMessage =
+                queryShapeInsightsResult.reason instanceof Error
+                    ? queryShapeInsightsResult.reason.message
+                    : String(queryShapeInsightsResult.reason);
+        } else if (queryShapeInsightsResult.value?.message) {
+            queryShapeInsightsMessage = queryShapeInsightsResult.value.message;
+        }
+
         const structuredContent = {
             projectId,
             clusterName,
@@ -202,6 +214,7 @@ export class GetPerformanceAdvisorTool extends AtlasToolBase {
                     queryShapeInsightsResult.status === "fulfilled"
                         ? (queryShapeInsightsResult.value?.queryShapes ?? [])
                         : [],
+                ...(queryShapeInsightsMessage && { queryShapeInsightsMessage }),
             }),
         };
 
@@ -218,16 +231,25 @@ export class GetPerformanceAdvisorTool extends AtlasToolBase {
         ];
 
         if (operations.includes("queryShapeInsights")) {
-            let queryShapeInsightsText = "No query shape insights found.";
+            const queryShapes =
+                queryShapeInsightsResult.status === "fulfilled"
+                    ? (queryShapeInsightsResult.value?.queryShapes ?? [])
+                    : [];
+            const sections: string[] = [];
             if (hasQueryShapeInsights) {
-                queryShapeInsightsText = JSON.stringify(queryShapeInsightsResult.value?.queryShapes);
-            } else if (queryShapeInsightsResult.status === "rejected") {
-                queryShapeInsightsText =
-                    queryShapeInsightsResult.reason instanceof Error
-                        ? queryShapeInsightsResult.reason.message
-                        : String(queryShapeInsightsResult.reason);
+                if (queryShapes.length >= QUERY_SHAPE_SUMMARIES_LIMIT) {
+                    sections.push(
+                        `Showing the top ${QUERY_SHAPE_SUMMARIES_LIMIT} query shapes; more may exist. Filter by namespaces or since to narrow them down.`
+                    );
+                }
+                sections.push(JSON.stringify(queryShapes));
+            } else if (!queryShapeInsightsMessage) {
+                sections.push("No query shape insights found.");
             }
-            performanceAdvisorData.push(`## Query Shape Insights\n${queryShapeInsightsText}`);
+            if (queryShapeInsightsMessage) {
+                sections.push(queryShapeInsightsMessage);
+            }
+            performanceAdvisorData.push(`## Query Shape Insights\n${sections.join("\n")}`);
         }
 
         const hasAnyRecommendations =
@@ -235,8 +257,7 @@ export class GetPerformanceAdvisorTool extends AtlasToolBase {
             (operations.includes("dropIndexSuggestions") && hasDropIndexSuggestions) ||
             (operations.includes("slowQueryLogs") && hasSlowQueryLogs) ||
             (operations.includes("schemaSuggestions") && hasSchemaSuggestions) ||
-            (operations.includes("queryShapeInsights") &&
-                (hasQueryShapeInsights || queryShapeInsightsResult.status === "rejected"));
+            (operations.includes("queryShapeInsights") && (hasQueryShapeInsights || !!queryShapeInsightsMessage));
 
         if (!hasAnyRecommendations) {
             return {

@@ -57,6 +57,23 @@ function createLimiter(concurrency: number): <T>(fn: () => Promise<T>) => Promis
     };
 }
 
+async function fetchAllPages<T>(
+    fetchPage: (pageNum: number) => Promise<{ results?: T[]; totalCount?: number }>
+): Promise<T[]> {
+    const items: T[] = [];
+    for (let pageNum = 1; ; pageNum++) {
+        const page = await fetchPage(pageNum);
+        const results = page.results ?? [];
+        items.push(...results);
+        const done =
+            results.length === 0 ||
+            (page.totalCount !== undefined ? items.length >= page.totalCount : results.length < DETAILS_PAGE_SIZE);
+        if (done) {
+            return items;
+        }
+    }
+}
+
 type ProcessWithDetails = AtlasProcess & { partitionNames?: string[]; databaseNames?: string[] };
 
 export class ListProcessesTool extends AtlasToolBase {
@@ -87,7 +104,7 @@ export class ListProcessesTool extends AtlasToolBase {
             if (error instanceof ClusterProcessesUnavailableError) {
                 return {
                     content: [{ type: "text", text: error.message }],
-                    structuredContent: { projectId, clusterName, processes: [] },
+                    structuredContent: { projectId, clusterName, processes: [], message: error.message },
                 };
             }
             throw error;
@@ -103,10 +120,29 @@ export class ListProcessesTool extends AtlasToolBase {
                         return process;
                     }
                     const path = { groupId: projectId, processId: process.id };
-                    const query = { itemsPerPage: DETAILS_PAGE_SIZE };
                     const [disks, databases] = await Promise.allSettled([
-                        limit(() => this.server.apiClient.listProcessDisks({ params: { path, query } }, request)),
-                        limit(() => this.server.apiClient.listDatabases({ params: { path, query } }, request)),
+                        fetchAllPages((pageNum) =>
+                            limit(() =>
+                                this.server.apiClient.listProcessDisks(
+                                    {
+                                        params: { path, query: { itemsPerPage: DETAILS_PAGE_SIZE, pageNum } },
+                                        signal: request.signal,
+                                    },
+                                    request
+                                )
+                            )
+                        ),
+                        fetchAllPages((pageNum) =>
+                            limit(() =>
+                                this.server.apiClient.listDatabases(
+                                    {
+                                        params: { path, query: { itemsPerPage: DETAILS_PAGE_SIZE, pageNum } },
+                                        signal: request.signal,
+                                    },
+                                    request
+                                )
+                            )
+                        ),
                     ]);
                     if (disks.status === "rejected" || databases.status === "rejected") {
                         failed.push(process.id);
@@ -114,15 +150,16 @@ export class ListProcessesTool extends AtlasToolBase {
                     }
                     return {
                         ...process,
-                        partitionNames: (disks.value.results ?? [])
+                        partitionNames: disks.value
                             .map((disk) => disk.partitionName)
                             .filter((name): name is string => !!name),
-                        databaseNames: (databases.value.results ?? [])
+                        databaseNames: databases.value
                             .map((database) => database.databaseName)
                             .filter((name): name is string => !!name),
                     };
                 })
             );
+            request.signal.throwIfAborted();
             if (failed.length > 0) {
                 note = `Details (partition and database names) could not be fetched for: ${failed.join(", ")}.`;
             }

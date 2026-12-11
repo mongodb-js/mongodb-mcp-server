@@ -20,39 +20,36 @@ export const ListEventsArgs = {
 const ListEventsOutputSchema = {
     projectId: z.string(),
     events: z.array(
-        z.object({
-            id: z.string().optional(),
-            created: z.string().optional(),
-            eventTypeName: z.string().optional(),
-            clusterName: z.string().optional(),
-            username: z.string().optional(),
-            targetUsername: z.string().optional(),
-            remoteAddress: z.string().optional(),
-        })
+        z
+            .object({
+                id: z.string().optional(),
+                created: z.string().optional(),
+                eventTypeName: z.string().optional(),
+            })
+            .catchall(z.unknown())
     ),
 };
 
-type EventFields = {
-    id?: string;
-    created?: string;
-    eventTypeName?: string;
-    clusterName?: string;
-    username?: string;
-    targetUsername?: string;
-    remoteAddress?: string;
-};
+// Fields every event variant carries that say nothing about what happened.
+const OMITTED_EVENT_FIELDS: ReadonlySet<string> = new Set([
+    "links",
+    "raw",
+    "groupId",
+    "orgId",
+    "isGlobalAdmin",
+    "userId",
+    "deskLocation",
+    "employeeIdentifier",
+]);
 
-function pickEvent(event: EventFields): EventFields {
-    const { id, created, eventTypeName, clusterName, username, targetUsername, remoteAddress } = event;
-    return {
-        id,
-        created,
-        eventTypeName,
-        ...(clusterName && { clusterName }),
-        ...(username && { username }),
-        ...(targetUsername && { targetUsername }),
-        ...(remoteAddress && { remoteAddress }),
-    };
+type EventSummary = { id?: string; created?: string; eventTypeName?: string } & Record<string, unknown>;
+
+function pickEvent(event: object): EventSummary {
+    return Object.fromEntries(
+        Object.entries(event).filter(
+            ([key, value]) => !OMITTED_EVENT_FIELDS.has(key) && value !== undefined && value !== null && value !== ""
+        )
+    );
 }
 
 export class ListEventsTool extends AtlasToolBase {
@@ -97,7 +94,7 @@ export class ListEventsTool extends AtlasToolBase {
             request
         );
 
-        const events = (data?.results ?? []).map((event) => pickEvent(event as EventFields));
+        const events = (data?.results ?? []).map((event) => pickEvent(event));
 
         if (!events.length) {
             return {

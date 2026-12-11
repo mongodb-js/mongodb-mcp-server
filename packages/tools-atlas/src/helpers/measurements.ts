@@ -15,16 +15,18 @@ const GRANULARITY_MS: Record<Granularity, number> = {
     P1D: DAY_MS,
 };
 
+const PERIOD_PATTERN = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/;
+
 function parsePeriod(period: string): number {
-    const hours = /^PT(\d+)H$/.exec(period);
-    if (hours) {
-        return Number(hours[1]) * HOUR_MS;
+    const match = PERIOD_PATTERN.exec(period);
+    const [, days, hours, minutes] = match ?? [];
+    const ms = Number(days ?? 0) * DAY_MS + Number(hours ?? 0) * HOUR_MS + Number(minutes ?? 0) * MINUTE_MS;
+    if (!match || ms <= 0) {
+        throw new Error(
+            `Invalid period "${period}". Use an ISO 8601 duration in days, hours and minutes, such as PT30M, PT6H, P7D or P1DT12H.`
+        );
     }
-    const days = /^P(\d+)D$/.exec(period);
-    if (days) {
-        return Number(days[1]) * DAY_MS;
-    }
-    throw new Error(`Invalid period "${period}". Use an ISO 8601 duration such as PT6H or P7D.`);
+    return ms;
 }
 
 function parseTimestamp(name: string, value: string): number {

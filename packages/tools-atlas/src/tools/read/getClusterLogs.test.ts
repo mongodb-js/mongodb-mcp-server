@@ -118,18 +118,35 @@ describe("GetClusterLogsTool", () => {
 
         const options = mockApiClient.downloadClusterLog!.mock.calls[0]![0] as {
             params: { path: unknown; query: { startDate: number; endDate: number } };
-            parseAs: string;
         };
         expect(options.params.path).toEqual({
             groupId: "proj1",
             hostName: "ac-prod-shard-00-01.ab1cd.mongodb.net",
             logName: "mongodb",
         });
-        expect(options.parseAs).toBe("stream");
         expect(options.params.query.endDate).toBeGreaterThanOrEqual(before);
         expect(options.params.query.endDate).toBeLessThanOrEqual(after);
         expect(options.params.query.endDate - options.params.query.startDate).toBe(3600);
         expect(result.structuredContent.hostname).toBe("ac-prod-shard-00-01.ab1cd.mongodb.net");
+    });
+
+    it("defaults mongodb logs to a mongod, not a mongos, when there is no primary", async () => {
+        setup();
+        mockApiClient.listGroupProcesses!.mockResolvedValue({
+            results: [
+                { ...host("prod-mongos-00-00"), typeName: "SHARD_MONGOS" },
+                { ...host("prod-shard-00-00"), typeName: "SHARD_SECONDARY" },
+            ],
+            totalCount: 2,
+        });
+        mockApiClient.downloadClusterLog!.mockResolvedValue(gzipStream(logLine("I", "NETWORK", "hi") + "\n"));
+
+        await exec({});
+
+        const options = mockApiClient.downloadClusterLog!.mock.calls[0]![0] as {
+            params: { path: { hostName: string } };
+        };
+        expect(options.params.path.hostName).toBe("ac-prod-shard-00-00.ab1cd.mongodb.net");
     });
 
     it("uses a mongos host for mongos logs", async () => {
@@ -206,9 +223,10 @@ describe("GetClusterLogsTool", () => {
             pull: (): Promise<void> => new Promise<void>(() => {}),
         });
         mockApiClient.downloadClusterLog!.mockResolvedValue(stalling);
-        tool["scanTimeoutMs"] = 100;
+        const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+        const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => realTimeout(100));
 
-        const result = await exec({});
+        const result = await exec({}).finally(() => timeoutSpy.mockRestore());
 
         expect(result.structuredContent.truncated).toBe(true);
         expect(result.structuredContent.lines).toHaveLength(1);
@@ -290,7 +308,7 @@ describe("GetClusterLogsTool", () => {
         setup();
         const lines = Array.from({ length: 50 }, (_, i) => logLine("I", "NETWORK", `message ${i}`));
         mockApiClient.downloadClusterLog!.mockResolvedValue(gzipStream(lines.join("\n") + "\n"));
-        tool["maxDecompressedBytes"] = 500;
+        tool["server"].config.atlasClusterLogMaxScanBytes = 500;
 
         const result = await exec({});
 

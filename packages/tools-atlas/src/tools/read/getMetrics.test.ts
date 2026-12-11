@@ -390,6 +390,37 @@ describe("GetMetricsTool", () => {
         expect(schema.safeParse({ ...base, start: "2026-01-01T00:00:00Z" }).success).toBe(true);
     });
 
+    it("ignores granularity for the collection scope", async () => {
+        const result = await exec({
+            scope: "collection",
+            databaseName: "app",
+            collectionName: "users",
+            period: "P2D",
+            granularity: "PT1M",
+        });
+
+        expect(result.isError).toBeUndefined();
+        expect(mockApiClient.listCollStatMeasurements).toHaveBeenCalledOnce();
+    });
+
+    it("reports the Atlas message and warning when measurements are empty", async () => {
+        mockApiClient.getProcessMeasurements!.mockResolvedValue({
+            measurements: [],
+            message: "Measurements are not yet available.",
+            warningMessage: "Some data points were dropped.",
+        });
+
+        const result = await exec({});
+
+        expect(textOf(result)).toContain("No measurements were returned.");
+        expect(textOf(result)).toContain(
+            "Atlas reported: Measurements are not yet available. Some data points were dropped."
+        );
+        expect(result.structuredContent.message).toBe(
+            "Measurements are not yet available. Some data points were dropped."
+        );
+    });
+
     it("says the collection scope granularity is chosen by Atlas", async () => {
         const result = await exec({ scope: "collection", databaseName: "app", collectionName: "users" });
 

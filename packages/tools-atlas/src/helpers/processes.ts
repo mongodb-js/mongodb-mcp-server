@@ -25,32 +25,45 @@ export class ClusterProcessesUnavailableError extends Error {
 }
 
 const PAGE_SIZE = 500;
-const NODE_SUFFIX = /-(shard|config|mongos)-\d+-\d+$/;
+// Node labels look like `<cluster>-shard-00-01`, optionally followed by a legacy project suffix
+// (`<cluster>-shard-00-01-ab123.mongodb.net`) or a private endpoint marker (`<cluster>-shard-00-01-pri`).
+const NODE_LABEL = /^(.+?)-(?:shard|config|mongos)-\d+-\d+((?:-[a-z0-9]+)?)$/i;
+const PRIVATE_ENDPOINT_SUFFIX = /-pri$/i;
+
+type HostMatcher = { base: string; suffix: string; domain: string };
 
 function splitHost(host: string): { label: string; domain: string } {
     const dot = host.indexOf(".");
     return dot === -1 ? { label: host, domain: "" } : { label: host.slice(0, dot), domain: host.slice(dot + 1) };
 }
 
-function escapeRegExp(value: string): string {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function parseNodeHost(host: string): HostMatcher | undefined {
+    const { label, domain } = splitHost(host.replace(/:\d+$/, ""));
+    const match = NODE_LABEL.exec(label.replace(PRIVATE_ENDPOINT_SUFFIX, ""));
+    if (!match) {
+        return undefined;
+    }
+    const [, base = "", suffix = ""] = match;
+    return { base: base.toLowerCase(), suffix: suffix.toLowerCase(), domain: domain.toLowerCase() };
 }
 
-function buildMatchers(processIds: string[]): { pattern: RegExp; domain: string }[] {
-    const seen = new Set<string>();
-    const matchers: { pattern: RegExp; domain: string }[] = [];
+function buildMatchers(processIds: string[]): HostMatcher[] {
+    const matchers = new Map<string, HostMatcher>();
     for (const processId of processIds) {
-        const host = processId.replace(/:\d+$/, "");
-        const { label, domain } = splitHost(host);
-        const base = label.replace(NODE_SUFFIX, "");
-        const key = `${base}.${domain}`;
-        if (seen.has(key)) {
-            continue;
+        const parsed = parseNodeHost(processId);
+        if (parsed) {
+            matchers.set(`${parsed.base}|${parsed.suffix}|${parsed.domain}`, parsed);
         }
-        seen.add(key);
-        matchers.push({ pattern: new RegExp(`^${escapeRegExp(base)}-(shard|config|mongos)-\\d+-\\d+$`), domain });
     }
-    return matchers;
+    return [...matchers.values()];
+}
+
+function belongsToCluster(host: string | undefined, matchers: HostMatcher[]): boolean {
+    const parsed = host ? parseNodeHost(host) : undefined;
+    return (
+        parsed !== undefined &&
+        matchers.some((m) => m.base === parsed.base && m.suffix === parsed.suffix && m.domain === parsed.domain)
+    );
 }
 
 export async function listClusterProcesses({
@@ -84,14 +97,16 @@ export async function listClusterProcesses({
     let fetched = 0;
     for (;;) {
         const page = await apiClient.listGroupProcesses(
-            { params: { path: { groupId: projectId }, query: { itemsPerPage: PAGE_SIZE, pageNum } } },
+            {
+                params: { path: { groupId: projectId }, query: { itemsPerPage: PAGE_SIZE, pageNum } },
+                signal: request?.signal,
+            },
             request
         );
         const results = page.results ?? [];
         fetched += results.length;
         for (const process of results) {
-            const { label, domain } = splitHost(process.userAlias ?? process.hostname ?? "");
-            if (matchers.some((m) => m.domain === domain && m.pattern.test(label))) {
+            if (belongsToCluster(process.userAlias, matchers) || belongsToCluster(process.hostname, matchers)) {
                 matched.push({
                     id: process.id ?? `${process.hostname}:${process.port}`,
                     hostname: process.hostname ?? "",
@@ -126,9 +141,15 @@ export function isPrimaryProcess(process: AtlasProcess): boolean {
     return process.typeName === "REPLICA_PRIMARY" || process.typeName === "SHARD_PRIMARY";
 }
 
-export function pickDefaultProcess(processes: AtlasProcess[]): AtlasProcess {
+export function pickDefaultProcess(
+    processes: AtlasProcess[],
+    { excludeMongos = false }: { excludeMongos?: boolean } = {}
+): AtlasProcess {
+    const candidates = excludeMongos ? processes.filter((p) => p.typeName !== "SHARD_MONGOS") : processes;
     const chosen =
-        processes.find(isPrimaryProcess) ?? processes.find((p) => p.typeName === "SHARD_MONGOS") ?? processes[0];
+        candidates.find(isPrimaryProcess) ??
+        (excludeMongos ? undefined : candidates.find((p) => p.typeName === "SHARD_MONGOS")) ??
+        candidates[0];
     if (!chosen) {
         throw new Error("No processes available to choose from.");
     }

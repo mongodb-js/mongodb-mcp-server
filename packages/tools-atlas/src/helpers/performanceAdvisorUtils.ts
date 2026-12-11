@@ -18,7 +18,7 @@ export type DropIndexSuggestion = DropIndexSuggestionsIndex;
 export type SlowQueryLog = PerformanceAdvisorSlowQuery;
 
 export const DEFAULT_SLOW_QUERY_LOGS_LIMIT = 50;
-const DEFAULT_QUERY_SHAPE_SUMMARIES_LIMIT = 20;
+export const QUERY_SHAPE_SUMMARIES_LIMIT = 20;
 const QUERY_SHAPE_INSIGHTS_MIN_MAJOR_VERSION = 8;
 
 export const SUGGESTED_INDEXES_COPY = `Note: The "Weight" field is measured in bytes, and represents the estimated number of bytes saved in disk reads per executed read query that would be saved by implementing an index suggestion. Please convert this to MB or GB for easier readability.`;
@@ -247,7 +247,7 @@ export async function getQueryShapeInsights({
     since?: Date;
     namespaces?: Array<string>;
     request?: ToolRequest<IAtlasConfig>;
-}): Promise<{ queryShapes: Array<unknown> }> {
+}): Promise<{ queryShapes: Array<unknown>; message?: string }> {
     try {
         const cluster = await inspectCluster({ apiClient, projectId, clusterName, request });
         const majorVersion = parseMajorVersion(cluster.mongoDBVersion);
@@ -272,19 +272,19 @@ export async function getQueryShapeInsights({
                     query: {
                         ...(since && { since: since.getTime() }),
                         ...(namespaces && { namespaces }),
-                        nSummaries: DEFAULT_QUERY_SHAPE_SUMMARIES_LIMIT,
+                        nSummaries: QUERY_SHAPE_SUMMARIES_LIMIT,
                     },
                 },
             },
             request
         );
-        return { queryShapes: response.summaries ?? [] };
+        return { queryShapes: response.summaries ?? [], ...(response.message && { message: response.message }) };
     } catch (err) {
         if (err instanceof QueryShapeInsightsUnsupportedError) {
             throw err;
         }
         apiClient.logger.debug({
-            id: LogId.atlasPaSlowQueryLogsFailure,
+            id: LogId.atlasPaQueryShapeInsightsFailure,
             context: "performanceAdvisorUtils",
             message: `Failed to list query shape insights: ${err instanceof Error ? err.message : String(err)}`,
             attributes: { ...requestIdAttr(request?.headers) },

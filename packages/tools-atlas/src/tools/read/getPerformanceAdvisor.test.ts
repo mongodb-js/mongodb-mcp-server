@@ -178,6 +178,36 @@ describe("GetPerformanceAdvisorTool", () => {
 
             expect(text(result)).toContain("403 Forbidden: missing role");
             expect(text(result)).not.toContain("No performance advisor recommendations found.");
+            expect(result.structuredContent).toMatchObject({ queryShapeInsights: [] });
+            expect(result.structuredContent.queryShapeInsightsMessage).toContain("403 Forbidden: missing role");
+        });
+
+        it("reports the Atlas message when no query shapes are returned", async () => {
+            mockApiClient.getCluster!.mockResolvedValue(dedicated80Cluster);
+            mockApiClient.listQueryShapeSummaries!.mockResolvedValue({
+                summaries: [],
+                message: "Query shape data is still being collected.",
+            });
+
+            const result = await exec({ ...baseArgs, operations: ["queryShapeInsights"] });
+
+            expect(text(result)).toContain("Query shape data is still being collected.");
+            expect(text(result)).not.toContain("No query shape insights found.");
+            expect(result.structuredContent).toMatchObject({
+                queryShapeInsights: [],
+                queryShapeInsightsMessage: "Query shape data is still being collected.",
+            });
+        });
+
+        it("says when the query shape list hits its cap", async () => {
+            mockApiClient.getCluster!.mockResolvedValue(dedicated80Cluster);
+            mockApiClient.listQueryShapeSummaries!.mockResolvedValue({
+                summaries: Array.from({ length: 20 }, (_, i) => ({ id: `shape${i}` })),
+            });
+
+            const result = await exec({ ...baseArgs, operations: ["queryShapeInsights"] });
+
+            expect(text(result)).toContain("Showing the top 20 query shapes; more may exist.");
         });
 
         it("shows the unsupported message without failing other operations", async () => {

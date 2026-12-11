@@ -28,16 +28,10 @@ export const GetClusterLogsArgs = {
     logName: LogName.default("mongodb").describe(
         "Log to download: mongodb or mongos for the process logs, mongodb-audit-log or mongos-audit-log for audit logs (requires database auditing to be enabled)."
     ),
-    start: z
-        .string()
-        .datetime({ offset: true })
+    start: AtlasArgs.isoTimestamp()
         .optional()
         .describe("Start of the time window (ISO 8601). Defaults to one hour before end."),
-    end: z
-        .string()
-        .datetime({ offset: true })
-        .optional()
-        .describe("End of the time window (ISO 8601). Defaults to now."),
+    end: AtlasArgs.isoTimestamp().optional().describe("End of the time window (ISO 8601). Defaults to now."),
     severities: z
         .array(z.enum(["F", "E", "W", "I", "D1", "D2", "D3", "D4", "D5"]))
         .optional()
@@ -75,11 +69,8 @@ const GetClusterLogsOutputSchema = {
 export class GetClusterLogsTool extends AtlasToolBase {
     static toolName = "atlas-get-cluster-logs";
     public description =
-        "Download and search a dedicated Atlas cluster's mongod/mongos or audit log for a time window. Returns the most recent matching lines, filtered by severity, component or text. Use it to investigate errors, slow operations or crashes.";
+        "Download and search a dedicated Atlas cluster's mongod/mongos or audit log for a time window. Returns the most recent matching lines, filtered by severity, component or text. Use it to investigate errors, slow operations or crashes. Doesn't need a database connection; for a quick look at the connected node's latest entries, mongodb-logs is enough.";
     static operationType: OperationType = "read";
-
-    protected maxDecompressedBytes = MAX_DECOMPRESSED_BYTES;
-    protected scanTimeoutMs = LOG_SCAN_TIMEOUT_MS;
 
     public argsShape(): typeof GetClusterLogsArgs {
         return GetClusterLogsArgs;
@@ -156,13 +147,22 @@ export class GetClusterLogsTool extends AtlasToolBase {
             }
             host = mongos.hostname;
         } else {
-            host = pickDefaultProcess(processes).hostname;
+            const mongod = processes.some((p) => p.typeName !== "SHARD_MONGOS")
+                ? pickDefaultProcess(processes, { excludeMongos: true })
+                : undefined;
+            if (!mongod) {
+                throw new Error(
+                    `Cluster "${clusterName}" has no mongod processes. Use logName "mongos" or "mongos-audit-log" instead.`
+                );
+            }
+            host = mongod.hostname;
         }
 
         const window = { start: new Date(startMs).toISOString(), end: new Date(endMs).toISOString() };
-        const timeoutSignal = AbortSignal.timeout(this.scanTimeoutMs);
+        const maxBytes = this.server.config.atlasClusterLogMaxScanBytes ?? MAX_DECOMPRESSED_BYTES;
+        const timeoutSignal = AbortSignal.timeout(LOG_SCAN_TIMEOUT_MS);
         const signal = AbortSignal.any([request.signal, timeoutSignal]);
-        const timeoutMessage = `The scan timed out after ${Math.round(this.scanTimeoutMs / 1000)} s, so the log was not fully examined. Narrow the time window or add filters to see more.`;
+        const timeoutMessage = `The scan timed out after ${Math.round(LOG_SCAN_TIMEOUT_MS / 1000)} s, so the log was not fully examined. Narrow the time window or add filters to see more.`;
         const timedOutResult = (
             partial: { lines: string[]; scanned: number; matched: number; droppedForSize?: number } = {
                 lines: [],
@@ -190,30 +190,26 @@ export class GetClusterLogsTool extends AtlasToolBase {
             },
         });
 
-        let body: ReadableStream<Uint8Array> | null | undefined;
+        let body: ReadableStream<Uint8Array>;
         try {
-            body = (await this.server.apiClient.downloadClusterLog(
+            body = await this.server.apiClient.downloadClusterLog(
                 {
                     params: {
                         path: { groupId: projectId, hostName: host, logName },
                         query: { startDate: Math.floor(startMs / 1000), endDate: Math.floor(endMs / 1000) },
                     },
-                    parseAs: "stream",
                     signal,
                 },
                 request
-            )) as unknown as ReadableStream<Uint8Array> | null | undefined;
+            );
         } catch (error) {
             if (timeoutSignal.aborted && !request.signal.aborted) {
                 return timedOutResult();
             }
             throw error;
         }
-        if (!body) {
-            throw new Error(`Atlas returned no log data for host "${host}".`);
-        }
 
-        const gunzipped = gunzipLines(body, { maxBytes: this.maxDecompressedBytes, signal });
+        const gunzipped = gunzipLines(body, { maxBytes, signal });
         const result = await tailMatchingLines(gunzipped.lines, { severities, components, contains }, limit);
         request.signal.throwIfAborted();
         if (gunzipped.wasAborted()) {
@@ -228,7 +224,7 @@ export class GetClusterLogsTool extends AtlasToolBase {
                 ? ` ${result.droppedForSize} older matching lines were dropped to keep the output within ${MAX_RETURNED_CHARS} characters; narrow the filters or time window to see them.`
                 : "") +
             (truncated
-                ? ` The scan was truncated after ${this.maxDecompressedBytes} decompressed bytes, so later lines in the window were not examined. Narrow the time window to see them.`
+                ? ` The scan was truncated after ${maxBytes} decompressed bytes, so later lines in the window were not examined. Narrow the time window to see them.`
                 : "");
 
         return {
