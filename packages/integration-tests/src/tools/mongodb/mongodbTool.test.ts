@@ -554,33 +554,64 @@ describe("MongoDBTool implementations", () => {
     });
 
     describe("getOperationOptions", () => {
-        it("should return the signal when provided", async () => {
-            await cleanupAndStartServer();
+        async function connectRandomTool(
+            config: Partial<UserConfig> = {}
+        ): Promise<{ randomTool: RandomTool; connectionId: string }> {
+            await cleanupAndStartServer(config);
             const tool = mcpServer?.tools.find((t) => t.name === "Random");
             expectDefined(tool);
-            const randomTool = tool as RandomTool;
+            const entry = await mcpServer?.connectionRegistry.connect({
+                settings: { connectionString: mdbIntegration.connectionString() },
+            });
+            expectDefined(entry);
+            return { randomTool: tool as RandomTool, connectionId: entry.connectionId };
+        }
 
+        function request(signal: AbortSignal | undefined): ToolRequest<IMongoDBConfig> {
+            return { server: mcpServer as unknown as ToolServer, signal } as ToolRequest<IMongoDBConfig>;
+        }
+
+        it("should return the signal and the default time limit", async () => {
+            const { randomTool, connectionId } = await connectRandomTool();
             const signal = AbortSignal.timeout(5000);
-            const options = randomTool["getOperationOptions"]({
-                server: mcpServer as unknown as ToolServer,
-                signal,
-            } as ToolRequest<IMongoDBConfig>);
 
-            expect(options).toEqual({ signal });
+            const options = await randomTool["getOperationOptions"](request(signal), connectionId);
+
+            expect(options).toEqual({ signal, maxTimeMS: 120_000 });
         });
 
-        it("should return an empty object when signal is undefined", async () => {
-            await cleanupAndStartServer();
-            const tool = mcpServer?.tools.find((t) => t.name === "Random");
-            expectDefined(tool);
-            const randomTool = tool as RandomTool;
+        it("should use the configured timeoutMs as maxTimeMS", async () => {
+            const { randomTool, connectionId } = await connectRandomTool({ timeoutMs: 5_000 });
 
-            const options = randomTool["getOperationOptions"]({
-                server: mcpServer as unknown as ToolServer,
-                signal: undefined as AbortSignal | undefined,
-            } as ToolRequest<IMongoDBConfig>);
+            const options = await randomTool["getOperationOptions"](request(undefined), connectionId);
+
+            expect(options).toEqual({ maxTimeMS: 5_000 });
+        });
+
+        it("should omit maxTimeMS when timeoutMs is 0", async () => {
+            const { randomTool, connectionId } = await connectRandomTool({ timeoutMs: 0 });
+
+            const options = await randomTool["getOperationOptions"](request(undefined), connectionId);
 
             expect(options).toEqual({});
+        });
+
+        it("should return only the time limit for writes", async () => {
+            const { randomTool, connectionId } = await connectRandomTool({ timeoutMs: 5_000 });
+
+            const options = await randomTool["getWriteOperationOptions"](connectionId);
+
+            expect(options).toEqual({ maxTimeMS: 5_000 });
+        });
+
+        it("should add maxTimeMS to a raw command only when there is a limit", async () => {
+            const { randomTool } = await connectRandomTool();
+
+            expect(randomTool["withTimeLimit"]({ dbStats: 1 }, { maxTimeMS: 5_000 })).toEqual({
+                dbStats: 1,
+                maxTimeMS: 5_000,
+            });
+            expect(randomTool["withTimeLimit"]({ dbStats: 1 }, {})).toEqual({ dbStats: 1 });
         });
     });
 });

@@ -12,8 +12,9 @@ function collectToolCalls(transcript: string): ToolCallRecord[] {
     const seen = new Set<string>();
     for (const line of transcript.split("\n")) {
         // Args are optional: codex's collapsed activity preview renders
-        // `• Called mongo.list-databases` with no `(...)`.
-        const match = line.match(/•\s*Called\s+([^\s(]+)/);
+        // `• Called mongo.list-databases` with no `(...)`. Newer codex renders
+        // in-progress activity as `▸ Called mongo.x` or `▸ 2 tool calls · Calling mongo.x`.
+        const match = line.match(/[•▸·]\s*Call(?:ed|ing)\s+([\w-]+\.[^\s(]+)/);
         if (!match) {
             continue;
         }

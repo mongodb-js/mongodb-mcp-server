@@ -48,12 +48,15 @@ export class DropIndexTool extends MongoDBToolBase {
 
     private async dropClassicIndex(
         provider: NodeDriverServiceProvider,
-        { database, collection, indexName }: ToolArgs<ReturnType<typeof this.argsShape>>
+        { connectionId, database, collection, indexName }: ToolArgs<ReturnType<typeof this.argsShape>>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
-        const result = await provider.runCommand(database, {
-            dropIndexes: collection,
-            index: indexName,
-        });
+        const result = await provider.runCommand(
+            database,
+            this.withTimeLimit(
+                { dropIndexes: collection, index: indexName },
+                await this.getWriteOperationOptions(connectionId)
+            )
+        );
 
         return {
             content: formatUntrustedData(
@@ -79,7 +82,12 @@ export class DropIndexTool extends MongoDBToolBase {
         { connectionId, database, collection, indexName }: ToolArgs<ReturnType<typeof this.argsShape>>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         await this.assertSearchSupported(connectionId);
-        const indexes = await provider.getSearchIndexes(database, collection, indexName);
+        const indexes = await provider.getSearchIndexes(
+            database,
+            collection,
+            indexName,
+            await this.getWriteOperationOptions(connectionId)
+        );
         if (indexes.length === 0) {
             return {
                 content: formatUntrustedData(

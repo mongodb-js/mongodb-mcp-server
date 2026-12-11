@@ -1,11 +1,12 @@
 import path from "path";
 import { Long } from "bson";
 import fs from "fs/promises";
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
 import {
     databaseCollectionParameters,
     defaultTestConfig,
+    expectDefined,
     getResponseContent,
     resourceChangedNotification,
     validateThrowsForInvalidArguments,
@@ -93,6 +94,17 @@ describeWithMongoDB({
                 { database: "test", collection: "bar", projection: "name" },
                 { database: "test", collection: "bar", limit: "10" },
                 { database: "test", collection: "bar", sort: [], limit: 10 },
+                { connectionId: "test", database: "test", collection: "bar", exportTitle: "t", exportTarget: [] },
+                {
+                    connectionId: "test",
+                    database: "test",
+                    collection: "bar",
+                    exportTitle: "t",
+                    exportTarget: [
+                        { name: "find", arguments: {} },
+                        { name: "aggregate", arguments: { pipeline: [{ $match: {} }] } },
+                    ],
+                },
             ],
         });
         beforeEach(async () => {
@@ -430,6 +442,30 @@ describeWithMongoDB({
                 expect(exportedContent).toHaveLength(1);
                 expect(exportedContent[0]?.name).toEqual("foo");
             });
+            it("should export the entire namespace for an empty aggregation pipeline", async () => {
+                const response = await integration.mcpClient().callTool({
+                    name: "export",
+                    arguments: {
+                        connectionId,
+                        database: integration.randomDbName(),
+                        collection: "foo",
+                        exportTitle: `Export for ${integration.randomDbName()}.foo`,
+                        exportTarget: [{ name: "aggregate", arguments: { pipeline: [] } }],
+                    },
+                });
+                const content = response.content as CallToolResult["content"];
+                const exportURI = contentWithResourceURILink(content)?.uri as string;
+                await resourceChangedNotification(integration.mcpClient(), exportURI);
+                const localPathPart = contentWithExportPath(content);
+                expect(localPathPart).toBeDefined();
+                const [, localPath] = /"(.*)"/.exec(String(localPathPart?.text)) ?? [];
+                expect(localPath).toBeDefined();
+                const exportedContent = JSON.parse(await fs.readFile(localPath as string, "utf8")) as Record<
+                    string,
+                    unknown
+                >[];
+                expect(exportedContent.map((doc) => doc.name)).toEqual(["foo", "bar"]);
+            });
         });
         describe("server-side JavaScript operators", function () {
             beforeEach(async () => {
@@ -643,6 +679,61 @@ describeWithMongoDB({
     },
     config: {
         getUserConfig: () => userConfig,
+        serverOptions: { resources: [ExportedData] },
+    },
+});
+describeWithMongoDB({
+    name: "export tool operation timeout",
+    fn: (integration) => {
+        beforeEach(async () => {
+            await integration
+                .mongoClient()
+                .db(integration.randomDbName())
+                .collection("foo")
+                .insertMany([{ name: "foo" }, { name: "bar" }]);
+        });
+        const targets = [
+            {
+                name: "find",
+                method: "find" as const,
+                exportTarget: [{ name: "find", arguments: { filter: {} } }],
+            },
+            {
+                name: "aggregate",
+                method: "aggregate" as const,
+                exportTarget: [{ name: "aggregate", arguments: { pipeline: [{ $match: {} }] } }],
+            },
+        ];
+        for (const { name, method, exportTarget } of targets) {
+            it(`applies exportTimeoutMs as the ${name} cursor maxTimeMS`, async () => {
+                const connectionId = await integration.connectMcpClient();
+                const entry = await integration.mcpServer().connectionRegistry.peek(connectionId);
+                expectDefined(entry);
+                const spy = vi.spyOn(entry.getServiceProvider(), method);
+                const response = await integration.mcpClient().callTool({
+                    name: "export",
+                    arguments: {
+                        connectionId,
+                        database: integration.randomDbName(),
+                        collection: "foo",
+                        exportTitle: `Export timeout for ${name}`,
+                        exportTarget,
+                    },
+                });
+                const content = response.content as CallToolResult["content"];
+                await resourceChangedNotification(
+                    integration.mcpClient(),
+                    contentWithResourceURILink(content)?.uri as string
+                );
+                expect(spy).toHaveBeenCalledOnce();
+                const options = spy.mock.calls[0]?.[3];
+                expect(options?.maxTimeMS).toEqual(60_000);
+                expect(options).not.toHaveProperty("timeoutMS");
+            });
+        }
+    },
+    config: {
+        getUserConfig: () => ({ ...userConfig, exportTimeoutMs: 60_000, timeoutMs: 5_000 }),
         serverOptions: { resources: [ExportedData] },
     },
 });

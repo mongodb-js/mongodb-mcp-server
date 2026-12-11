@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zSingleDiscriminatedUnion } from "../../args.js";
 import { ObjectId } from "bson";
 import type { AggregationCursor, FindCursor } from "mongodb";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
@@ -9,6 +10,7 @@ import {
     connectionScopedArgsShape,
     MongoDBToolBase,
     type IMongoDBConfig,
+    type OperationOptions,
 } from "../../mongodbTool.js";
 import { FindArgs } from "./find.js";
 import { jsonExportFormat } from "../../common/exportsManager.js";
@@ -19,33 +21,23 @@ import { assertNoWriteStages } from "../../helpers/mqlGuards.js";
 const ExportArgsShapeVariants = connectionScopedArgsShape({
     ...CollOperationArgs,
     exportTitle: z.string().describe("A short description to uniquely identify the export."),
-    // Note: Although it is not required to wrap the discriminated union in
-    // an array here because we only expect exactly one exportTarget to be
-    // provided here, we unfortunately cannot use the discriminatedUnion as
-    // is because Cursor is unable to construct payload for tool calls where
-    // the input schema contains a discriminated union without such
-    // wrapping. This is a workaround for enabling the tool calls on Cursor.
-    exportTarget: z
-        .array(
-            z.discriminatedUnion("name", [
-                z.object({
-                    name: z.literal("find").describe("The literal name 'find' to represent a find cursor as target."),
-                    arguments: z
-                        .object({
-                            ...FindArgs,
-                            limit: FindArgs.limit.removeDefault(),
-                        })
-                        .describe("The arguments for 'find' operation."),
-                }),
-                z.object({
-                    name: z
-                        .literal("aggregate")
-                        .describe("The literal name 'aggregate' to represent an aggregation cursor as target."),
-                    arguments: z.object(AggregateArgs).describe("The arguments for 'aggregate' operation."),
-                }),
-            ])
-        )
-        .describe("The export target along with its arguments."),
+    exportTarget: zSingleDiscriminatedUnion("name", [
+        z.object({
+            name: z.literal("find").describe("The literal name 'find' to represent a find cursor as target."),
+            arguments: z
+                .object({
+                    ...FindArgs,
+                    limit: FindArgs.limit.removeDefault(),
+                })
+                .describe("The arguments for 'find' operation."),
+        }),
+        z.object({
+            name: z
+                .literal("aggregate")
+                .describe("The literal name 'aggregate' to represent an aggregation cursor as target."),
+            arguments: z.object(AggregateArgs).describe("The arguments for 'aggregate' operation."),
+        }),
+    ]).describe("The export target along with its arguments."),
     jsonExportFormat: jsonExportFormat
         .default("relaxed")
         .describe(
@@ -76,7 +68,6 @@ export class ExportTool extends MongoDBToolBase {
         }: ToolArgs<ReturnType<typeof this.argsShape>>,
         context: ToolExecutionContext<IMongoDBConfig>
     ): Promise<CallToolResult> {
-        const { request } = context;
         const provider = await this.resolveConnection(connectionId);
         const exportTarget = target[0];
         if (!exportTarget) {
@@ -84,6 +75,8 @@ export class ExportTool extends MongoDBToolBase {
                 "Export target not provided. Expected one of the following: `aggregate`, `find`"
             );
         }
+
+        const exportTimeoutOptions = await this.getExportTimeoutOptions(context, connectionId);
 
         let cursor: FindCursor | AggregationCursor;
         if (exportTarget.name === "find") {
@@ -95,7 +88,7 @@ export class ExportTool extends MongoDBToolBase {
                 limit,
                 promoteValues: false,
                 bsonRegExp: true,
-                ...this.getOperationOptions(request),
+                ...exportTimeoutOptions,
             });
         } else {
             const { pipeline } = exportTarget.arguments;
@@ -108,7 +101,7 @@ export class ExportTool extends MongoDBToolBase {
                 promoteValues: false,
                 bsonRegExp: true,
                 allowDiskUse: true,
-                ...this.getOperationOptions(request),
+                ...exportTimeoutOptions,
             });
         }
 
@@ -151,6 +144,24 @@ export class ExportTool extends MongoDBToolBase {
 
         return {
             content: toolCallContent,
+        };
+    }
+
+    /**
+     * The connection's operation options, with `exportTimeoutMs` (when
+     * configured) replacing the connection's time limit for the export cursor.
+     * A non-positive `exportTimeoutMs` removes the limit.
+     */
+    private async getExportTimeoutOptions(
+        context: ToolExecutionContext<IMongoDBConfig>,
+        connectionId: string
+    ): Promise<OperationOptions> {
+        const { maxTimeMS, ...operationOptions } = await this.getOperationOptions(context.request, connectionId);
+        const { exportTimeoutMs } = this.resolveConfig(context);
+        const exportMaxTimeMS = exportTimeoutMs ?? maxTimeMS;
+        return {
+            ...operationOptions,
+            ...(exportMaxTimeMS !== undefined && exportMaxTimeMS > 0 && { maxTimeMS: exportMaxTimeMS }),
         };
     }
 

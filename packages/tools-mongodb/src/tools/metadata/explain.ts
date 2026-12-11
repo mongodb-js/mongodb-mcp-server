@@ -8,6 +8,7 @@ import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData, ToolArgumentValidationError } from "@mongodb-js/mcp-core";
 import { z } from "zod";
+import { zSingleDiscriminatedUnion } from "../../args.js";
 import type { Document } from "mongodb";
 import { AggregateArgs } from "../read/aggregate.js";
 import { FindArgs } from "../read/find.js";
@@ -26,30 +27,20 @@ export type ExplainOutput = z.infer<z.ZodObject<typeof ExplainOutputSchema>>;
 
 const ExplainArgsShapeVariants = connectionScopedArgsShape({
     ...CollOperationArgs,
-    // Note: Although it is not required to wrap the discriminated union in
-    // an array here because we only expect exactly one method to be
-    // provided here, we unfortunately cannot use the discriminatedUnion as
-    // is because Cursor is unable to construct payload for tool calls where
-    // the input schema contains a discriminated union without such
-    // wrapping. This is a workaround for enabling the tool calls on Cursor.
-    method: z
-        .array(
-            z.discriminatedUnion("name", [
-                z.object({
-                    name: z.literal("aggregate"),
-                    arguments: z.object(AggregateArgs),
-                }),
-                z.object({
-                    name: z.literal("find"),
-                    arguments: z.object(FindArgs),
-                }),
-                z.object({
-                    name: z.literal("count"),
-                    arguments: z.object(CountArgs),
-                }),
-            ])
-        )
-        .describe("The method and its arguments to run"),
+    method: zSingleDiscriminatedUnion("name", [
+        z.object({
+            name: z.literal("aggregate"),
+            arguments: z.object(AggregateArgs),
+        }),
+        z.object({
+            name: z.literal("find"),
+            arguments: z.object(FindArgs),
+        }),
+        z.object({
+            name: z.literal("count"),
+            arguments: z.object(CountArgs),
+        }),
+    ]).describe("The method and its arguments to run"),
     verbosity: verbosityEnum
         .optional()
         .default("queryPlanner")
@@ -78,6 +69,7 @@ export class ExplainTool extends MongoDBToolBase {
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const { request } = context;
         const provider = await this.resolveConnection(connectionId);
+        const operationOptions = await this.getOperationOptions(request, connectionId);
         const method = methods[0];
 
         if (!method) {
@@ -103,7 +95,7 @@ export class ExplainTool extends MongoDBToolBase {
                         collection,
                         pipeline,
                         {
-                            ...this.getOperationOptions(request),
+                            ...operationOptions,
                         },
                         {
                             // `{}` rather than `undefined`: the provider caches databases by
@@ -122,7 +114,7 @@ export class ExplainTool extends MongoDBToolBase {
                 result = await provider
                     .find(database, collection, filter, {
                         ...rest,
-                        ...this.getOperationOptions(request),
+                        ...operationOptions,
                     })
                     .explain(verbosity);
                 break;
@@ -132,16 +124,8 @@ export class ExplainTool extends MongoDBToolBase {
                 this.assertMqlIsAllowed(this.resolveConfig(context), query);
                 result = await provider.runCommandWithCheck(
                     database,
-                    {
-                        explain: {
-                            count: collection,
-                            query,
-                        },
-                        verbosity,
-                    },
-                    {
-                        signal: request.signal,
-                    }
+                    this.withTimeLimit({ explain: { count: collection, query }, verbosity }, operationOptions),
+                    { signal: operationOptions.signal }
                 );
                 break;
             }

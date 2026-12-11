@@ -44,7 +44,7 @@ export class CollectionStorageSizeTool extends MongoDBToolBase {
                     { $group: { _id: null, value: { $sum: "$storageStats.size" } } },
                 ],
                 {
-                    ...this.getOperationOptions(request),
+                    ...(await this.getOperationOptions(request, connectionId)),
                 }
             )
             .toArray()) as [{ value: number }];

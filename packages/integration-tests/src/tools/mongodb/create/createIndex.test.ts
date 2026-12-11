@@ -44,6 +44,16 @@ describeWithMongoDB({
                 { collection: "bar", database: 123, definition: [{ type: "classic", keys: { foo: 1 } }] },
                 { collection: [], database: "test", definition: [{ type: "classic", keys: { foo: 1 } }] },
                 { collection: "bar", database: "test", definition: [{ type: "classic", keys: { foo: 1 } }], name: 123 },
+                { connectionId: "test", collection: "bar", database: "test", definition: [] },
+                {
+                    connectionId: "test",
+                    collection: "bar",
+                    database: "test",
+                    definition: [
+                        { type: "classic", keys: { foo: 1 } },
+                        { type: "classic", keys: { bar: 1 } },
+                    ],
+                },
                 {
                     collection: "bar",
                     database: "test",

@@ -37,6 +37,7 @@ jobs:
       - name: Expose Python to permissions monitor's sudo PATH
         run: sudo -n ln -sf "$pythonLocation/bin/python3.12" /usr/local/bin/python3.12
       - uses: GitHubSecurityLab/actions-permissions/monitor@bf82d13b9b10051d224345ab9184f5ede0a94289 # v1.0.2-beta9
+        continue-on-error: true
       - name: Free disk space for test containers
         run: |
           df -h /

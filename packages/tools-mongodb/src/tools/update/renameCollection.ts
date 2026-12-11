@@ -54,6 +54,7 @@ export class RenameCollectionTool extends MongoDBToolBase {
         const provider = await this.resolveConnection(connectionId);
         const result = await provider.renameCollection(database, collection, newName, {
             dropTarget,
+            ...(await this.getWriteOperationOptions(connectionId)),
         });
 
         return {

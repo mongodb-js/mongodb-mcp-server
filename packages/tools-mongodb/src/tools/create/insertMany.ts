@@ -21,6 +21,7 @@ const InsertManyArgsShapeVariants = connectionScopedArgsShape({
     ...CollOperationArgs,
     documents: z
         .array(zEJSON().describe("An individual MongoDB document"))
+        .min(1)
         .describe(
             "The array of documents to insert, matching the syntax of the document argument of db.collection.insertMany()."
         ),
@@ -46,7 +47,12 @@ export class InsertManyTool extends MongoDBToolBase {
     }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
 
-        const result = await provider.insertMany(database, collection, documents);
+        const result = await provider.insertMany(
+            database,
+            collection,
+            documents,
+            await this.getWriteOperationOptions(connectionId)
+        );
         const insertedIds = Object.values(result.insertedIds);
         const content = formatUntrustedData(
             this.server.config,

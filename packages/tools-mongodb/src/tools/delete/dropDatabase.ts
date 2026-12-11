@@ -29,7 +29,7 @@ export class DropDatabaseTool extends MongoDBToolBase {
         database,
     }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
-        const result = await provider.dropDatabase(database);
+        const result = await provider.dropDatabase(database, await this.getWriteOperationOptions(connectionId));
 
         return {
             content: [

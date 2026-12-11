@@ -45,6 +45,16 @@ describeWithMongoDB({
                 { database: "test", collection: "bar", method: [{ name: "dnif", arguments: {} }] },
                 { database: "test", collection: "bar", method: "find" },
                 { database: "test", collection: "bar", method: { name: "find", arguments: {} } },
+                { connectionId: "test", database: "test", collection: "bar", method: [] },
+                {
+                    connectionId: "test",
+                    database: "test",
+                    collection: "bar",
+                    method: [
+                        { name: "find", arguments: {} },
+                        { name: "count", arguments: {} },
+                    ],
+                },
             ],
         });
         const testCases = [
@@ -222,15 +232,43 @@ describeWithMongoDB({
                     }
                 });
             }
+            it("should return the explain plan for an empty aggregation pipeline", async () => {
+                await integration
+                    .mongoClient()
+                    .db(integration.randomDbName())
+                    .collection("people")
+                    .insertMany([{ name: "Alice" }, { name: "Bob" }]);
+                const connectionId = await integration.connectMcpClient();
+                const response = await integration.mcpClient().callTool({
+                    name: "explain",
+                    arguments: {
+                        connectionId,
+                        database: integration.randomDbName(),
+                        collection: "people",
+                        method: [{ name: "aggregate", arguments: { pipeline: [] } }],
+                    },
+                });
+                expect(response.isError).toBeFalsy();
+                const content = getResponseElements(response.content);
+                expect(content).toHaveLength(2);
+                expect(content[1]?.text).toContain("COLLSCAN");
+                const structuredContent = response.structuredContent as ExplainOutput;
+                expect(structuredContent.method).toBe("aggregate");
+                expect(structuredContent.explainResult).toHaveProperty("queryPlanner");
+            });
         });
         validateAutoConnectBehavior({
             integration,
             name: "explain",
             validation: () => {
                 return {
-                    args: { database: integration.randomDbName(), collection: "coll1", method: [] },
+                    args: {
+                        database: integration.randomDbName(),
+                        collection: "coll1",
+                        method: [{ name: "find", arguments: {} }],
+                    },
                     expectedResponse:
-                        "No method provided. Expected one of the following: `aggregate`, `find`, or `count`",
+                        "Here is some information about the winning plan chosen by the query optimizer for running the given `find` operation",
                 };
             },
         });
@@ -467,7 +505,7 @@ describeWithMongoDB({
         ];
 
         for (const testCase of testCases) {
-            it(`should explain ${testCase.method} when the connection has a client-level timeoutMS`, async () => {
+            it(`should explain ${testCase.method} when the connection's driver options set timeoutMS`, async () => {
                 // Mirrors the MMS X.509 path, which supplies driverOptions explicitly.
                 const entry = await integration.mcpServer().connectionRegistry.connect({
                     settings: {
