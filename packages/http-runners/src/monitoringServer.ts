@@ -35,6 +35,8 @@ export class MonitoringServer<
                     port: options.http.port,
                     host: options.http.host,
                     dangerousHostBinding: options.http.dangerousHostBinding,
+                    allowedHosts: options.http.allowedHosts,
+                    allowedOrigins: options.http.allowedOrigins,
                 },
             },
             logger,
@@ -100,6 +102,10 @@ export type MonitoringServerOptions<TMetrics extends DefaultMetricDefinitions = 
              * explicit opt-in (see {@link HttpServerOptions.dangerousHostBinding}).
              */
             dangerousHostBinding?: boolean;
+            /** See {@link HttpServerOptions.allowedHosts}. */
+            allowedHosts?: string[];
+            /** See {@link HttpServerOptions.allowedOrigins}. */
+            allowedOrigins?: string[];
         };
         /** Features to enable on the monitoring server */
         features: MonitoringServerFeature[];

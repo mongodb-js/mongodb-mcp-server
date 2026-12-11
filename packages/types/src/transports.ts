@@ -19,6 +19,24 @@ export type HttpServerOptions = {
      * explicitly only when the server is intentionally exposed to the network.
      */
     dangerousHostBinding?: boolean;
+    /**
+     * Hostnames (without port) accepted in the `Host` header of incoming
+     * requests. Protects against DNS rebinding attacks. For IPv6, include
+     * brackets (e.g. `[::1]`). When unset and the server is bound to a loopback
+     * host, defaults to `localhost`, `127.0.0.1` and `[::1]`. When unset and
+     * the server is bound to a non-loopback host, the `Host` header is not
+     * validated.
+     */
+    allowedHosts?: string[];
+    /**
+     * Hostnames (without scheme or port) accepted in the `Origin` header of
+     * incoming requests. Requests without an `Origin` header (non-browser
+     * clients) are always accepted. When unset and the server is bound to a
+     * loopback host, defaults to `localhost`, `127.0.0.1` and `[::1]`. When
+     * unset and the server is bound to a non-loopback host, the `Origin`
+     * header is not validated.
+     */
+    allowedOrigins?: string[];
 };
 
 /**

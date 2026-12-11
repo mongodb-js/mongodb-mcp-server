@@ -30,6 +30,13 @@ import {
 
 export const configRegistry = z.registry<ConfigFieldMeta>();
 
+function optionalStringArray(): z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined> {
+    return z.preprocess(
+        (val: string | string[] | undefined) => commaSeparatedToArray(val),
+        z.array(z.string()).optional()
+    );
+}
+
 const ServerConfigSchema = z.object({
     apiBaseUrl: z
         .string()
@@ -218,6 +225,16 @@ const ServerConfigSchema = z.object({
             "When set to true, allows binding the HTTP server (and monitoring server) to a non-loopback host such as 0.0.0.0, a LAN IP, or an empty host (all interfaces). Binding to a non-loopback host exposes the server to the entire network and can allow unauthorized access. Off by default: the server refuses to start on a non-loopback host unless this is true."
         )
         .register(configRegistry, { overrideBehavior: "not-allowed" }),
+    httpAllowedHosts: optionalStringArray()
+        .describe(
+            "Hostnames (without port) the HTTP server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Only used when transport is 'http'. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated."
+        )
+        .register(configRegistry, { defaultValueDescription: "see description", overrideBehavior: "not-allowed" }),
+    httpAllowedOrigins: optionalStringArray()
+        .describe(
+            "Hostnames (without scheme or port) the HTTP server accepts in the Origin header of incoming requests. Requests without an Origin header (non-browser clients) are always accepted. Only used when transport is 'http'. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated."
+        )
+        .register(configRegistry, { defaultValueDescription: "see description", overrideBehavior: "not-allowed" }),
     httpBodyLimit: z.coerce
         .number()
         .int()
@@ -483,6 +500,16 @@ const ServerConfigSchema = z.object({
             "Features to expose on the monitoring server: health-check, metrics, and process-metrics. process-metrics exposes /metrics with Node.js process metrics (only used when transport is 'http' and monitoringServerHost/monitoringServerPort are set)."
         )
         .register(configRegistry, { overrideBehavior: "not-allowed" }),
+    monitoringServerAllowedHosts: optionalStringArray()
+        .describe(
+            "Hostnames (without port) the monitoring server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated."
+        )
+        .register(configRegistry, { defaultValueDescription: "see description", overrideBehavior: "not-allowed" }),
+    monitoringServerAllowedOrigins: optionalStringArray()
+        .describe(
+            "Hostnames (without scheme or port) the monitoring server accepts in the Origin header of incoming requests. Requests without an Origin header are always accepted. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated."
+        )
+        .register(configRegistry, { defaultValueDescription: "see description", overrideBehavior: "not-allowed" }),
 });
 
 /**

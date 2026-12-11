@@ -199,6 +199,20 @@
           "isSecret": false
         },
         {
+          "name": "MDB_MCP_HTTP_ALLOWED_HOSTS",
+          "description": "Hostnames (without port) the HTTP server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Only used when transport is 'http'. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "MDB_MCP_HTTP_ALLOWED_ORIGINS",
+          "description": "Hostnames (without scheme or port) the HTTP server accepts in the Origin header of incoming requests. Requests without an Origin header (non-browser clients) are always accepted. Only used when transport is 'http'. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
           "name": "MDB_MCP_HTTP_BODY_LIMIT",
           "description": "Maximum size of the HTTP request body in bytes (only used when transport is 'http'). This value is passed as the optional limit parameter to the Express.js json() middleware.",
           "isRequired": false,
@@ -299,6 +313,20 @@
         {
           "name": "MDB_MCP_MCP_CLIENT_LOG_LEVEL",
           "description": "Minimum severity level for log messages forwarded to the MCP client.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "MDB_MCP_MONITORING_SERVER_ALLOWED_HOSTS",
+          "description": "Hostnames (without port) the monitoring server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "MDB_MCP_MONITORING_SERVER_ALLOWED_ORIGINS",
+          "description": "Hostnames (without scheme or port) the monitoring server accepts in the Origin header of incoming requests. Requests without an Origin header are always accepted. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated.",
           "isRequired": false,
           "format": "string",
           "isSecret": false
@@ -557,6 +585,18 @@
         },
         {
           "type": "named",
+          "name": "--httpAllowedHosts",
+          "description": "Hostnames (without port) the HTTP server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Only used when transport is 'http'. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--httpAllowedOrigins",
+          "description": "Hostnames (without scheme or port) the HTTP server accepts in the Origin header of incoming requests. Requests without an Origin header (non-browser clients) are always accepted. Only used when transport is 'http'. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
           "name": "--httpBodyLimit",
           "description": "Maximum size of the HTTP request body in bytes (only used when transport is 'http'). This value is passed as the optional limit parameter to the Express.js json() middleware.",
           "isRequired": false,
@@ -652,6 +692,18 @@
           "type": "named",
           "name": "--mcpClientLogLevel",
           "description": "Minimum severity level for log messages forwarded to the MCP client.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--monitoringServerAllowedHosts",
+          "description": "Hostnames (without port) the monitoring server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--monitoringServerAllowedOrigins",
+          "description": "Hostnames (without scheme or port) the monitoring server accepts in the Origin header of incoming requests. Requests without an Origin header are always accepted. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated.",
           "isRequired": false
         },
         {
@@ -924,6 +976,20 @@
           "isSecret": false
         },
         {
+          "name": "MDB_MCP_HTTP_ALLOWED_HOSTS",
+          "description": "Hostnames (without port) the HTTP server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Only used when transport is 'http'. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "MDB_MCP_HTTP_ALLOWED_ORIGINS",
+          "description": "Hostnames (without scheme or port) the HTTP server accepts in the Origin header of incoming requests. Requests without an Origin header (non-browser clients) are always accepted. Only used when transport is 'http'. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
           "name": "MDB_MCP_HTTP_BODY_LIMIT",
           "description": "Maximum size of the HTTP request body in bytes (only used when transport is 'http'). This value is passed as the optional limit parameter to the Express.js json() middleware.",
           "isRequired": false,
@@ -1024,6 +1090,20 @@
         {
           "name": "MDB_MCP_MCP_CLIENT_LOG_LEVEL",
           "description": "Minimum severity level for log messages forwarded to the MCP client.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "MDB_MCP_MONITORING_SERVER_ALLOWED_HOSTS",
+          "description": "Hostnames (without port) the monitoring server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "MDB_MCP_MONITORING_SERVER_ALLOWED_ORIGINS",
+          "description": "Hostnames (without scheme or port) the monitoring server accepts in the Origin header of incoming requests. Requests without an Origin header are always accepted. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated.",
           "isRequired": false,
           "format": "string",
           "isSecret": false
@@ -1282,6 +1362,18 @@
         },
         {
           "type": "named",
+          "name": "--httpAllowedHosts",
+          "description": "Hostnames (without port) the HTTP server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Only used when transport is 'http'. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--httpAllowedOrigins",
+          "description": "Hostnames (without scheme or port) the HTTP server accepts in the Origin header of incoming requests. Requests without an Origin header (non-browser clients) are always accepted. Only used when transport is 'http'. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
           "name": "--httpBodyLimit",
           "description": "Maximum size of the HTTP request body in bytes (only used when transport is 'http'). This value is passed as the optional limit parameter to the Express.js json() middleware.",
           "isRequired": false,
@@ -1377,6 +1469,18 @@
           "type": "named",
           "name": "--mcpClientLogLevel",
           "description": "Minimum severity level for log messages forwarded to the MCP client.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--monitoringServerAllowedHosts",
+          "description": "Hostnames (without port) the monitoring server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--monitoringServerAllowedOrigins",
+          "description": "Hostnames (without scheme or port) the monitoring server accepts in the Origin header of incoming requests. Requests without an Origin header are always accepted. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated.",
           "isRequired": false
         },
         {
