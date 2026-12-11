@@ -15,7 +15,7 @@ MongoDB MCP Server comes bundled with the official MongoDB plugins for AI agents
 
 - Cursor: [marketplace](https://cursor.com/marketplace/mongodb/mongodb-atlas)
 - VSCode: Open the Extensions view (`⇧⌘X` / `Ctrl+Shift+X`), search for `@agentPlugins`, and install `mongodb-atlas`.
-- Claude: [marketplace](https://claude.com/plugins/mongodb-atlas)
+- Claude: [marketplace](https://claude.com/marketplace/plugins/mongodb-atlas-managed-mcp)
 - Codex: Open `/plugins` and install `mongodb-atlas`.
 - GitHub Copilot CLI: Run `copilot plugin install mongodb-atlas`.
 - Grok: Open `/marketplace` in Grok Build and install `mongodb-atlas`.
@@ -23,7 +23,7 @@ MongoDB MCP Server comes bundled with the official MongoDB plugins for AI agents
 **`mongodb`** — runs the MongoDB MCP server locally and connects to any self-managed deployment:
 
 - Cursor: [marketplace](https://cursor.com/marketplace/mongodb/mongodb)
-- Claude: [marketplace](https://claude.com/plugins/mongodb)
+- Claude: [marketplace](https://claude.com/marketplace/plugins/mongodb-self-managed-mcp)
 - Gemini: [marketplace](https://geminicli.com/extensions/?name=mongodbagent-skills)
 - Codex: Run `codex plugin marketplace add mongodb/agent-skills`, then open `/plugins` and install `mongodb`.
 - GitHub Copilot CLI: Run `copilot plugin install mongodb`.
