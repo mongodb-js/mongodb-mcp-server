@@ -182,6 +182,11 @@ function formatTable(metrics: MeasurementSummary[]): string {
     );
 }
 
+function formatSeries(metrics: MeasurementSummary[]): string {
+    const series = metrics.map(({ name, units, series }) => ({ name, units, series: series ?? [] }));
+    return `Series:\n${JSON.stringify(series)}`;
+}
+
 export class GetMetricsTool extends AtlasToolBase {
     static toolName = "atlas-get-metrics";
     public description =
@@ -294,6 +299,7 @@ export class GetMetricsTool extends AtlasToolBase {
                 header,
                 [
                     summaries.length > 0 ? formatTable(summaries) : "No measurements were returned.",
+                    ...(includeSeries && summaries.length > 0 ? [formatSeries(summaries)] : []),
                     ...(atlasMessage ? [`Atlas reported: ${atlasMessage}`] : []),
                 ].join("\n")
             ),

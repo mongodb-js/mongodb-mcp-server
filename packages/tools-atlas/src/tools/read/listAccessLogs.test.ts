@@ -136,6 +136,21 @@ describe("ListAccessLogsTool", () => {
         expect(result.structuredContent.summary.topFailedUsers.map((u) => u.username)).not.toContain("other-node");
     });
 
+    it("warns that older entries may exist when the capped response has none for the host", async () => {
+        mockApiClient.getAccessHistoryProcess!.mockResolvedValue({
+            accessLogs: [
+                log({ hostname: "ac-c1-shard-00-01.ab1cd.mongodb.net" }),
+                log({ hostname: "ac-c1-shard-00-02.ab1cd.mongodb.net" }),
+            ],
+        });
+
+        const result = await exec({ ...baseArgs, limit: 2, hostname: "c1-shard-00-00.ab1cd.mongodb.net" });
+
+        expect(result.structuredContent.entries).toEqual([]);
+        expect(textOf(result)).toContain("older entries for it may exist");
+        expect(result.structuredContent.message).toContain("older entries for it may exist");
+    });
+
     it("rejects a host that is not part of the cluster", async () => {
         await expect(exec({ ...baseArgs, hostname: "foreign.example.com" })).rejects.toThrow(
             /not part of cluster "c1".*ac-c1-shard-00-00\.ab1cd\.mongodb\.net/

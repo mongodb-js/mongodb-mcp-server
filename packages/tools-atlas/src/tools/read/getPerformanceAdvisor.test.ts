@@ -130,6 +130,15 @@ describe("GetPerformanceAdvisorTool", () => {
         });
     });
 
+    it("accepts since as an ISO 8601 timestamp with Z or an offset", () => {
+        const schema = z.object(tool.argsShape());
+        const base = { projectId: baseArgs.projectId, clusterName: baseArgs.clusterName };
+
+        expect(schema.safeParse({ ...base, since: "2026-01-01T00:00:00Z" }).success).toBe(true);
+        expect(schema.safeParse({ ...base, since: "2026-01-01T00:00:00+02:00" }).success).toBe(true);
+        expect(schema.safeParse({ ...base, since: "2026-01-01" }).success).toBe(false);
+    });
+
     describe("queryShapeInsights", () => {
         const dedicated80Cluster = {
             paused: false,

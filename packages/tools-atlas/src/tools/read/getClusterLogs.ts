@@ -196,7 +196,7 @@ export class GetClusterLogsTool extends AtlasToolBase {
                 {
                     params: {
                         path: { groupId: projectId, hostName: host, logName },
-                        query: { startDate: Math.floor(startMs / 1000), endDate: Math.floor(endMs / 1000) },
+                        query: { startDate: Math.floor(startMs / 1000), endDate: Math.ceil(endMs / 1000) },
                     },
                     signal,
                 },
@@ -210,7 +210,11 @@ export class GetClusterLogsTool extends AtlasToolBase {
         }
 
         const gunzipped = gunzipLines(body, { maxBytes, signal });
-        const result = await tailMatchingLines(gunzipped.lines, { severities, components, contains }, limit);
+        const result = await tailMatchingLines(
+            gunzipped.lines,
+            { severities, components, contains, startMs, endMs },
+            limit
+        );
         request.signal.throwIfAborted();
         if (gunzipped.wasAborted()) {
             return timedOutResult(result);

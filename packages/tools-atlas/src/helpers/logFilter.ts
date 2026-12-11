@@ -4,7 +4,24 @@ import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { StringDecoder } from "node:string_decoder";
 import { createGunzip } from "node:zlib";
 
-export type LogFilter = { severities?: string[]; components?: string[]; contains?: string };
+export type LogFilter = {
+    severities?: string[];
+    components?: string[];
+    contains?: string;
+    /** Inclusive window bounds in epoch milliseconds; lines without a readable timestamp are kept. */
+    startMs?: number;
+    endMs?: number;
+};
+
+// mongod/mongos logs carry `"t":{"$date":...}` and audit logs `"ts":{"$date":...}` near the start of each line.
+const TIMESTAMP_PATTERN = /"(?:t|ts)"\s*:\s*\{\s*"\$date"\s*:\s*"([^"]+)"/;
+const TIMESTAMP_SEARCH_CHARS = 256;
+
+function lineTimestamp(line: string): number | undefined {
+    const match = TIMESTAMP_PATTERN.exec(line.slice(0, TIMESTAMP_SEARCH_CHARS));
+    const ms = match?.[1] !== undefined ? Date.parse(match[1]) : Number.NaN;
+    return Number.isNaN(ms) ? undefined : ms;
+}
 
 type ParsedLogLine = { s?: unknown; c?: unknown };
 
@@ -21,6 +38,15 @@ function parseJsonLine(line: string): ParsedLogLine | undefined {
 }
 
 function matches(line: string, filter: LogFilter & { needle?: string }): boolean {
+    if (filter.startMs !== undefined || filter.endMs !== undefined) {
+        const ms = lineTimestamp(line);
+        if (
+            ms !== undefined &&
+            ((filter.startMs !== undefined && ms < filter.startMs) || (filter.endMs !== undefined && ms > filter.endMs))
+        ) {
+            return false;
+        }
+    }
     if (filter.needle !== undefined && !line.toLowerCase().includes(filter.needle)) {
         return false;
     }

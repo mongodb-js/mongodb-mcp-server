@@ -263,6 +263,16 @@ describe("GetMetricsTool", () => {
         expect(withSeries.structuredContent.metrics[0]?.series).toHaveLength(3);
     });
 
+    it("includes the series in the text content only when includeSeries is true", async () => {
+        const without = await exec({});
+        expect(textOf(without)).not.toContain("Series:");
+
+        const withSeries = await exec({ includeSeries: true });
+        const series = withSeries.structuredContent.metrics[0]?.series ?? [];
+        expect(textOf(withSeries)).toContain("Series:");
+        expect(textOf(withSeries)).toContain(JSON.stringify(series));
+    });
+
     it("explains when the cluster is not dedicated", async () => {
         mockApiClient.getCluster!.mockResolvedValue({
             name: "prod",

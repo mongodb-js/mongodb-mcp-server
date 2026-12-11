@@ -211,9 +211,17 @@ export class ListAccessLogsTool extends AtlasToolBase {
             ),
         };
 
+        const capped = (data?.accessLogs?.length ?? 0) >= limit;
         const structuredContent = { projectId, clusterName, summary, entries };
 
         if (!entries.length) {
+            if (capped && resolvedProcess) {
+                const message = `None of the newest ${limit} entries Atlas returned were for host "${resolvedProcess.hostname}", so older entries for it may exist. Narrow the time window, filter by authResult or ipAddress, or raise limit to search further back.`;
+                return {
+                    content: [{ type: "text", text: message }],
+                    structuredContent: { ...structuredContent, message },
+                };
+            }
             return {
                 content: [
                     {
@@ -225,10 +233,9 @@ export class ListAccessLogsTool extends AtlasToolBase {
             };
         }
 
-        const capNote =
-            (data?.accessLogs?.length ?? 0) >= limit
-                ? ` Results are capped at ${limit} entries, so this summary covers only the newest ${limit}. Narrow the time window or use authResult "failure" to see more.`
-                : "";
+        const capNote = capped
+            ? ` Results are capped at ${limit} entries, so this summary covers only the newest ${limit}. Narrow the time window or use authResult "failure" to see more.`
+            : "";
         return {
             content: formatUntrustedData(
                 this.server.config,

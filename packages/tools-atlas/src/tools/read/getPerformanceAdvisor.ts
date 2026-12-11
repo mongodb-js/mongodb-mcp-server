@@ -61,9 +61,7 @@ const GetPerformanceAdvisorArgsShape = {
         .describe(
             "Operations to get performance advisor recommendations. Defaults to suggestedIndexes, dropIndexSuggestions, slowQueryLogs and schemaSuggestions. Add queryShapeInsights to opt in to query shape statistics (dedicated clusters on MongoDB 8.0 or later only)."
         ),
-    since: z
-        .string()
-        .datetime()
+    since: AtlasArgs.isoTimestamp()
         .describe(
             "Date to get slow query logs or query shape insights since. Must be a string in ISO 8601 format. Only relevant for the slowQueryLogs and queryShapeInsights operations."
         )

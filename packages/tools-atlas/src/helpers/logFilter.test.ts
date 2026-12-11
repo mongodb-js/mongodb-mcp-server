@@ -78,6 +78,24 @@ describe("tailMatchingLines", () => {
         expect(result.matched).toBe(3);
         expect(result.lines).toHaveLength(2);
     });
+
+    it("drops lines timestamped outside the window and keeps lines without a timestamp", async () => {
+        const at = (date: string, msg: string): string => JSON.stringify({ t: { $date: date }, s: "I", c: "A", msg });
+        const lines = [
+            at("2026-01-01T00:00:00.400Z", "before"),
+            at("2026-01-01T00:00:00.500Z", "at start"),
+            JSON.stringify({ atype: "authenticate", ts: { $date: "2026-01-01T00:00:01.000+00:00" }, msg: "audit" }),
+            "plain text line",
+            at("2026-01-01T00:00:01.600Z", "after"),
+        ];
+        const result = await tailMatchingLines(
+            toAsync(lines),
+            { startMs: Date.parse("2026-01-01T00:00:00.500Z"), endMs: Date.parse("2026-01-01T00:00:01.500Z") },
+            10
+        );
+        expect(result.lines).toEqual([lines[1], lines[2], lines[3]]);
+        expect(result.scanned).toBe(5);
+    });
 });
 
 describe("tailMatchingLines size caps", () => {

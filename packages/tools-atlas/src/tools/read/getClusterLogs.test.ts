@@ -114,7 +114,7 @@ describe("GetClusterLogsTool", () => {
         const before = Math.floor(Date.now() / 1000);
 
         const result = await exec({});
-        const after = Math.floor(Date.now() / 1000);
+        const after = Math.ceil(Date.now() / 1000);
 
         const options = mockApiClient.downloadClusterLog!.mock.calls[0]![0] as {
             params: { path: unknown; query: { startDate: number; endDate: number } };
@@ -126,7 +126,9 @@ describe("GetClusterLogsTool", () => {
         });
         expect(options.params.query.endDate).toBeGreaterThanOrEqual(before);
         expect(options.params.query.endDate).toBeLessThanOrEqual(after);
-        expect(options.params.query.endDate - options.params.query.startDate).toBe(3600);
+        const windowSeconds = options.params.query.endDate - options.params.query.startDate;
+        expect(windowSeconds).toBeGreaterThanOrEqual(3600);
+        expect(windowSeconds).toBeLessThanOrEqual(3601);
         expect(result.structuredContent.hostname).toBe("ac-prod-shard-00-01.ab1cd.mongodb.net");
     });
 
@@ -147,6 +149,33 @@ describe("GetClusterLogsTool", () => {
             params: { path: { hostName: string } };
         };
         expect(options.params.path.hostName).toBe("ac-prod-shard-00-00.ab1cd.mongodb.net");
+    });
+
+    it("rounds the download outward and filters lines to the exact window", async () => {
+        setup();
+        const at = (date: string, msg: string): string => JSON.stringify({ t: { $date: date }, s: "I", c: "A", msg });
+        mockApiClient.downloadClusterLog!.mockResolvedValue(
+            gzipStream(
+                [
+                    at("2026-01-01T00:00:00.200Z", "too early"),
+                    at("2026-01-01T00:00:00.700Z", "inside"),
+                    at("2026-01-01T00:00:02.800Z", "inside too"),
+                    at("2026-01-01T00:00:02.900Z", "too late"),
+                ].join("\n") + "\n"
+            )
+        );
+
+        const result = await exec({ start: "2026-01-01T00:00:00.500Z", end: "2026-01-01T00:00:02.800Z" });
+
+        const options = mockApiClient.downloadClusterLog!.mock.calls[0]![0] as {
+            params: { query: { startDate: number; endDate: number } };
+        };
+        expect(options.params.query.startDate).toBe(Date.parse("2026-01-01T00:00:00Z") / 1000);
+        expect(options.params.query.endDate).toBe(Date.parse("2026-01-01T00:00:03Z") / 1000);
+        expect(result.structuredContent.lines.map((l) => (JSON.parse(l) as { msg: string }).msg)).toEqual([
+            "inside",
+            "inside too",
+        ]);
     });
 
     it("uses a mongos host for mongos logs", async () => {
