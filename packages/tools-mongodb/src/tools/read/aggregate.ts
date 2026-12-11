@@ -138,8 +138,20 @@ const AggregateOutputSchema = {
     appliedLimits: z.array(CURSOR_LIMIT_KEYS).describe("The limits applied to the aggregation pipeline"),
 };
 
-export const AggregateArgs = {
-    pipeline: z.array(z.union([VectorSearchStage, AnyAggregateStage])).describe(pipelineDescriptionWithVectorSearch),
+const AggregatePipeline = z.array(z.union([VectorSearchStage, AnyAggregateStage]));
+
+const AggregateArgs = {
+    pipeline: AggregatePipeline.describe(pipelineDescriptionWithVectorSearch),
+};
+
+/**
+ * Same validation as {@link AggregateArgs}, but with a short `pipeline` description that
+ * refers to the `aggregate` tool, for tools that embed an aggregation as a nested argument.
+ */
+export const NestedAggregateArgs = {
+    pipeline: AggregatePipeline.describe(
+        "An array of aggregation stages to execute. The same stages and usage rules apply as for the `pipeline` argument of the `aggregate` tool (e.g. for `$vectorSearch`, `$search`, `$rankFusion`/`$scoreFusion` and `$rerank`)."
+    ),
 };
 
 const AggregateArgsShapeVariants = connectionScopedArgsShape({

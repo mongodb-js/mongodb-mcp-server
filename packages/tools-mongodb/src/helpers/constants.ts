@@ -31,7 +31,7 @@ export const ONE_MB: number = 1 * 1024 * 1024;
  * `ExportTool` class) so tools such as `find`/`aggregate` can check for the
  * export tool's availability without importing `ExportTool`, which would create
  * a circular import (`export.ts` imports `MongoDBToolBase`, `FindArgs` and
- * `AggregateArgs`).
+ * `NestedAggregateArgs`).
  */
 export const EXPORT_TOOL_NAME = "export";
 

@@ -14,7 +14,7 @@ import {
 } from "../../mongodbTool.js";
 import { FindArgs } from "./find.js";
 import { jsonExportFormat } from "../../common/exportsManager.js";
-import { AggregateArgs } from "./aggregate.js";
+import { NestedAggregateArgs } from "./aggregate.js";
 import { EXPORT_TOOL_NAME } from "../../helpers/constants.js";
 import { assertNoWriteStages } from "../../helpers/mqlGuards.js";
 
@@ -35,7 +35,7 @@ const ExportArgsShapeVariants = connectionScopedArgsShape({
             name: z
                 .literal("aggregate")
                 .describe("The literal name 'aggregate' to represent an aggregation cursor as target."),
-            arguments: z.object(AggregateArgs).describe("The arguments for 'aggregate' operation."),
+            arguments: z.object(NestedAggregateArgs).describe("The arguments for 'aggregate' operation."),
         }),
     ]).describe("The export target along with its arguments."),
     jsonExportFormat: jsonExportFormat
