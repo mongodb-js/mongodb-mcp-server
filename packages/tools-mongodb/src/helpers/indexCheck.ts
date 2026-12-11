@@ -33,6 +33,17 @@ export function usesIndex(explainResult: Document): boolean {
         return true;
     }
 
+    // On sharded clusters (mongos), the real plan is nested under
+    // `shards[i].winningPlan` (e.g. SINGLE_SHARD, SHARD_MERGE). An index is
+    // only used if every shard uses one.
+    const shards = winningPlan?.shards as Document[] | undefined;
+    if (Array.isArray(shards)) {
+        return (
+            shards.length > 0 &&
+            shards.every((shard) => usesIndex({ queryPlanner: { winningPlan: shard.winningPlan as Document } }))
+        );
+    }
+
     // Recursively check deeper stages
     if (inputStage && inputStage.inputStage) {
         return usesIndex({ queryPlanner: { winningPlan: inputStage } });
