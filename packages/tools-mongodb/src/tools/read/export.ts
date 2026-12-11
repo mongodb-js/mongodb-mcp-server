@@ -148,21 +148,24 @@ export class ExportTool extends MongoDBToolBase {
     }
 
     /**
-     * The connection's operation options, with `exportTimeoutMs` (when
-     * configured) replacing the connection's time limit for the export cursor.
-     * A non-positive `exportTimeoutMs` removes the limit.
+     * The export cursor's time limit: `exportTimeoutMs` (when configured)
+     * replacing the connection's time limit. A non-positive `exportTimeoutMs`
+     * removes the limit.
+     *
+     * The request's abort signal is deliberately left out: the export keeps
+     * streaming after this tool call has returned, and on the sessionless HTTP
+     * path the request's signal fires as soon as the request ends, which would
+     * cut every export short. The exports manager aborts exports itself (when
+     * an owned scope is released, and on shutdown).
      */
     private async getExportTimeoutOptions(
         context: ToolExecutionContext<IMongoDBConfig>,
         connectionId: string
     ): Promise<OperationOptions> {
-        const { maxTimeMS, ...operationOptions } = await this.getOperationOptions(context.request, connectionId);
+        const { maxTimeMS } = await this.getOperationOptions(context.request, connectionId);
         const { exportTimeoutMs } = this.resolveConfig(context);
         const exportMaxTimeMS = exportTimeoutMs ?? maxTimeMS;
-        return {
-            ...operationOptions,
-            ...(exportMaxTimeMS !== undefined && exportMaxTimeMS > 0 && { maxTimeMS: exportMaxTimeMS }),
-        };
+        return exportMaxTimeMS !== undefined && exportMaxTimeMS > 0 ? { maxTimeMS: exportMaxTimeMS } : {};
     }
 
     private isServerRunningLocally(config: IMongoDBConfig): boolean {

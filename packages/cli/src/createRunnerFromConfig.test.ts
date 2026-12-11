@@ -10,7 +10,14 @@ import type { TransportRequestContext } from "@mongodb-js/mcp-types";
 import { UserConfigSchema } from "./config/userConfig.js";
 
 vi.mock("./createExportsManagerFromConfig.js", () => ({
-    createExportsManagerFromConfig: vi.fn().mockReturnValue({}),
+    // `view` tags each returned view with its scope so tests can assert which
+    // export scope a request-scoped server was given.
+    createExportsManagerFromConfig: vi.fn().mockImplementation(() => ({
+        view: ({ scope, owned }: { scope?: string; owned?: boolean } = {}): {
+            exportsScope?: string;
+            exportsOwned?: boolean;
+        } => ({ exportsScope: scope, exportsOwned: owned }),
+    })),
 }));
 
 vi.mock("./createApiClientFromConfig.js", () => ({
@@ -981,5 +988,101 @@ describe("CliMcpHttpServer (per-request HTTP server)", () => {
             // ...but a session-keyed request cannot see the anonymous ones.
             expect(await a1.connectionRegistry.get(shared.connectionId)).toBeUndefined();
         });
+    });
+});
+
+describe("createServerFromConfig export scoping", () => {
+    const serverMetadata = {
+        mcpServerName: "MongoDB MCP Server",
+        version: "1.2.3-test",
+    };
+    const logger = new NoopLogger() as unknown as CompositeLogger;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        createdServers.length = 0;
+    });
+
+    async function serverExports(
+        config: ReturnType<typeof UserConfigSchema.parse>,
+        request?: TransportRequestContext
+    ): Promise<{ exports: unknown; sharedServices: SharedServerServices }> {
+        const sharedServices = await createSharedServicesFromConfig({
+            config,
+            serverMetadata,
+            tools: [],
+            resources: [],
+            logger,
+            keychain: new Keychain(),
+        });
+        createServerFromConfig({
+            config,
+            sharedServices,
+            request,
+            connectionScope: request ? connectionScopeFromConfig(config) : undefined,
+        });
+        // The mocked CliServer records its constructor options.
+        const options = createdServers.at(-1) as { exportsManager?: unknown } | undefined;
+        return { exports: options?.exportsManager, sharedServices };
+    }
+
+    function sessionRequest(sessionId: string): TransportRequestContext {
+        return {
+            headers: { [SESSION_ID_HEADER]: sessionId },
+            query: {},
+            mcp_client_protocol: "2025-06-18",
+            sessionful: true,
+        };
+    }
+
+    it("gives each legacy HTTP session an owned export view keyed by its connection scope", async () => {
+        const config = UserConfigSchema.parse({ transport: "http", telemetry: "disabled", connectionScope: "session" });
+
+        expect((await serverExports(config, sessionRequest("sess-a"))).exports).toEqual({
+            exportsScope: "sess-a",
+            exportsOwned: true,
+        });
+        expect((await serverExports(config, sessionRequest("sess-b"))).exports).toEqual({
+            exportsScope: "sess-b",
+            exportsOwned: true,
+        });
+    });
+
+    it("does not own the export scope of a client-supplied session id on the sessionless path", async () => {
+        const config = UserConfigSchema.parse({ transport: "http", telemetry: "disabled", connectionScope: "session" });
+        const request: TransportRequestContext = {
+            headers: { [SESSION_ID_HEADER]: "client-chosen" },
+            query: {},
+            mcp_client_protocol: "2026-07-28",
+        };
+
+        expect((await serverExports(config, request)).exports).toEqual({
+            exportsScope: "client-chosen",
+            exportsOwned: false,
+        });
+    });
+
+    it("gives an HTTP request without a usable session id an ephemeral export scope", async () => {
+        const config = UserConfigSchema.parse({ transport: "http", telemetry: "disabled", connectionScope: "session" });
+        const request: TransportRequestContext = { headers: {}, query: {}, mcp_client_protocol: "legacy" };
+
+        const { exports } = await serverExports(config, request);
+        expect(exports).toEqual({ exportsScope: expect.stringMatching(/^anon:/) as unknown, exportsOwned: true });
+    });
+
+    it("shares one export scope across clients under connectionScope global", async () => {
+        const config = UserConfigSchema.parse({ transport: "http", telemetry: "disabled", connectionScope: "global" });
+
+        expect((await serverExports(config, sessionRequest("sess-a"))).exports).toEqual({
+            exportsScope: GLOBAL_CONNECTION_SCOPE,
+            exportsOwned: false,
+        });
+    });
+
+    it("hands the unscoped exports manager to servers without a request (stdio)", async () => {
+        const config = UserConfigSchema.parse({ transport: "stdio", telemetry: "disabled" });
+
+        const { exports, sharedServices } = await serverExports(config);
+        expect(exports).toBe(sharedServices.exportsManager);
     });
 });

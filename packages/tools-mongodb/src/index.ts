@@ -52,6 +52,7 @@ export {
     type ExportsManagerOptions,
     type StoredExport,
     type ExportsManagerEvents,
+    type ExportsRegistry,
     type ReadyExport,
     type InProgressExport,
     type CommonExportData,
