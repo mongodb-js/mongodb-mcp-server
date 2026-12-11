@@ -39,12 +39,6 @@ jobs:
         run: sudo -n ln -sf "$pythonLocation/bin/python3.12" /usr/local/bin/python3.12
       - uses: GitHubSecurityLab/actions-permissions/monitor@bf82d13b9b10051d224345ab9184f5ede0a94289 # v1.0.2-beta9
         continue-on-error: true
-      - name: Free disk space for test containers
-        run: |
-          df -h /
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          docker image prune --all --force
-          df -h /
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -58,18 +52,7 @@ jobs:
       - name: Build
         run: pnpm run build
       - name: Run accuracy tests
-        timeout-minutes: 45
-        run: |
-          (
-            while true; do
-              echo "[resources] $(date -u +%H:%M:%S) disk: $(df -h / | awk 'NR==2 {print $3 " used, " $4 " free"}')," \
-                "mem: $(free -m | awk '/Mem:/ {print $3 "MB used, " $7 "MB available"}')," \
-                "load: $(cut -d' ' -f1-3 /proc/loadavg)," \
-                "containers: $(docker ps --format '{{.Image}}' | tr '\n' ' ')"
-              sleep 30
-            done
-          ) &
-          pnpm run test:accuracy
+        run: pnpm run test:accuracy
       - name: Upload accuracy test summary
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
