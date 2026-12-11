@@ -56,6 +56,8 @@ export const AtlasArgs = {
             .max(100, "Username must be 100 characters or less")
             .regex(ALLOWED_USERNAME_CHARACTERS_REGEX, ALLOWED_USERNAME_CHARACTERS_ERROR),
 
+    isoTimestamp: (): z.ZodString => z.string().datetime({ offset: true }),
+
     ipAddress: (): z.ZodString => z.string().ipv4(),
 
     cidrBlock: (): z.ZodString => z.string().cidrv4(),

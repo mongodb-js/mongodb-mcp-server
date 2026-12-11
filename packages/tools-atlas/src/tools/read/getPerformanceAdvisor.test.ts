@@ -1,7 +1,8 @@
+import { z } from "zod";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { GetPerformanceAdvisorTool } from "./getPerformanceAdvisor.js";
 import type { ITelemetry } from "@mongodb-js/mcp-types";
-import type { Elicitation } from "@mongodb-js/mcp-core";
+import type { Elicitation, ToolArgs } from "@mongodb-js/mcp-core";
 import type { CompositeLogger } from "@mongodb-js/mcp-core";
 import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import { ApiClientError } from "@mongodb-js/mcp-atlas-api-client";
@@ -26,6 +27,7 @@ describe("GetPerformanceAdvisorTool", () => {
             listSchemaAdvice: vi.fn().mockResolvedValue({ content: { recommendations: [] } }),
             getCluster: vi.fn().mockResolvedValue({ connectionStrings: { standard: "" } }),
             listSlowQueryLogs: vi.fn().mockResolvedValue({ slowQueries: [] }),
+            listQueryShapeSummaries: vi.fn().mockResolvedValue({ summaries: [] }),
         };
 
         const mockLogger = {
@@ -125,6 +127,75 @@ describe("GetPerformanceAdvisorTool", () => {
         expect(result.structuredContent).toMatchObject({
             suggestedIndexes: [],
             schemaSuggestions: [{ namespace: "db.coll", sampleDocuments: [] }],
+        });
+    });
+
+    describe("queryShapeInsights", () => {
+        const dedicated80Cluster = {
+            paused: false,
+            mongoDBVersion: "8.0.4",
+            replicationSpecs: [{ regionConfigs: [{ providerName: "AWS", electableSpecs: { instanceSize: "M10" } }] }],
+            connectionStrings: { standard: "" },
+        };
+
+        it("does not request query shapes by default", async () => {
+            const args = z
+                .object(tool.argsShape())
+                .parse({ projectId: baseArgs.projectId, clusterName: baseArgs.clusterName });
+
+            expect(args.operations).toEqual([
+                "suggestedIndexes",
+                "dropIndexSuggestions",
+                "slowQueryLogs",
+                "schemaSuggestions",
+            ]);
+
+            const result = await tool["execute"](args as ToolArgs<ReturnType<typeof tool.argsShape>>, {
+                request: { signal: new AbortController().signal },
+            });
+
+            expect(mockApiClient.listQueryShapeSummaries).not.toHaveBeenCalled();
+            expect(text(result)).not.toContain("## Query Shape Insights");
+            expect(result.structuredContent).not.toHaveProperty("queryShapeInsights");
+        });
+
+        it("includes the Query Shape Insights section when requested", async () => {
+            mockApiClient.getCluster!.mockResolvedValue(dedicated80Cluster);
+            mockApiClient.listQueryShapeSummaries!.mockResolvedValue({ summaries: [{ id: "shape1" }] });
+
+            const result = await exec({ ...baseArgs, operations: ["queryShapeInsights"] });
+
+            expect(text(result)).toContain("## Query Shape Insights");
+            expect(text(result)).toContain("shape1");
+            expect(result.structuredContent).toMatchObject({ queryShapeInsights: [{ id: "shape1" }] });
+        });
+
+        it("returns the error message when a requested query shape insights call is rejected", async () => {
+            mockApiClient.getCluster!.mockResolvedValue(dedicated80Cluster);
+            mockApiClient.listQueryShapeSummaries!.mockRejectedValue(new Error("403 Forbidden: missing role"));
+
+            const result = await exec({ ...baseArgs, operations: ["queryShapeInsights"] });
+
+            expect(text(result)).toContain("403 Forbidden: missing role");
+            expect(text(result)).not.toContain("No performance advisor recommendations found.");
+        });
+
+        it("shows the unsupported message without failing other operations", async () => {
+            mockApiClient.getCluster!.mockResolvedValue({ ...dedicated80Cluster, mongoDBVersion: "7.0.12" });
+            mockApiClient.listClusterSuggestedIndexes!.mockResolvedValue({
+                content: { suggestedIndexes: [{ namespace: "db.coll", weight: 42 }] },
+            });
+
+            const result = await exec({ ...baseArgs, operations: ["suggestedIndexes", "queryShapeInsights"] });
+
+            expect(result.isError).toBeUndefined();
+            expect(text(result)).toContain("db.coll");
+            expect(text(result)).toContain("## Query Shape Insights");
+            expect(text(result)).toContain(
+                "Query shape insights require a dedicated (M10+) cluster running MongoDB 8.0 or later."
+            );
+            expect(mockApiClient.listQueryShapeSummaries).not.toHaveBeenCalled();
+            expect(result.structuredContent).toMatchObject({ queryShapeInsights: [] });
         });
     });
 

@@ -110,17 +110,27 @@ export class ApiClient {
     // (undocumented)
     downloadAuditLogs(options: FetchOptions<operations["downloadGroupStreamAuditLogs"]>, context?: ApiClientRequestContext): Promise<string>;
     // (undocumented)
+    downloadClusterLog(options: FetchOptions<operations["downloadGroupClusterLog"]>, context?: ApiClientRequestContext): Promise<string>;
+    // (undocumented)
     downloadOperationalLogs(options: FetchOptions<operations["downloadGroupStreamOperationalLogs"]>, context?: ApiClientRequestContext): Promise<string>;
+    // (undocumented)
+    getAccessHistoryCluster(options: FetchOptions<operations["getGroupDbAccessHistoryCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
+    // (undocumented)
+    getAccessHistoryProcess(options: FetchOptions<operations["getGroupDbAccessHistoryProcess"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
     // (undocumented)
     getAccountDetails(options: FetchOptions<operations["getGroupStreamAccountDetails"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["AccountDetails"]>;
     // (undocumented)
     getCluster(options: FetchOptions<operations["getGroupCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ClusterDescription20240805"]>;
+    // (undocumented)
+    getDatabaseMeasurements(options: FetchOptions<operations["getGroupProcessDatabaseMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]>;
     // (undocumented)
     getEncryptionAtRest(options: FetchOptions<operations["getGroupEncryptionAtRest"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EncryptionAtRest"]>;
     // (undocumented)
     getFlexCluster(options: FetchOptions<operations["getGroupFlexCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["FlexClusterDescription20241113"]>;
     // (undocumented)
     getGroup(options: FetchOptions<operations["getGroup"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["Group"]>;
+    // (undocumented)
+    getIndexMeasurements(options: FetchOptions<operations["getGroupHostFtsMetricIndexMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MeasurementsIndexes"]>;
     // (undocumented)
     getIpInfo(): Promise<{
         currentIpv4Address: string;
@@ -129,6 +139,10 @@ export class ApiClient {
     getOrgGroups(options: FetchOptions<operations["getOrgGroups"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedAtlasGroupView"]>;
     // (undocumented)
     getPrivateLinkConnection(options: FetchOptions<operations["getGroupStreamPrivateLinkConnection"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["StreamsPrivateLinkConnection"]>;
+    // (undocumented)
+    getProcessDiskMeasurements(options: FetchOptions<operations["getGroupProcessDiskMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]>;
+    // (undocumented)
+    getProcessMeasurements(options: FetchOptions<operations["getGroupProcessMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]>;
     // (undocumented)
     getSampleDatasetLoad(options: FetchOptions<operations["getGroupSampleDatasetLoad"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["SampleDatasetStatus"]>;
     // (undocumented)
@@ -152,17 +166,29 @@ export class ApiClient {
     // (undocumented)
     listClusterSuggestedIndexes(options: FetchOptions<operations["listGroupClusterPerformanceAdvisorSuggestedIndexes"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EnvelopedPerformanceAdvisorResponse"]>;
     // (undocumented)
+    listCollStatMeasurements(options: FetchOptions<operations["listGroupClusterCollStatMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MeasurementsCollStatsLatencyCluster"]>;
+    // (undocumented)
+    listDatabases(options: FetchOptions<operations["listGroupProcessDatabases"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedDatabaseView"]>;
+    // (undocumented)
     listDatabaseUsers(options: FetchOptions<operations["listGroupDatabaseUsers"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedApiAtlasDatabaseUserView"]>;
     // (undocumented)
     listDropIndexSuggestions(options: FetchOptions<operations["listGroupClusterPerformanceAdvisorDropIndexSuggestions"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EnvelopedDropIndexSuggestionsResponse"]>;
     // (undocumented)
     listFlexClusters(options: FetchOptions<operations["listGroupFlexClusters"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedFlexClusters20241113"]>;
     // (undocumented)
+    listGroupEvents(options: FetchOptions<operations["listGroupEvents"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["GroupPaginatedEventView"]>;
+    // (undocumented)
+    listGroupProcesses(options: FetchOptions<operations["listGroupProcesses"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedHostView_Atlas"]>;
+    // (undocumented)
     listGroups(options?: FetchOptions<operations["listGroups"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedAtlasGroupView"]>;
     // (undocumented)
     listOrgs(options?: FetchOptions<operations["listOrgs"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedOrganizationView"]>;
     // (undocumented)
     listPrivateLinkConnections(options: FetchOptions<operations["listGroupStreamPrivateLinkConnections"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedApiStreamsPrivateLinkView"]>;
+    // (undocumented)
+    listProcessDisks(options: FetchOptions<operations["listGroupProcessDisks"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedDiskPartitionView"]>;
+    // (undocumented)
+    listQueryShapeSummaries(options: FetchOptions<operations["listGroupClusterQueryShapeInsightSummaries"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["QueryStatsSummaryListResponse"]>;
     // (undocumented)
     listSchemaAdvice(options: FetchOptions<operations["listGroupClusterPerformanceAdvisorSchemaAdvice"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EnvelopedSchemaAdvisorResponse"]>;
     // (undocumented)

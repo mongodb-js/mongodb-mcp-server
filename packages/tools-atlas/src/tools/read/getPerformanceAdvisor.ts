@@ -9,6 +9,7 @@ import {
     getDropIndexSuggestions,
     getSchemaAdvice,
     getSlowQueries,
+    getQueryShapeInsights,
     DEFAULT_SLOW_QUERY_LOGS_LIMIT,
     SUGGESTED_INDEXES_COPY,
     SLOW_QUERY_LOGS_COPY,
@@ -21,7 +22,15 @@ const PerformanceAdvisorOperationType = z.enum([
     "dropIndexSuggestions",
     "slowQueryLogs",
     "schemaSuggestions",
+    "queryShapeInsights",
 ]);
+
+const DEFAULT_OPERATIONS: Array<z.infer<typeof PerformanceAdvisorOperationType>> = [
+    "suggestedIndexes",
+    "dropIndexSuggestions",
+    "slowQueryLogs",
+    "schemaSuggestions",
+];
 
 const GetPerformanceAdvisorOutputSchema = {
     projectId: z.string(),
@@ -36,6 +45,7 @@ const GetPerformanceAdvisorOutputSchema = {
         .optional(),
     slowQueryLogs: z.array(z.unknown()).optional(),
     schemaSuggestions: z.array(z.unknown()).optional(),
+    queryShapeInsights: z.array(z.unknown()).optional(),
 };
 
 const GetPerformanceAdvisorArgsShape = {
@@ -45,24 +55,28 @@ const GetPerformanceAdvisorArgsShape = {
     clusterName: AtlasArgs.clusterName().describe("Atlas cluster name to get performance advisor recommendations"),
     operations: z
         .array(PerformanceAdvisorOperationType)
-        .default(PerformanceAdvisorOperationType.options)
-        .describe("Operations to get performance advisor recommendations"),
+        .default(DEFAULT_OPERATIONS)
+        .describe(
+            "Operations to get performance advisor recommendations. Defaults to suggestedIndexes, dropIndexSuggestions, slowQueryLogs and schemaSuggestions. Add queryShapeInsights to opt in to query shape statistics (dedicated clusters on MongoDB 8.0 or later only)."
+        ),
     since: z
         .string()
         .datetime()
         .describe(
-            "Date to get slow query logs since. Must be a string in ISO 8601 format. Only relevant for the slowQueryLogs operation."
+            "Date to get slow query logs or query shape insights since. Must be a string in ISO 8601 format. Only relevant for the slowQueryLogs and queryShapeInsights operations."
         )
         .optional(),
     namespaces: z
         .array(z.string())
-        .describe("Namespaces to get slow query logs. Only relevant for the slowQueryLogs operation.")
+        .describe(
+            "Namespaces to get slow query logs or query shape insights. Only relevant for the slowQueryLogs and queryShapeInsights operations."
+        )
         .optional(),
 };
 
 export class GetPerformanceAdvisorTool extends AtlasToolBase {
     static toolName = "atlas-get-performance-advisor";
-    public description = `Get MongoDB Atlas performance advisor recommendations and suggestions, which includes the operations: suggested indexes, drop index suggestions, schema suggestions, and a sample of the most recent (max ${DEFAULT_SLOW_QUERY_LOGS_LIMIT}) slow query logs`;
+    public description = `Get MongoDB Atlas performance advisor recommendations and suggestions, which includes the operations: suggested indexes, drop index suggestions, schema suggestions, and a sample of the most recent (max ${DEFAULT_SLOW_QUERY_LOGS_LIMIT}) slow query logs. Query shape insights (top query shape statistics, dedicated clusters on MongoDB 8.0 or later) are available as an opt-in operation: include "queryShapeInsights" in operations`;
     static operationType: OperationType = "read";
     public argsShape(): typeof GetPerformanceAdvisorArgsShape {
         return GetPerformanceAdvisorArgsShape;
@@ -75,43 +89,58 @@ export class GetPerformanceAdvisorTool extends AtlasToolBase {
         { projectId, clusterName, operations, since, namespaces }: ToolArgs<ReturnType<typeof this.argsShape>>,
         { request }: ToolExecutionContext
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
-        const [suggestedIndexesResult, dropIndexSuggestionsResult, slowQueryLogsResult, schemaSuggestionsResult] =
-            await Promise.allSettled([
-                operations.includes("suggestedIndexes")
-                    ? getSuggestedIndexes({
-                          apiClient: this.server.apiClient,
-                          projectId,
-                          clusterName,
-                          request,
-                      })
-                    : Promise.resolve(undefined),
-                operations.includes("dropIndexSuggestions")
-                    ? getDropIndexSuggestions({
-                          apiClient: this.server.apiClient,
-                          projectId,
-                          clusterName,
-                          request,
-                      })
-                    : Promise.resolve(undefined),
-                operations.includes("slowQueryLogs")
-                    ? getSlowQueries({
-                          apiClient: this.server.apiClient,
-                          projectId,
-                          clusterName,
-                          since: since ? new Date(since) : undefined,
-                          namespaces,
-                          request,
-                      })
-                    : Promise.resolve(undefined),
-                operations.includes("schemaSuggestions")
-                    ? getSchemaAdvice({
-                          apiClient: this.server.apiClient,
-                          projectId,
-                          clusterName,
-                          request,
-                      })
-                    : Promise.resolve(undefined),
-            ]);
+        const [
+            suggestedIndexesResult,
+            dropIndexSuggestionsResult,
+            slowQueryLogsResult,
+            schemaSuggestionsResult,
+            queryShapeInsightsResult,
+        ] = await Promise.allSettled([
+            operations.includes("suggestedIndexes")
+                ? getSuggestedIndexes({
+                      apiClient: this.server.apiClient,
+                      projectId,
+                      clusterName,
+                      request,
+                  })
+                : Promise.resolve(undefined),
+            operations.includes("dropIndexSuggestions")
+                ? getDropIndexSuggestions({
+                      apiClient: this.server.apiClient,
+                      projectId,
+                      clusterName,
+                      request,
+                  })
+                : Promise.resolve(undefined),
+            operations.includes("slowQueryLogs")
+                ? getSlowQueries({
+                      apiClient: this.server.apiClient,
+                      projectId,
+                      clusterName,
+                      since: since ? new Date(since) : undefined,
+                      namespaces,
+                      request,
+                  })
+                : Promise.resolve(undefined),
+            operations.includes("schemaSuggestions")
+                ? getSchemaAdvice({
+                      apiClient: this.server.apiClient,
+                      projectId,
+                      clusterName,
+                      request,
+                  })
+                : Promise.resolve(undefined),
+            operations.includes("queryShapeInsights")
+                ? getQueryShapeInsights({
+                      apiClient: this.server.apiClient,
+                      projectId,
+                      clusterName,
+                      since: since ? new Date(since) : undefined,
+                      namespaces,
+                      request,
+                  })
+                : Promise.resolve(undefined),
+        ]);
 
         const hasSuggestedIndexes =
             suggestedIndexesResult.status === "fulfilled" &&
@@ -133,6 +162,11 @@ export class GetPerformanceAdvisorTool extends AtlasToolBase {
             schemaSuggestionsResult.status === "fulfilled" &&
             schemaSuggestionsResult.value?.recommendations &&
             schemaSuggestionsResult.value.recommendations.length > 0;
+
+        const hasQueryShapeInsights =
+            queryShapeInsightsResult.status === "fulfilled" &&
+            queryShapeInsightsResult.value?.queryShapes &&
+            queryShapeInsightsResult.value.queryShapes.length > 0;
 
         const structuredContent = {
             projectId,
@@ -163,6 +197,12 @@ export class GetPerformanceAdvisorTool extends AtlasToolBase {
                         ? (schemaSuggestionsResult.value?.recommendations ?? [])
                         : [],
             }),
+            ...(operations.includes("queryShapeInsights") && {
+                queryShapeInsights:
+                    queryShapeInsightsResult.status === "fulfilled"
+                        ? (queryShapeInsightsResult.value?.queryShapes ?? [])
+                        : [],
+            }),
         };
 
         // Inserts the performance advisor data with the relevant section header if it exists
@@ -177,11 +217,26 @@ export class GetPerformanceAdvisorTool extends AtlasToolBase {
             `## Schema Suggestions\n${hasSchemaSuggestions ? JSON.stringify(schemaSuggestionsResult.value?.recommendations) : "No schema suggestions found."}`,
         ];
 
+        if (operations.includes("queryShapeInsights")) {
+            let queryShapeInsightsText = "No query shape insights found.";
+            if (hasQueryShapeInsights) {
+                queryShapeInsightsText = JSON.stringify(queryShapeInsightsResult.value?.queryShapes);
+            } else if (queryShapeInsightsResult.status === "rejected") {
+                queryShapeInsightsText =
+                    queryShapeInsightsResult.reason instanceof Error
+                        ? queryShapeInsightsResult.reason.message
+                        : String(queryShapeInsightsResult.reason);
+            }
+            performanceAdvisorData.push(`## Query Shape Insights\n${queryShapeInsightsText}`);
+        }
+
         const hasAnyRecommendations =
             (operations.includes("suggestedIndexes") && hasSuggestedIndexes) ||
             (operations.includes("dropIndexSuggestions") && hasDropIndexSuggestions) ||
             (operations.includes("slowQueryLogs") && hasSlowQueryLogs) ||
-            (operations.includes("schemaSuggestions") && hasSchemaSuggestions);
+            (operations.includes("schemaSuggestions") && hasSchemaSuggestions) ||
+            (operations.includes("queryShapeInsights") &&
+                (hasQueryShapeInsights || queryShapeInsightsResult.status === "rejected"));
 
         if (!hasAnyRecommendations) {
             return {

@@ -361,14 +361,19 @@ For custom HTTP clients and hosts, see the library guide's [HTTP compatibility r
 - `atlas-create-db-user` - Create an MongoDB Atlas database user
 - `atlas-create-free-cluster` - Create a free MongoDB Atlas cluster
 - `atlas-create-project` - Create a MongoDB Atlas project
-- `atlas-get-performance-advisor` - Get MongoDB Atlas performance advisor recommendations and suggestions, which includes the operations: suggested indexes, drop index suggestions, schema suggestions, and a sample of the most recent (max 50) slow query logs
+- `atlas-get-cluster-logs` - Download and search a dedicated Atlas cluster's mongod/mongos or audit log for a time window. Returns the most recent matching lines, filtered by severity, component or text. Use it to investigate errors, slow operations or crashes.
+- `atlas-get-metrics` - Get time-series metrics for a dedicated Atlas cluster: process (CPU, connections, opcounters, memory), disk (IOPS, latency, space), database size, collection stats, or Atlas Search index metrics. Returns min/max/avg/latest per metric by default. Use atlas-list-processes with includeDetails to find process IDs, partition names and database names.
+- `atlas-get-performance-advisor` - Get MongoDB Atlas performance advisor recommendations and suggestions, which includes the operations: suggested indexes, drop index suggestions, schema suggestions, and a sample of the most recent (max 50) slow query logs. Query shape insights (top query shape statistics, dedicated clusters on MongoDB 8.0 or later) are available as an opt-in operation: include "queryShapeInsights" in operations
 - `atlas-get-regions` - List supported MongoDB Atlas regions for a cloud provider.
 - `atlas-inspect-access-list` - Inspect Ip/CIDR ranges with access to your MongoDB Atlas clusters.
 - `atlas-inspect-cluster` - Inspect metadata of a MongoDB Atlas cluster
+- `atlas-list-access-logs` - List database authentication attempts (access logs) for an Atlas cluster, with a summary of failed logins by user and source IP. Use it to investigate failed connections or unexpected access.
 - `atlas-list-alerts` - List triggered alerts for a MongoDB Atlas project. These are alerts Atlas has raised, not the alert configurations that define them. Defaults to OPEN alerts; set status to TRACKING or CLOSED to see others.
 - `atlas-list-clusters` - List MongoDB Atlas clusters
 - `atlas-list-db-users` - List MongoDB Atlas database users
+- `atlas-list-events` - List the activity feed (events) of an Atlas project: cluster changes, user and access changes, alerts, maintenance, and more. Filter by event type, cluster, or date range.
 - `atlas-list-orgs` - List MongoDB Atlas organizations
+- `atlas-list-processes` - List the mongod/mongos processes (hosts) of a dedicated Atlas cluster with their role (primary, secondary, mongos, config) and version. Set includeDetails to also list each process's disk partitions and databases, which atlas-get-metrics needs for disk and database metrics.
 - `atlas-list-projects` - List MongoDB Atlas projects.
 - `atlas-load-sample-dataset` - Load a MongoDB sample dataset into an Atlas cluster, or check the status of a previously-initiated load. To start a new load, provide `clusterName` — the load runs asynchronously and the response includes a `jobId` and initial state. To check progress, call this tool again with `jobId` (sample dataset loads typically take 1–5 minutes). State can be WORKING, COMPLETED, or FAILED.
 - `atlas-pause-resume-cluster` - Pause or resume a dedicated (M10+) MongoDB Atlas cluster.
