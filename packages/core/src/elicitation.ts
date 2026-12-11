@@ -1,9 +1,4 @@
-import {
-    acceptedContent,
-    CLIENT_CAPABILITIES_META_KEY,
-    inputRequired,
-    inputResponse,
-} from "@modelcontextprotocol/server";
+import { CLIENT_CAPABILITIES_META_KEY, inputRequired, inputResponse } from "@modelcontextprotocol/server";
 import type {
     ClientCapabilities,
     ElicitRequestFormParams,
@@ -134,18 +129,25 @@ export class Elicitation implements IElicitation {
      *
      * @returns `{ accepted: true, fields }`, `{ accepted: false }` when the
      * user declined/cancelled (or the client does not support elicitation),
-     * and `undefined` when this round carries no response for `key` yet.
+     * and `undefined` when this round carries no response for `key` yet. A
+     * missing response is not a decline: a confirmation-only re-entry (the
+     * client answered a `confirmationRequired` round) carries no form
+     * response, and treating that as declined would fail the request before
+     * the form is ever shown.
      */
     public readInput(inputResponses: ElicitationInputResponses, key: string): ElicitedInputResult | undefined {
         if (inputResponses === undefined) {
             return undefined;
         }
-        const content = acceptedContent<Record<string, unknown>>(inputResponses, key);
-        if (content === undefined) {
+        const response = inputResponse(inputResponses, key);
+        if (response.kind === "missing") {
+            return undefined;
+        }
+        if (response.kind !== "elicit" || response.action !== "accept") {
             return { accepted: false };
         }
         const fields: Record<string, string> = {};
-        for (const [fieldKey, value] of Object.entries(content)) {
+        for (const [fieldKey, value] of Object.entries(response.content ?? {})) {
             if (typeof value === "string") {
                 fields[fieldKey] = value;
             }

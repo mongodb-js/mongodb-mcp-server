@@ -3,17 +3,23 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { IAtlasConfig } from "@mongodb-js/mcp-tools-atlas";
 import { StreamsManageTool } from "@mongodb-js/mcp-tools-atlas";
 import type { AtlasTelemetry } from "@mongodb-js/mcp-atlas-telemetry";
-import type { Elicitation } from "@mongodb-js/mcp-core";
-import type { CompositeLogger } from "@mongodb-js/mcp-core";
+import { CONFIRMATION_INPUT_KEY, Elicitation, type CompositeLogger } from "@mongodb-js/mcp-core";
 import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import { ApiClientError } from "@mongodb-js/mcp-atlas-api-client";
 import { UIRegistry } from "@mongodb-js/mcp-ui";
-import { MockMetrics, createMockElicitation } from "@mongodb-js/mcp-test-utils";
+import { MockMetrics } from "@mongodb-js/mcp-test-utils";
 import type { AtlasToolServer } from "../../atlasTool.js";
 
 describe("StreamsManageTool", () => {
     let mockApiClient: Record<string, ReturnType<typeof vi.fn>>;
     let mockLogger: Record<string, ReturnType<typeof vi.fn>>;
+    let mockElicitation: {
+        supportsElicitation: ReturnType<typeof vi.fn>;
+        readInput: ReturnType<typeof vi.fn>;
+        inputRequired: ReturnType<typeof vi.fn>;
+        readConfirmation: ReturnType<typeof vi.fn>;
+        confirmationRequired: ReturnType<typeof vi.fn>;
+    };
     let tool: StreamsManageTool;
 
     beforeEach(() => {
@@ -60,7 +66,26 @@ describe("StreamsManageTool", () => {
             emitEvents: vi.fn(),
         } as unknown as AtlasTelemetry;
 
-        const mockElicitation = createMockElicitation() as unknown as Elicitation;
+        // Real confirmation reading, so confirmation-to-form re-entry flows
+        // through the actual inputResponses contract.
+        const realElicitation = new Elicitation({
+            server: { getClientCapabilities: () => undefined },
+        } as unknown as ConstructorParameters<typeof Elicitation>[0]);
+        mockElicitation = {
+            supportsElicitation: vi.fn().mockReturnValue(true),
+            // Default: no inputResponses yet -> the tool returns inputRequired.
+            readInput: vi.fn().mockReturnValue(undefined),
+            inputRequired: vi.fn().mockImplementation(({ key, message }: { key: string; message: string }) => ({
+                resultType: "input_required",
+                inputRequests: { [key]: { method: "elicitation/create", params: { message } } },
+            })),
+            readConfirmation: realElicitation.readConfirmation.bind(realElicitation),
+            // Real answer reading: tests drive re-entry through
+            // `inputResponses` on the request, exercising the actual
+            // missing/declined/accepted contract.
+            readInput: vi.fn(realElicitation.readInput.bind(realElicitation)),
+            confirmationRequired: vi.fn(),
+        };
 
         const server: AtlasToolServer = {
             ...mockSession,
@@ -75,10 +100,11 @@ describe("StreamsManageTool", () => {
 
     const baseArgs = { projectId: "proj1", workspaceName: "ws1" };
     // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-    const exec = (args: Record<string, unknown>) =>
+    const exec = (args: Record<string, unknown>, inputResponses?: Record<string, unknown>) =>
         tool["execute"](args as never, {
             request: {
                 signal: new AbortController().signal,
+                ...(inputResponses && { inputResponses }),
             },
         });
 
@@ -830,6 +856,141 @@ describe("StreamsManageTool", () => {
             });
 
             expect(result.structuredContent).toEqual({ connectionState: "PENDING" });
+        });
+
+        describe("Https secretHeaders", () => {
+            beforeEach(() => {
+                mockApiClient.getStreamConnection!.mockResolvedValue({
+                    name: "webhook",
+                    type: "Https",
+                    state: "READY",
+                });
+            });
+
+            it("elicits secret header values by name", async () => {
+                const result = await exec({
+                    ...baseArgs,
+                    action: "update-connection",
+                    resourceName: "webhook",
+                    connectionConfig: { url: "https://api.example.com" },
+                    secretHeaders: ["X-API-Key"],
+                });
+
+                expect(result.resultType).toBe("input_required");
+                expect(mockApiClient.updateStreamConnection).not.toHaveBeenCalled();
+                const elicitationParams = mockElicitation.inputRequired.mock.calls[0]?.[0] as {
+                    schema: { required: string[]; properties: Record<string, { title: string }> };
+                };
+                expect(elicitationParams.schema.required).toEqual(["secret-header:X-API-Key"]);
+                expect(elicitationParams.schema.properties["secret-header:X-API-Key"]?.title).toBe("X-API-Key");
+            });
+
+            it("applies elicited values into the update body on re-entry", async () => {
+                const result = await exec(
+                    {
+                        ...baseArgs,
+                        action: "update-connection",
+                        resourceName: "webhook",
+                        connectionConfig: { url: "https://api.example.com" },
+                        secretHeaders: ["X-API-Key"],
+                    },
+                    {
+                        "update-connection-fields": {
+                            action: "accept",
+                            content: { "secret-header:X-API-Key": "rotated-key-42" },
+                        },
+                    }
+                );
+
+                expect(result.isError).toBeFalsy();
+                expect(mockApiClient.updateStreamConnection).toHaveBeenCalledExactlyOnceWith(
+                    {
+                        params: { path: { groupId: "proj1", tenantName: "ws1", connectionName: "webhook" } },
+                        body: {
+                            name: "webhook",
+                            type: "Https",
+                            url: "https://api.example.com",
+                            headers: { "X-API-Key": "rotated-key-42" },
+                        },
+                    },
+                    expect.anything()
+                );
+                // The rotated value never surfaces in the tool result.
+                expect(JSON.stringify(result)).not.toContain("rotated-key-42");
+            });
+
+            it("shows the secret-header form after confirmation instead of failing as declined", async () => {
+                // The client answered the confirmationRequired round; the form
+                // response does not exist yet. That is "no answer so far", not
+                // a decline.
+                (
+                    tool as unknown as { server: { config: { confirmationRequiredTools: string[] } } }
+                ).server.config.confirmationRequiredTools.push("atlas-streams-manage");
+
+                const result = await tool.invoke(
+                    {
+                        ...baseArgs,
+                        action: "update-connection",
+                        resourceName: "webhook",
+                        connectionConfig: { url: "https://api.example.com" },
+                        secretHeaders: ["X-API-Key"],
+                    },
+                    {
+                        request: {
+                            signal: new AbortController().signal,
+                            inputResponses: {
+                                [CONFIRMATION_INPUT_KEY]: { action: "accept", content: { confirmation: "Yes" } },
+                            },
+                        },
+                    }
+                );
+
+                expect(result.resultType).toBe("input_required");
+                expect(mockApiClient.updateStreamConnection).not.toHaveBeenCalled();
+            });
+
+            it("rejects a secret header value passed through connectionConfig.headers", async () => {
+                await expect(
+                    exec({
+                        ...baseArgs,
+                        action: "update-connection",
+                        resourceName: "webhook",
+                        connectionConfig: { headers: { "X-API-Key": "rotated-key-42" } },
+                        secretHeaders: ["X-API-Key"],
+                    })
+                ).rejects.toThrow(/X-API-Key/);
+                expect(mockApiClient.updateStreamConnection).not.toHaveBeenCalled();
+            });
+
+            it("matches secret header names case-insensitively when rejecting passed values", async () => {
+                await expect(
+                    exec({
+                        ...baseArgs,
+                        action: "update-connection",
+                        resourceName: "webhook",
+                        connectionConfig: { headers: { "x-api-key": "rotated-key-42" } },
+                        secretHeaders: ["X-API-Key"],
+                    })
+                ).rejects.toThrow(/X-API-Key/);
+                expect(mockApiClient.updateStreamConnection).not.toHaveBeenCalled();
+            });
+        });
+
+        it("rejects secretHeaders on non-Https connections instead of ignoring them", async () => {
+            mockApiClient.getStreamConnection = vi
+                .fn()
+                .mockResolvedValue({ name: "conn1", type: "Kafka", state: "READY" });
+
+            await expect(
+                exec({
+                    ...baseArgs,
+                    action: "update-connection",
+                    resourceName: "conn1",
+                    connectionConfig: { bootstrapServers: "new-broker:9092" },
+                    secretHeaders: ["X-API-Key"],
+                })
+            ).rejects.toThrow(/secretHeaders.*Https/);
+            expect(mockApiClient.updateStreamConnection).not.toHaveBeenCalled();
         });
 
         it("should return empty structuredContent when connection state is unavailable", async () => {

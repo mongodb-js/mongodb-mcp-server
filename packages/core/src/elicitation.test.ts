@@ -193,6 +193,15 @@ describe("Elicitation (multi-round-trip builders/readers)", () => {
             expect(elicitation.readInput(undefined, key)).toBeUndefined();
         });
 
+        it("returns undefined when inputResponses exist but carry no answer for the key", () => {
+            // A confirmation-only re-entry (the client answered a
+            // confirmationRequired round) has no form response yet; that is
+            // "no answer so far", not a decline.
+            expect(
+                elicitation.readInput({ confirmation: { action: "accept", content: { confirmation: "Yes" } } }, key)
+            ).toBeUndefined();
+        });
+
         it("returns accepted:true with fields when the user accepts", () => {
             expect(
                 elicitation.readInput(

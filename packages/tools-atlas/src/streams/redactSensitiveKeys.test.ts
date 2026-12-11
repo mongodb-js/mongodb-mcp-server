@@ -79,13 +79,17 @@ describe("redactSensitiveKeys", () => {
         expect(redactSensitiveKeys(undefined)).toBe(undefined);
     });
 
-    it("masks the values of sensitive HTTP header names (e.g. Authorization, X-Api-Key)", () => {
+    it("masks every HTTP header value but keeps the header names (STREAMS-2749)", () => {
+        // Since `secretHeaders` lets users name arbitrary secret headers, the
+        // MCP layer cannot tell which `headers` values are secrets, so every
+        // value is masked and the names stay visible.
         const input = {
             type: "Https",
             url: "https://example.com",
             headers: {
                 Authorization: "Bearer super-secret-token",
                 "X-Api-Key": "api-key-123",
+                "X-Custom-Token": "custom-secret-42",
                 "Content-Type": "application/json",
             },
         };
@@ -94,10 +98,12 @@ describe("redactSensitiveKeys", () => {
 
         expect(JSON.stringify(redacted)).not.toContain("super-secret-token");
         expect(JSON.stringify(redacted)).not.toContain("api-key-123");
-        // Non-sensitive header names survive.
-        expect(redacted.headers["Content-Type"]).toBe("application/json");
+        expect(JSON.stringify(redacted)).not.toContain("custom-secret-42");
+        // Header names survive so the agent can still see the configuration shape.
         expect(redacted.headers.Authorization).toBe("<redacted>");
         expect(redacted.headers["X-Api-Key"]).toBe("<redacted>");
+        expect(redacted.headers["X-Custom-Token"]).toBe("<redacted>");
+        expect(redacted.headers["Content-Type"]).toBe("<redacted>");
     });
 
     it("masks authentication.sslKey (a private key marked `Format: password` in the OpenAPI spec)", () => {
