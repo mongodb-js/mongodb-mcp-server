@@ -867,6 +867,18 @@ describe("ToolBase", () => {
         });
     });
 
+    describe("annotations.title", () => {
+        it("falls back to the tool name when no title is set", () => {
+            expect(testTool.title).toBeUndefined();
+            expect(testTool.annotations.title).toBe(testTool.name);
+        });
+
+        it("uses the tool's title when set", () => {
+            testTool.title = "Test Tool";
+            expect(testTool.annotations.title).toBe("Test Tool");
+        });
+    });
+
     describe("strict argument validation", () => {
         function registeredInputSchema(tool: ToolBase): StandardSchemaWithJSON {
             let inputSchema: unknown;

@@ -52,6 +52,7 @@ const CreateDBUserOutputSchema = {
 
 export class CreateDBUserTool extends AtlasToolBase {
     static toolName = "atlas-create-db-user";
+    public title = "Create Atlas Database User";
     public description = "Create an MongoDB Atlas database user";
     static operationType: OperationType = "create";
     public argsShape(): typeof CreateDBUserArgs {

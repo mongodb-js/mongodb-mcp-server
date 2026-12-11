@@ -358,6 +358,7 @@ export class StreamsDiscoverTool extends StreamsToolBase {
     static toolName = "atlas-streams-discover";
     static operationType: OperationType = "read";
 
+    public title = "Discover Atlas Stream Processing Resources";
     public description =
         "Discover and inspect Atlas Stream Processing resources. " +
         "Also use for 'why is my processor failing', 'what workspaces do I have', 'show processor stats', or 'check processor health'. " +

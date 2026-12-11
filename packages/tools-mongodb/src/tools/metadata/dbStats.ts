@@ -15,6 +15,7 @@ const DbStatsArgsShapeVariants = connectionScopedArgsShape(DBOperationArgs);
 
 export class DbStatsTool extends MongoDBToolBase {
     static toolName = "db-stats";
+    public title = "Get Database Statistics";
     public description = "Returns statistics that reflect the use state of a single database";
     public argsShape(): typeof DbStatsArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(DbStatsArgsShapeVariants);

@@ -48,6 +48,7 @@ type TemporaryDatabaseUser = { projectId: string; username: string };
 
 export class ConnectClusterTool extends AtlasToolBase {
     static toolName = "atlas-connect-cluster";
+    public title = "Connect to Atlas Cluster";
     public description =
         "Connect to MongoDB Atlas cluster and get back a connectionId to pass to the other MongoDB tools. Each call establishes a new, independent connection — multiple connections can be active at the same time.";
     static operationType: OperationType = "connect";

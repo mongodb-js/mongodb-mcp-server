@@ -40,6 +40,7 @@ const CollectionIndexesArgsShapeVariants = connectionScopedArgsShape(CollOperati
 
 export class CollectionIndexesTool extends MongoDBToolBase {
     static toolName = "collection-indexes";
+    public title = "List Collection Indexes";
     public description = "Describe the indexes for a collection";
     public argsShape(): typeof CollectionIndexesArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(CollectionIndexesArgsShapeVariants);

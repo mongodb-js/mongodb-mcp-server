@@ -17,6 +17,7 @@ const CreateProjectArgsShape = {
 
 export class CreateProjectTool extends AtlasToolBase {
     static toolName = "atlas-create-project";
+    public title = "Create Atlas Project";
     public description = "Create a MongoDB Atlas project";
     static operationType: OperationType = "create";
     public argsShape(): typeof CreateProjectArgsShape {

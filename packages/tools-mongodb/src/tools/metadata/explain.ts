@@ -51,6 +51,7 @@ const ExplainArgsShapeVariants = connectionScopedArgsShape({
 
 export class ExplainTool extends MongoDBToolBase {
     static toolName = "explain";
+    public title = "Explain Query Plan";
     public description =
         "Returns statistics describing the execution of the winning plan chosen by the query optimizer for the evaluated method. Pipelines with $out or $merge stages are not accepted, because explain never writes.";
 

@@ -29,6 +29,7 @@ const InsertManyArgsShapeVariants = connectionScopedArgsShape({
 
 export class InsertManyTool extends MongoDBToolBase {
     static toolName = "insert-many";
+    public title = "Insert Documents";
     public description =
         "Insert an array of documents into a MongoDB collection. If the list of documents is above com.mongodb/maxRequestPayloadBytes, consider inserting them in batches.";
     public argsShape(): typeof InsertManyArgsShapeVariants.preconfigured {

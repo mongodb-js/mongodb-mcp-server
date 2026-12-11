@@ -803,6 +803,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
         result: CallToolResult;
     }): TelemetryToolMetadata_2 | Promise<TelemetryToolMetadata_2>;
     protected readonly server: TServer;
+    title?: string;
     protected get toolMeta(): Record<string, unknown>;
     protected readonly transportRequest?: TransportRequestContext;
     // (undocumented)

@@ -420,6 +420,13 @@ export abstract class ToolBase<
     public readonly operationType: OperationType;
 
     /**
+     * Human-readable display name for the tool, sent to MCP clients as
+     * `annotations.title` for use in their UI. Falls back to {@link name} when
+     * not set.
+     */
+    public title?: string;
+
+    /**
      * Human-readable description of what the tool does.
      *
      * This is shown to the MCP client and helps the LLM understand when to use
@@ -502,6 +509,7 @@ export abstract class ToolBase<
 
     public get annotations(): ToolAnnotations {
         const annotations: ToolAnnotations = {
+            title: this.title ?? this.name,
             openWorldHint: true,
         };
 

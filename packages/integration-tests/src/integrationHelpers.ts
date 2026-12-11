@@ -447,7 +447,7 @@ export function validateToolMetadata({
         expectDefined(tool);
         expect(tool.description).toBe(description);
 
-        validateToolAnnotations({ tool, operationType });
+        validateToolAnnotations({ tool, name, operationType });
         const toolParameters = getParameters(tool);
         expect(toolParameters).toHaveLength(parameters.length);
         expect(toolParameters).toIncludeSameMembers(parameters);
@@ -482,9 +482,19 @@ export function expectDefined<T>(arg: T): asserts arg is Exclude<T, undefined | 
     expect(arg).not.toBeNull();
 }
 
-function validateToolAnnotations({ tool, operationType }: { tool: ToolInfo; operationType: OperationType }): void {
+function validateToolAnnotations({
+    tool,
+    name,
+    operationType,
+}: {
+    tool: ToolInfo;
+    name: string;
+    operationType: OperationType;
+}): void {
     expectDefined(tool.annotations);
-    expect(tool.annotations.title).toBeUndefined();
+    expectDefined(tool.annotations.title);
+    expect(tool.annotations.title.trim()).not.toBe("");
+    expect(tool.annotations.title).not.toBe(name);
     expect(tool.annotations.openWorldHint).toBe(true);
 
     switch (operationType) {

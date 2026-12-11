@@ -23,6 +23,7 @@ const InspectAccessListOutputSchema = {
 
 export class InspectAccessListTool extends AtlasToolBase {
     static toolName = "atlas-inspect-access-list";
+    public title = "Inspect Atlas Access List";
     public description = "Inspect Ip/CIDR ranges with access to your MongoDB Atlas clusters.";
     static operationType: OperationType = "read";
     public argsShape(): typeof InspectAccessListArgs {

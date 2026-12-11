@@ -52,6 +52,7 @@ export class SearchKnowledgeTool extends AssistantToolBase {
     static toolName = SearchKnowledgeToolName;
     static category: ToolCategory = "assistant";
     static operationType: OperationType = "read";
+    public title = "Search MongoDB Knowledge Base";
     public description =
         "Search for information in the MongoDB Assistant knowledge base. This includes official documentation, curated expert guidance, and other resources provided by MongoDB. Supports filtering by data source and version.";
     public argsShape(): typeof SearchKnowledgeToolArgs {

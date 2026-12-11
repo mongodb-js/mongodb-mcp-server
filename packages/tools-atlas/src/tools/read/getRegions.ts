@@ -166,6 +166,7 @@ const GetRegionsOutputSchema = {
 export class GetRegionsTool extends AtlasToolBase {
     static toolName = "atlas-get-regions";
     static operationType: OperationType = "read";
+    public title = "Get Atlas Regions";
     public description = "List supported MongoDB Atlas regions for a cloud provider.";
     public argsShape(): typeof GetRegionsArgsShape {
         return GetRegionsArgsShape;

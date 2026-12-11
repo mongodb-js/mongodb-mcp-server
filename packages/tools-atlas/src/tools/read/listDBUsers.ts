@@ -34,6 +34,7 @@ const ListDBUsersOutputSchema = {
 
 export class ListDBUsersTool extends AtlasToolBase {
     static toolName = "atlas-list-db-users";
+    public title = "List Atlas Database Users";
     public description = "List MongoDB Atlas database users";
     public static operationType: OperationType = "read";
     public argsShape(): typeof ListDBUsersArgs {

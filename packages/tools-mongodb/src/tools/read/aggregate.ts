@@ -168,6 +168,7 @@ const AggregateArgsShapeVariants = connectionScopedArgsShape({
 
 export class AggregateTool extends MongoDBToolBase {
     static toolName = "aggregate";
+    public title = "Run Aggregation";
     public description = "Run an aggregation against a MongoDB collection";
     public argsShape(): typeof AggregateArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(AggregateArgsShapeVariants);

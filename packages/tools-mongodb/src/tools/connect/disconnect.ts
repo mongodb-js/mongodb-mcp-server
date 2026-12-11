@@ -13,6 +13,7 @@ const DisconnectArgsShape = {
 
 export class DisconnectTool extends MongoDBToolBase {
     static toolName = "disconnect";
+    public title = "Disconnect from MongoDB";
     public override description =
         Object.keys(this.server.config.connectionStrings).length > 0
             ? 'Close a MongoDB connection and revoke its connectionId. Disconnecting a connection the server configuration declares ("preconfigured" or a named connection) only closes it — it reconnects automatically on next use.'

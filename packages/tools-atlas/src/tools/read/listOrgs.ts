@@ -26,6 +26,7 @@ const ListOrganizationsOutputSchema = {
 
 export class ListOrganizationsTool extends AtlasToolBase {
     static toolName = "atlas-list-orgs";
+    public title = "List Atlas Organizations";
     public description = "List MongoDB Atlas organizations";
     static operationType: OperationType = "read";
     public argsShape(): typeof ListOrganizationsArgs {

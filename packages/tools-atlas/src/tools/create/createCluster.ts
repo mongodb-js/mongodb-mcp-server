@@ -211,6 +211,7 @@ const CreateClusterOutputSchema = {
 export class CreateClusterTool extends AtlasToolBase {
     static toolName = "atlas-create-cluster";
     static operationType: OperationType = "create";
+    public title = "Create Atlas Cluster";
     public description =
         "Create a MongoDB Atlas cluster (M10–M80, replica set or single shard, single or multi-region). " +
         "Compute autoscaling is enabled by default: min instance size is set to the selected instance size, max is set two tiers above. " +

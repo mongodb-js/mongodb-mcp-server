@@ -51,6 +51,7 @@ const ExportArgsShapeVariants = connectionScopedArgsShape({
 
 export class ExportTool extends MongoDBToolBase {
     static toolName = EXPORT_TOOL_NAME;
+    public title = "Export Query Results";
     public description = "Export a query or aggregation results in the specified EJSON format.";
     public argsShape(): typeof ExportArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(ExportArgsShapeVariants);

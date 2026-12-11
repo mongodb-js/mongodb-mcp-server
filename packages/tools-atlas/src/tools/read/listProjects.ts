@@ -35,6 +35,7 @@ const ListProjectsOutputSchema = {
 
 export class ListProjectsTool extends AtlasToolBase {
     static toolName = "atlas-list-projects";
+    public title = "List Atlas Projects";
     public description = "List MongoDB Atlas projects.";
     static operationType: OperationType = "read";
     public argsShape(): typeof ListProjectsArgs {

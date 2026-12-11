@@ -337,6 +337,7 @@ export class StreamsBuildTool extends StreamsToolBase {
     static toolName = "atlas-streams-build";
     static operationType: OperationType = "create";
 
+    public title = "Create Atlas Stream Processing Resources";
     public description =
         "Create Atlas Stream Processing resources. " +
         "Use this tool for 'set up a Kafka pipeline', 'create a workspace', 'add a connection', or 'deploy a processor'. " +
