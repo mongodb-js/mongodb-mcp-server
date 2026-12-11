@@ -862,6 +862,42 @@ describe("ExportsManager unit test", () => {
             });
         });
 
+        describe("when closing while a file open is queued", () => {
+            beforeEach(() => {
+                // Keeps the scope's file queue busy, so the next export's file
+                // open waits in the queue while the manager closes.
+                const unlink = fs.unlink.bind(fs);
+                vi.spyOn(fs, "unlink").mockImplementation(async (filePath) => {
+                    await sleep(300);
+                    return unlink(filePath);
+                });
+            });
+
+            afterEach(() => {
+                vi.restoreAllMocks();
+            });
+
+            it("should not recreate the exports directory after close", async () => {
+                const target = withManager({});
+                const alice = target.view({ scope: "alice", owned: true });
+                await createReady(alice);
+                void alice.release(); // queues a slow file deletion
+                const { cursor } = createDummyFindCursor([{ name: "late" }]);
+                const late = await alice.createJSONExport({
+                    input: cursor,
+                    exportName: "late.json",
+                    exportTitle: "Late",
+                    jsonExportFormat: "relaxed",
+                });
+                const exportsDirectory = path.dirname(path.dirname(late.exportPath));
+
+                await target.close();
+                await sleep(500);
+
+                expect(await fileExists(exportsDirectory)).toEqual(false);
+            });
+        });
+
         describe("#release", () => {
             it("should remove an owned scope's ready and in-progress exports and its directory", async () => {
                 const expired = collectExpired(manager);
@@ -913,6 +949,32 @@ describe("ExportsManager unit test", () => {
 
                 expect((await shared.readExport(scoped.exportName)).content).toContain("secret");
                 expect((await manager.readExport(unscoped.exportName)).content).toContain("secret");
+            });
+
+            it("should keep a same-name export created right after releasing the in-progress one", async () => {
+                const alice = manager.view({ scope: "alice", owned: true });
+                const exportName = "reused.json";
+                const { cursor: slowCursor } = createDummyFindCursorWithDelay(
+                    [{ version: "old" }, { version: "old" }],
+                    200
+                );
+                await alice.createJSONExport({
+                    input: slowCursor,
+                    exportName,
+                    exportTitle: "Old",
+                    jsonExportFormat: "relaxed",
+                });
+
+                // Releasing frees the name while the old write is still being aborted.
+                const released = alice.release();
+                const created = await createReady(alice, { exportName, docs: [{ version: "new" }] });
+                await released;
+                // Let the aborted write's clean-up run, if it has not already.
+                await sleep(500);
+
+                expect(alice.availableExports.map((e) => e.exportName)).toEqual([exportName]);
+                expect(await fileExists(created.exportPath)).toEqual(true);
+                expect((await alice.readExport(exportName)).content).toContain('"new"');
             });
 
             it("should allow a new export in the scope right after a release", async () => {
