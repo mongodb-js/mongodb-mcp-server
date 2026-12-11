@@ -578,6 +578,58 @@ export class ApiClient {
         return data;
     }
 
+    async listQueryShapeSummaries(
+        options: FetchOptions<operations["listGroupClusterQueryShapeInsightSummaries"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["QueryStatsSummaryListResponse"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/clusters/{clusterName}/queryShapeInsights/summaries",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async listCollStatMeasurements(
+        options: FetchOptions<operations["listGroupClusterCollStatMeasurements"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["MeasurementsCollStatsLatencyCluster"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/clusters/{clusterName}/{clusterView}/{databaseName}/{collectionName}/collStats/measurements",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async downloadClusterLog(
+        options: FetchOptions<operations["downloadGroupClusterLog"]>,
+        context?: ApiClientRequestContext
+    ): Promise<ReadableStream<Uint8Array>> {
+        const { error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/clusters/{hostName}/logs/{logName}.gz",
+            this.applyRequestContext(
+                {
+                    ...options,
+                    parseAs: "stream",
+                    headers: { Accept: "application/vnd.atlas.2023-02-01+gzip", ...options?.headers },
+                },
+                context
+            )
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        if (!response.body) {
+            throw new Error("downloadClusterLog returned an empty response body.");
+        }
+        return response.body;
+    }
+
     async listDatabaseUsers(
         options: FetchOptions<operations["listGroupDatabaseUsers"]>,
         context?: ApiClientRequestContext
@@ -620,6 +672,34 @@ export class ApiClient {
         }
     }
 
+    async getAccessHistoryCluster(
+        options: FetchOptions<operations["getGroupDbAccessHistoryCluster"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["MongoDBAccessLogsList"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/dbAccessHistory/clusters/{clusterName}",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async getAccessHistoryProcess(
+        options: FetchOptions<operations["getGroupDbAccessHistoryProcess"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["MongoDBAccessLogsList"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/dbAccessHistory/processes/{hostname}",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
     async getEncryptionAtRest(
         options: FetchOptions<operations["getGroupEncryptionAtRest"]>,
         context?: ApiClientRequestContext
@@ -640,6 +720,20 @@ export class ApiClient {
     ): Promise<components["schemas"]["EncryptionAtRest"]> {
         const { data, error, response } = await this.client.PATCH(
             "/api/atlas/v2/groups/{groupId}/encryptionAtRest",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async listGroupEvents(
+        options: FetchOptions<operations["listGroupEvents"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["GroupPaginatedEventView"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/events",
             this.applyRequestContext(options, context)
         );
         if (error) {
@@ -710,6 +804,104 @@ export class ApiClient {
     ): Promise<components["schemas"]["FlexClusterDescription20241113"]> {
         const { data, error, response } = await this.client.POST(
             "/api/atlas/v2/groups/{groupId}/flexClusters:tenantUpgrade",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async getIndexMeasurements(
+        options: FetchOptions<operations["getGroupHostFtsMetricIndexMeasurements"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["MeasurementsIndexes"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/hosts/{processId}/fts/metrics/indexes/{databaseName}/{collectionName}/{indexName}/measurements",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async listGroupProcesses(
+        options: FetchOptions<operations["listGroupProcesses"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["PaginatedHostView_Atlas"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/processes",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async listDatabases(
+        options: FetchOptions<operations["listGroupProcessDatabases"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["PaginatedDatabaseView"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/processes/{processId}/databases",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async getDatabaseMeasurements(
+        options: FetchOptions<operations["getGroupProcessDatabaseMeasurements"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/processes/{processId}/databases/{databaseName}/measurements",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async listProcessDisks(
+        options: FetchOptions<operations["listGroupProcessDisks"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["PaginatedDiskPartitionView"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/processes/{processId}/disks",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async getProcessDiskMeasurements(
+        options: FetchOptions<operations["getGroupProcessDiskMeasurements"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/processes/{processId}/disks/{partitionName}/measurements",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async getProcessMeasurements(
+        options: FetchOptions<operations["getGroupProcessMeasurements"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/processes/{processId}/measurements",
             this.applyRequestContext(options, context)
         );
         if (error) {
@@ -942,22 +1134,28 @@ export class ApiClient {
         return data;
     }
 
-    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
     async downloadAuditLogs(
         options: FetchOptions<operations["downloadGroupStreamAuditLogs"]>,
         context?: ApiClientRequestContext
-    ) {
-        const { data, error, response } = await this.client.GET(
+    ): Promise<ReadableStream<Uint8Array>> {
+        const { error, response } = await this.client.GET(
             "/api/atlas/v2/groups/{groupId}/streams/{tenantName}/auditLogs",
             this.applyRequestContext(
-                { ...options, headers: { Accept: "application/vnd.atlas.2023-02-01+gzip", ...options?.headers } },
+                {
+                    ...options,
+                    parseAs: "stream",
+                    headers: { Accept: "application/vnd.atlas.2023-02-01+gzip", ...options?.headers },
+                },
                 context
             )
         );
         if (error) {
             throw ApiClientError.fromError({ response, error });
         }
-        return data;
+        if (!response.body) {
+            throw new Error("downloadAuditLogs returned an empty response body.");
+        }
+        return response.body;
     }
 
     async listStreamConnections(
@@ -1142,22 +1340,28 @@ export class ApiClient {
         return data;
     }
 
-    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
     async downloadOperationalLogs(
         options: FetchOptions<operations["downloadGroupStreamOperationalLogs"]>,
         context?: ApiClientRequestContext
-    ) {
-        const { data, error, response } = await this.client.GET(
+    ): Promise<ReadableStream<Uint8Array>> {
+        const { error, response } = await this.client.GET(
             "/api/atlas/v2/groups/{groupId}/streams/{tenantName}:downloadOperationalLogs",
             this.applyRequestContext(
-                { ...options, headers: { Accept: "application/vnd.atlas.2025-03-12+gzip", ...options?.headers } },
+                {
+                    ...options,
+                    parseAs: "stream",
+                    headers: { Accept: "application/vnd.atlas.2025-03-12+gzip", ...options?.headers },
+                },
                 context
             )
         );
         if (error) {
             throw ApiClientError.fromError({ response, error });
         }
-        return data;
+        if (!response.body) {
+            throw new Error("downloadOperationalLogs returned an empty response body.");
+        }
+        return response.body;
     }
 
     async withStreamSampleConnections(

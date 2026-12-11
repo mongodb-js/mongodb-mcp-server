@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
     AtlasArgs,
     CommonArgs,
@@ -194,6 +195,22 @@ describe("Tool args", () => {
                 const schema = AtlasArgs.username();
                 const maxLengthUsername = "a".repeat(100);
                 expect(schema.parse(maxLengthUsername)).toBe(maxLengthUsername);
+            });
+        });
+
+        describe("isoTimestamp", () => {
+            it("accepts ISO 8601 timestamps with an offset and rejects others", () => {
+                const schema = AtlasArgs.isoTimestamp();
+                expect(schema.safeParse("2026-01-01T00:00:00Z").success).toBe(true);
+                expect(schema.safeParse("2026-01-01T00:00:00+02:00").success).toBe(true);
+                expect(schema.safeParse("2026-01-01").success).toBe(false);
+                expect(schema.safeParse("2026-01-01T00:00:00").success).toBe(false);
+            });
+
+            it("advertises date-time format without the regex pattern", () => {
+                const jsonSchema = z.toJSONSchema(AtlasArgs.isoTimestamp().optional().describe("When"));
+                expect(jsonSchema).toMatchObject({ type: "string", format: "date-time", description: "When" });
+                expect(jsonSchema).not.toHaveProperty("pattern");
             });
         });
 
