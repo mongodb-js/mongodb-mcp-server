@@ -127,8 +127,15 @@ type ScopeKey = string | undefined;
 export class ExportsManager extends EventEmitter<ExportsManagerEvents> implements ExportsRegistry {
     /** Exports by scope, then by export name. A scope's map is deleted with its last export. */
     private readonly scopes = new Map<ScopeKey, Map<StoredExport["exportName"], StoredExport>>();
-    /** Aborts one in-progress export (on release); combined with the shutdown signal. */
-    private readonly exportAbortControllers = new WeakMap<InProgressExport, AbortController>();
+    /**
+     * Per in-progress export: aborts its write (on release; combined with the
+     * shutdown signal), and resolves once the write has stopped for any reason,
+     * so its file is only deleted when nothing writes to it any more.
+     */
+    private readonly inProgressWrites = new WeakMap<
+        InProgressExport,
+        { abortController: AbortController; writeStopped: Promise<void> }
+    >();
     /**
      * Tail of each scope's file-operation queue. File-system changes for one
      * scope (open a new export file, delete an export file, remove the scope's
@@ -229,6 +236,10 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
             clearInterval(this.exportsCleanupInterval);
             this.shutdownController.abort();
             this.scopes.clear();
+            // Let queued and running file operations finish first: queued file
+            // opens now skip themselves (the signal is aborted), so nothing
+            // recreates the directory after it is removed.
+            await Promise.allSettled([...this.fileQueues.values()]);
             await fs.rm(this.options.exportsDirectoryPath, { force: true, recursive: true });
             this.emit("closed");
         } catch (error) {
@@ -293,13 +304,16 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
             this.addToScope(scope, inProgressExport);
 
             const abortController = new AbortController();
-            this.exportAbortControllers.set(inProgressExport, abortController);
+            let markWriteStopped!: () => void;
+            const writeStopped = new Promise<void>((resolve) => (markWriteStopped = resolve));
+            this.inProgressWrites.set(inProgressExport, { abortController, writeStopped });
             void this.startExport({
                 input,
                 jsonExportFormat,
                 scope,
                 inProgressExport,
                 signal: AbortSignal.any([this.shutdownController.signal, abortController.signal]),
+                markWriteStopped,
             });
             return {
                 exportName: exportNameWithExtension,
@@ -350,18 +364,22 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
         scope,
         inProgressExport,
         signal,
+        markWriteStopped,
     }: {
         input: FindCursor | AggregationCursor;
         jsonExportFormat: JSONExportFormat;
         scope: ScopeKey;
         inProgressExport: InProgressExport;
         signal: AbortSignal;
+        markWriteStopped: () => void;
     }): Promise<void> {
         let docsTransformed: number;
         try {
             // Create the directory and open the file inside the scope's queue,
             // after any queued deletion of the same path.
             const outputStream = await this.runInScopeQueue(scope, async () => {
+                // Released or closed while waiting in the queue: do not create the file.
+                signal.throwIfAborted();
                 await fs.mkdir(this.scopeDirectory(scope), { recursive: true });
                 const stream = createWriteStream(inProgressExport.exportPath);
                 await once(stream, "open");
@@ -376,17 +394,28 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
                 context: `Error when generating JSON export for ${inProgressExport.exportName}`,
                 message: error instanceof Error ? error.message : String(error),
             });
-            // A failed export may leave a partial file.
-            this.discardInProgressExport(scope, inProgressExport);
+            if (this.shutdownController.signal.aborted) {
+                // Closing: no new export can take this path any more.
+                void this.removeFile({
+                    scope,
+                    filePath: inProgressExport.exportPath,
+                    logId: LogId.exportCreationCleanupError,
+                });
+            } else {
+                // Drops the entry and queues deletion of the partial file; does
+                // nothing if a release already did both.
+                void this.removeExport(scope, inProgressExport);
+            }
             return;
         } finally {
+            markWriteStopped();
             void input.close();
         }
 
         const bucket = this.scopes.get(scope);
         if (bucket?.get(inProgressExport.exportName) !== inProgressExport) {
-            // Released or closed while the export was finishing: do not announce it.
-            this.discardInProgressExport(scope, inProgressExport);
+            // Released (its file deletion is already queued) or closed while the
+            // export was finishing: do not announce it.
             return;
         }
         bucket.set(inProgressExport.exportName, {
@@ -399,22 +428,14 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
     }
 
     /**
-     * An in-progress export that will not become available: forget it (if it
-     * is still the scope's current entry) and delete its file. Runs only after
-     * the write has stopped, so the file is closed when it is deleted.
-     */
-    private discardInProgressExport(scope: ScopeKey, inProgressExport: InProgressExport): void {
-        void this.removeExport(scope, inProgressExport);
-        void this.removeFile({ scope, filePath: inProgressExport.exportPath, logId: LogId.exportCreationCleanupError });
-    }
-
-    /**
      * The only way an export is removed. Does nothing unless `storedExport` is
      * still the scope's current entry for its name (it may have been removed or
-     * replaced since the caller looked it up). In-progress exports are aborted;
-     * their own failure path deletes the partial file. Ready exports are
-     * announced as expired and their file deletion is queued. A scope's map
-     * and directory go with its last export.
+     * replaced since the caller looked it up). The file deletion is queued in
+     * the scope's file queue right away, so a new export with the same name,
+     * whose file is opened through the same queue, can never be hit by it. For
+     * an in-progress export the write is aborted and the queued deletion waits
+     * until the write has stopped. Ready exports are announced as expired. A
+     * scope's map and directory go with its last export.
      */
     private removeExport(scope: ScopeKey, storedExport: StoredExport): Promise<void> {
         const bucket = this.scopes.get(scope);
@@ -426,8 +447,14 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
             this.scopes.delete(scope);
         }
         if (storedExport.exportStatus === "in-progress") {
-            this.exportAbortControllers.get(storedExport)?.abort();
-            return Promise.resolve();
+            const write = this.inProgressWrites.get(storedExport);
+            write?.abortController.abort();
+            return this.removeFile({
+                scope,
+                filePath: storedExport.exportPath,
+                logId: LogId.exportCreationCleanupError,
+                after: write?.writeStopped,
+            });
         }
         this.emit("export-expired", storedExport.exportURI);
         return this.removeFile({ scope, filePath: storedExport.exportPath, logId: LogId.exportCleanupError });
@@ -442,17 +469,23 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
         await Promise.allSettled([...bucket.values()].map((storedExport) => this.removeExport(scope, storedExport)));
     }
 
-    /** Queues deletion of an export file, then of the scope's directory if the scope has no exports left. */
+    /**
+     * Queues deletion of an export file (after `after`, when given), then of the
+     * scope's directory if the scope has no exports left.
+     */
     private removeFile({
         scope,
         filePath,
         logId,
+        after,
     }: {
         scope: ScopeKey;
         filePath: string;
         logId: MongoLogId;
+        after?: Promise<void>;
     }): Promise<void> {
         return this.runInScopeQueue(scope, async () => {
+            await after;
             await this.ignoringMissing({
                 removal: fs.unlink(filePath),
                 logId,
