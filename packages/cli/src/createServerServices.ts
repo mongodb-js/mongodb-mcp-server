@@ -29,7 +29,7 @@ import { createTelemetryFromConfig } from "./createTelemetryFromConfig.js";
 import { createMonitoringServerFromConfig } from "./createMonitoringServerFromConfig.js";
 import type { AtlasTelemetry } from "@mongodb-js/mcp-atlas-telemetry";
 import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
-import type { ExportsManager } from "@mongodb-js/mcp-tools-mongodb";
+import type { ExportsManager, ExportsRegistry } from "@mongodb-js/mcp-tools-mongodb";
 
 export type CreateServerServicesOptions = {
     config: UserConfig;
@@ -49,8 +49,10 @@ export type CreateServerServicesOptions = {
  * App-level services constructed once per process and shared by every
  * request-scoped server instance. The server is deliberately stateless: no
  * per-client session state exists anywhere in this object — connections live
- * in the shared `connectionStore`, exports in the shared `exportsManager`,
- * and per-client identity travels on each tool request instead.
+ * in the shared `connectionStore`, exports in the shared `exportsManager`
+ * (both handed to HTTP request-scoped servers as views keyed by the client's
+ * connection scope), and per-client identity travels on each tool request
+ * instead.
  */
 export type SharedServerServices = {
     config: UserConfig;
@@ -351,6 +353,7 @@ export function createServerFromConfig({
     // servers (the global scope, an embedder's per-user scope) survives one of
     // them closing.
     let requestConnectionRegistry: ConnectionRegistry = connectionRegistry;
+    let requestExports: ExportsRegistry = exportsManager;
     if (request) {
         if (!connectionScope) {
             throw new Error(
@@ -360,7 +363,17 @@ export function createServerFromConfig({
         const resolved = connectionScope(request);
         const scope = typeof resolved === "object" ? resolved.scope : resolved;
         const owned = scope === undefined || (typeof resolved === "object" && resolved.owned === true);
-        requestConnectionRegistry = connectionStore.view({ scope: scope ?? ephemeralClientScope(), owned });
+        const requestScope = scope ?? ephemeralClientScope();
+        requestConnectionRegistry = connectionStore.view({ scope: requestScope, owned });
+        // Exports follow the same scope and ownership as connections, so a client
+        // only sees its own exports. Owned scopes exist only on the legacy
+        // sessionful path, whose server lives for the whole session: their
+        // exports are removed when the session ends. On the sessionless path a
+        // server lives for one request, but its scope (client-supplied session id
+        // or global) is not owned, so release does nothing and exports survive
+        // across requests until they expire (`exportTimeoutMs`) or the server
+        // shuts down.
+        requestExports = exportsManager.view({ scope: requestScope, owned });
     }
 
     const mcpServer = new McpServer({
@@ -382,7 +395,7 @@ export function createServerFromConfig({
         logger,
         keychain,
         connectionRegistry: requestConnectionRegistry,
-        exportsManager,
+        exportsManager: requestExports,
         apiClient,
         connectionErrorHandler,
         atlasLocalClient,

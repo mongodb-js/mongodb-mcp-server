@@ -69,7 +69,7 @@ export type { Secret } from "@mongodb-js/mcp-types";
 export { Elicitation } from "@mongodb-js/mcp-core";
 export { applyConfigOverrides, ConfigOverrideError, getConfigMeta, nameToConfigKey } from "@mongodb-js/mcp-cli";
 export { onlyStricterLogLevelOverride } from "@mongodb-js/mcp-cli";
-export { ExportsManager } from "@mongodb-js/mcp-tools-mongodb";
+export { ExportsManager, type ExportsRegistry } from "@mongodb-js/mcp-tools-mongodb";
 export { DeviceId } from "@mongodb-js/mcp-tools-mongodb";
 export type { MonitoringServerFeature } from "@mongodb-js/mcp-tools-mongodb";
 export { ApiClient, type ApiClientOptions } from "@mongodb-js/mcp-atlas-api-client";

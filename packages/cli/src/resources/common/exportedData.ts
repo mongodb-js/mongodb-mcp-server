@@ -4,6 +4,7 @@ import { LogId } from "@mongodb-js/mcp-core";
 import type { CliServer } from "@mongodb-js/mcp-cli";
 import type { TransportRequestContext } from "@mongodb-js/mcp-types";
 import { formatUntrustedData } from "@mongodb-js/mcp-core";
+import { ExportsManager } from "@mongodb-js/mcp-tools-mongodb";
 
 export class ExportedData {
     private readonly name = "exported-data";
@@ -43,12 +44,14 @@ export class ExportedData {
         // listeners on every register() would accumulate them on the shared emitter
         // (memory leak + duplicate notifications). Gate them to long-lived transports
         // (stdio / dry-run), where transportRequest is absent.
-        if (!this.transportRequest) {
-            this.server.exportsManager.on("export-available", (uri: string): void => {
+        // Only the shared ExportsManager emits events; scoped views do not.
+        const exportsManager = this.server.exportsManager;
+        if (!this.transportRequest && exportsManager instanceof ExportsManager) {
+            exportsManager.on("export-available", (uri: string): void => {
                 this.server.sendResourceListChanged();
                 this.server.sendResourceUpdated(uri);
             });
-            this.server.exportsManager.on("export-expired", (): void => {
+            exportsManager.on("export-expired", (): void => {
                 this.server.sendResourceListChanged();
             });
         }

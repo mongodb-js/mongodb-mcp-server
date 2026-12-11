@@ -3,7 +3,12 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/server";
 import { CompositeLogger, Elicitation, Keychain, LoggerBase } from "@mongodb-js/mcp-core";
 import type { LogLevel, LogPayload } from "@mongodb-js/mcp-types";
-import type { ConnectionRegistry, ExportsManager, ConnectionErrorHandler } from "@mongodb-js/mcp-tools-mongodb";
+import type {
+    ConnectionRegistry,
+    ExportsManager,
+    ExportsRegistry,
+    ConnectionErrorHandler,
+} from "@mongodb-js/mcp-tools-mongodb";
 import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import type { AtlasTelemetry } from "@mongodb-js/mcp-atlas-telemetry";
 import type { IMetrics, DefaultMetricDefinitions } from "@mongodb-js/mcp-types";
@@ -43,7 +48,14 @@ function makeApiClient(): { apiClient: ApiClient; validateAuthConfig: ReturnType
     return { apiClient, validateAuthConfig };
 }
 
-function makeServer(config: UserConfig, apiClient: ApiClient): CliServer {
+function makeServer(
+    config: UserConfig,
+    apiClient: ApiClient,
+    {
+        connectionRegistry = {} as unknown as ConnectionRegistry,
+        exportsManager = {} as unknown as ExportsManager,
+    }: { connectionRegistry?: ConnectionRegistry; exportsManager?: ExportsRegistry } = {}
+): CliServer {
     const mcpServer = new McpServer({ name: "test-server", version: "1.0.0" });
     // `register()` wraps the SDK's existing `tools/call` handler, which a tool's
     // `register` normally installs. Register one minimal tool so the handler and
@@ -55,8 +67,8 @@ function makeServer(config: UserConfig, apiClient: ApiClient): CliServer {
         config,
         logger: new CompositeLogger({ loggers: [] }),
         keychain: new Keychain(),
-        connectionRegistry: {} as unknown as ConnectionRegistry,
-        exportsManager: {} as unknown as ExportsManager,
+        connectionRegistry,
+        exportsManager,
         apiClient,
         connectionErrorHandler: {} as unknown as ConnectionErrorHandler,
         mcpServer,
@@ -126,5 +138,25 @@ describe("validateAppConfig", () => {
                     )
             )
         ).toBe(true);
+    });
+});
+
+describe("CliServer close", () => {
+    it("releases the exports view together with the connection registry, once", async () => {
+        const { apiClient } = makeApiClient();
+        const closeConnections = vi.fn().mockResolvedValue(undefined);
+        const connectionRegistry = { close: closeConnections } as unknown as ConnectionRegistry;
+        const release = vi.fn().mockResolvedValue(undefined);
+        const exportsManager = { release } as unknown as ExportsRegistry;
+        const server = makeServer(makeConfig({ connectionString: "mongodb://localhost:27017" }), apiClient, {
+            connectionRegistry,
+            exportsManager,
+        });
+
+        await server.close();
+        await server.close();
+
+        expect(closeConnections).toHaveBeenCalledTimes(1);
+        expect(release).toHaveBeenCalledTimes(1);
     });
 });

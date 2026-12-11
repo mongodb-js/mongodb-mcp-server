@@ -324,7 +324,7 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
     // (undocumented)
     readonly elicitation: Elicitation;
     // (undocumented)
-    readonly exportsManager: ExportsManager;
+    readonly exportsManager: ExportsRegistry;
     // (undocumented)
     isToolCategoryAvailable(name: ToolCategory): boolean;
     // (undocumented)
@@ -369,8 +369,7 @@ export interface CliServerOptions<TMetrics extends DefaultMetricDefinitions = De
     connectionRegistry: ConnectionRegistry;
     // (undocumented)
     elicitation: Elicitation;
-    // (undocumented)
-    exportsManager: ExportsManager;
+    exportsManager: ExportsRegistry;
     // (undocumented)
     keychain: Keychain;
     // (undocumented)
@@ -654,14 +653,14 @@ export class ExportedData {
     register(server: CliServer): void;
 }
 
-// @public (undocumented)
-export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
+// @public
+export class ExportsManager extends EventEmitter<ExportsManagerEvents> implements ExportsRegistry {
     // (undocumented)
     get availableExports(): AvailableExport[];
     // (undocumented)
     close(): Promise<void>;
     // (undocumented)
-    createJSONExport(input: CreateJSONExportParams): Promise<AvailableExport>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
     // (undocumented)
     protected init(): void;
     // (undocumented)
@@ -675,6 +674,22 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         content: string;
         docsTransformed: number;
     }>;
+    release(): Promise<void>;
+    view(input?: {
+        scope?: string;
+        owned?: boolean;
+    }): ExportsRegistry;
+}
+
+// @public
+export interface ExportsRegistry {
+    readonly availableExports: AvailableExport[];
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
+    readExport(exportName: string): Promise<{
+        content: string;
+        docsTransformed: number;
+    }>;
+    release(): Promise<void>;
 }
 
 export { Gauge }

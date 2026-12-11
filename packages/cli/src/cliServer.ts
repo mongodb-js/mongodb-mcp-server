@@ -4,7 +4,7 @@ import type { LogLevel } from "@mongodb-js/mcp-types";
 import { MCP_LOG_LEVELS, LogId, clientTelemetryProperties, protocolTelemetryProperties } from "@mongodb-js/mcp-core";
 import type { CallToolResult, IUIRegistry } from "@mongodb-js/mcp-types";
 import type { CompositeLogger, Keychain } from "@mongodb-js/mcp-core";
-import type { ConnectionRegistry, ExportsManager } from "@mongodb-js/mcp-tools-mongodb";
+import type { ConnectionRegistry, ExportsRegistry } from "@mongodb-js/mcp-tools-mongodb";
 import { type ConnectionErrorHandler } from "@mongodb-js/mcp-tools-mongodb";
 import type { Elicitation } from "@mongodb-js/mcp-core";
 import type {
@@ -33,7 +33,15 @@ export interface CliServerOptions<TMetrics extends DefaultMetricDefinitions = De
     logger: CompositeLogger;
     keychain: Keychain;
     connectionRegistry: ConnectionRegistry;
-    exportsManager: ExportsManager;
+    /**
+     * The exports this server can create, list and read. Pass the shared
+     * `ExportsManager` itself only for single-client transports (stdio,
+     * dry-run). For HTTP, pass `exportsManager.view({ scope, owned })` keyed by the
+     * same scope as the connection registry, so clients cannot list or read
+     * each other's exports, and with the same `owned` so the scope's exports
+     * are removed when this server closes; `createServerFromConfig` does this.
+     */
+    exportsManager: ExportsRegistry;
     apiClient: ApiClient;
     connectionErrorHandler: ConnectionErrorHandler;
     atlasLocalClient?: AtlasLocalClient;
@@ -102,7 +110,7 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
     public readonly logger: CompositeLogger;
     public readonly keychain: Keychain;
     public readonly connectionRegistry: ConnectionRegistry;
-    public readonly exportsManager: ExportsManager;
+    public readonly exportsManager: ExportsRegistry;
     public readonly apiClient: ApiClient;
     public readonly atlasLocalClient?: AtlasLocalClient;
     public readonly mcpServer: McpServer;
@@ -288,7 +296,9 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
             // connections revoked, while an unowned (stable / shared) view no-ops
             // so its connections survive. Idempotent, so the legacy path (which
             // closes via {@link CliServer.close} → mcpServer.close()) is fine.
+            // The exports view follows the same ownership rule.
             void this.connectionRegistry.close().catch(() => undefined);
+            void this.exportsManager.release().catch(() => undefined);
         };
 
         this.mcpServer.server.onerror = (error: Error): void => {
@@ -304,12 +314,13 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
     private closed = false;
 
     /**
-     * Closes the request-scoped McpServer, then the connection registry view:
-     * an owned view (an ephemeral, per-session scope) reaps its connections
-     * here — on the legacy sessionful path that is when the session ends —
-     * while unowned views (the shared app-level registry, stable named scopes)
-     * no-op so their connections survive. Other app-level services (telemetry,
-     * exports, API client) are untouched — they live once per process and are
+     * Closes the request-scoped McpServer, then the connection registry and
+     * exports views: an owned view (an ephemeral, per-session scope) reaps its
+     * connections and removes its exports here — on the legacy sessionful path
+     * that is when the session ends — while unowned views (the shared
+     * app-level registry, stable named scopes) no-op so their connections and
+     * exports survive. Other app-level services (telemetry, the shared exports
+     * manager, API client) are untouched — they live once per process and are
      * closed by the runner on shutdown.
      */
     async close(): Promise<void> {
@@ -319,6 +330,7 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
         this.closed = true;
         await this.mcpServer.close();
         await this.connectionRegistry.close().catch(() => undefined);
+        await this.exportsManager.release().catch(() => undefined);
     }
 
     public sendResourceListChanged(): void {
