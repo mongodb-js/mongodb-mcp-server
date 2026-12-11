@@ -2,6 +2,10 @@ import { formatUntrustedData } from "@mongodb-js/mcp-core";
 import { describeAccuracyTests } from "./sdk/describeAccuracyTests.js";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
 import { Matcher } from "./sdk/matcher.js";
+import { createStreamsDiscoverMock, populatedStreamsFixture, withProcessorStates } from "./streamsMocks.js";
+
+/** Optional verbosity knob on atlas-streams-discover; only prompts asking for full details require "detailed". */
+const optionalResponseFormat = Matcher.anyOf(Matcher.undefined, Matcher.value("concise"), Matcher.value("detailed"));
 
 const projectId = "68f600519f16226591d054c0";
 const workspaceName = "myworkspace";
@@ -24,22 +28,7 @@ const mockedTools = {
             ),
         };
     },
-    "atlas-streams-discover": (): CallToolResult => {
-        return {
-            content: formatUntrustedData(
-                {},
-                "Found 1 workspace(s)",
-                JSON.stringify([
-                    {
-                        name: workspaceName,
-                        region: "AWS/VIRGINIA_USA",
-                        tier: "SP10",
-                        maxTier: "SP50",
-                    },
-                ])
-            ),
-        };
-    },
+    "atlas-streams-discover": createStreamsDiscoverMock(populatedStreamsFixture),
     "atlas-streams-manage": (): CallToolResult => {
         return {
             content: [
@@ -56,7 +45,11 @@ const optionalProjectDiscovery = [{ toolName: "atlas-list-projects", parameters:
 
 const optionalWorkspaceDiscovery = [
     ...optionalProjectDiscovery,
-    { toolName: "atlas-streams-discover", parameters: { projectId, action: "list-workspaces" }, optional: true },
+    {
+        toolName: "atlas-streams-discover",
+        parameters: { projectId, action: "list-workspaces", responseFormat: optionalResponseFormat },
+        optional: true,
+    },
 ];
 
 // Simulate prior conversation context where the project was already established
@@ -96,7 +89,13 @@ describeAccuracyTests(
                     },
                 },
             ],
-            mockedTools,
+            mockedTools: {
+                ...mockedTools,
+                "atlas-streams-discover": createStreamsDiscoverMock({
+                    ...populatedStreamsFixture,
+                    processors: withProcessorStates(populatedStreamsFixture.processors, { [processorName]: "STARTED" }),
+                }),
+            },
         },
         {
             prompt: `Update the pipeline for processor '${processorName}' in workspace '${workspaceName}' to add a $match stage that filters documents where status equals 'active'`,
@@ -384,6 +383,10 @@ describeAccuracyTests(
             ],
             mockedTools: {
                 ...mockedTools,
+                "atlas-streams-discover": createStreamsDiscoverMock({
+                    ...populatedStreamsFixture,
+                    connections: populatedStreamsFixture.connections.filter((c) => c.name !== "events"),
+                }),
                 "atlas-streams-build": (): CallToolResult => {
                     return {
                         content: [
@@ -531,6 +534,7 @@ describeAccuracyTests(
                         action: "diagnose-processor",
                         workspaceName,
                         resourceName: "etl",
+                        responseFormat: optionalResponseFormat,
                     },
                 },
             ],
