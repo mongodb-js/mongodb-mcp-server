@@ -1,7 +1,8 @@
 import { z } from "zod";
 import path from "path";
 import fs from "fs/promises";
-import EventEmitter from "events";
+import EventEmitter, { once } from "events";
+import { createHash } from "crypto";
 import { createWriteStream } from "fs";
 import type { AggregationCursor, FindCursor } from "mongodb";
 import type { EJSONOptions } from "bson";
@@ -71,14 +72,77 @@ export type StoredExport = ReadyExport | InProgressExport;
  * JIRA: https://jira.mongodb.org/browse/MCP-104 */
 export type AvailableExport = Pick<StoredExport, "exportName" | "exportTitle" | "exportURI" | "exportPath">;
 
+/**
+ * The exports surface a request-scoped server uses: create, list and read the
+ * exports of one scope, and release them when the server closes. Implemented
+ * by {@link ExportsManager} itself (the unscoped scope, for single-client
+ * transports such as stdio) and by the views returned from
+ * {@link ExportsManager.view} (one connection scope, for multi-client
+ * transports such as HTTP).
+ */
+export interface ExportsRegistry {
+    /** The ready, unexpired exports of this registry's scope. */
+    readonly availableExports: AvailableExport[];
+    /** Reads an export of this registry's scope; rejects when it is missing, expired or still being generated. */
+    readExport(exportName: string): Promise<{ content: string; docsTransformed: number }>;
+    /** Starts an export in this registry's scope. */
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
+    /**
+     * Called when the server using this registry closes. For an owned view
+     * (see {@link ExportsManager.view}) it removes the scope's exports: ready
+     * exports are deleted, in-progress exports are aborted and their partial
+     * files deleted. For an unowned view and for the manager itself it does
+     * nothing.
+     */
+    release(): Promise<void>;
+}
+
 export type ExportsManagerEvents = {
     closed: [];
+    /** An export was removed after being available (expired or released). Payload: the export URI. */
     "export-expired": [string];
+    /** An export became available. Payload: the export URI. */
     "export-available": [string];
 };
 
-export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
-    private storedExports: Record<StoredExport["exportName"], StoredExport> = {};
+/** The unscoped scope (stdio, dry-run) is keyed by `undefined`, so no string scope can collide with it. */
+type ScopeKey = string | undefined;
+
+/**
+ * Process-wide store of exported data, partitioned by connection scope.
+ *
+ * Each export belongs to exactly one scope, and is listed, read and replaced
+ * only through that scope. The manager's own `availableExports`, `readExport`
+ * and `createJSONExport` act on the unscoped scope (stdio, dry-run). A server
+ * that serves several clients (HTTP) must hand each request-scoped server
+ * `view({ scope, owned })` with the same scope and ownership as its connection
+ * registry; `createServerFromConfig` does this.
+ *
+ * Exports are removed when they expire (`exportTimeoutMs`), when an owned view
+ * is released, or when the manager closes.
+ *
+ * Events on the shared manager cover exports of every scope and are not meant
+ * to be forwarded to the clients unfiltered.
+ */
+export class ExportsManager extends EventEmitter<ExportsManagerEvents> implements ExportsRegistry {
+    /** Exports by scope, then by export name. A scope's map is deleted with its last export. */
+    private readonly scopes = new Map<ScopeKey, Map<StoredExport["exportName"], StoredExport>>();
+    /**
+     * Per in-progress export: aborts its write (on release; combined with the
+     * shutdown signal), and resolves once the write has stopped for any reason,
+     * so its file is only deleted when nothing writes to it any more.
+     */
+    private readonly inProgressWrites = new WeakMap<
+        InProgressExport,
+        { abortController: AbortController; writeStopped: Promise<void> }
+    >();
+    /**
+     * Tail of each scope's file-operation queue. File-system changes for one
+     * scope (open a new export file, delete an export file, remove the scope's
+     * directory) run one at a time in request order, so a deletion can never
+     * hit a newer file at the same path. Dropped when the queue goes idle.
+     */
+    private readonly fileQueues = new Map<ScopeKey, Promise<void>>();
     private exportsCleanupInProgress: boolean = false;
     private exportsCleanupInterval?: NodeJS.Timeout;
     private readonly shutdownController: AbortController = new AbortController();
@@ -92,15 +156,61 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         this.logger = logger;
     }
 
+    /**
+     * Returns an {@link ExportsRegistry} for `scope`: it creates, lists and
+     * reads only that scope's exports, and another scope's export behaves
+     * exactly like a missing one (including for name reuse). `owned` mirrors
+     * the connection registry: when the server holding an owned view closes,
+     * `release()` removes the scope's exports; an unowned view's `release()`
+     * does nothing. Without a scope, the manager itself is returned.
+     *
+     * Views hold no state: every call looks the scope up in the manager.
+     */
+    public view({ scope, owned = false }: { scope?: string; owned?: boolean } = {}): ExportsRegistry {
+        if (scope === undefined) {
+            return this;
+        }
+        const listScopedExports = (): AvailableExport[] => this.listExports(scope);
+        return {
+            get availableExports(): AvailableExport[] {
+                return listScopedExports();
+            },
+            readExport: (exportName: string): Promise<{ content: string; docsTransformed: number }> =>
+                this.readScopedExport(exportName, scope),
+            createJSONExport: (params: CreateJSONExportParams): Promise<AvailableExport> =>
+                this.createScopedExport(params, scope),
+            release: (): Promise<void> => (owned ? this.releaseScope(scope) : Promise.resolve()),
+        };
+    }
+
     public get availableExports(): AvailableExport[] {
+        return this.listExports(undefined);
+    }
+
+    public readExport(exportName: string): Promise<{ content: string; docsTransformed: number }> {
+        return this.readScopedExport(exportName, undefined);
+    }
+
+    public createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport> {
+        return this.createScopedExport(params, undefined);
+    }
+
+    /** The unscoped scope lives as long as the manager; use {@link ExportsManager.close} to shut down. */
+    public release(): Promise<void> {
+        return Promise.resolve();
+    }
+
+    private isReady(storedExport: StoredExport): storedExport is ReadyExport {
+        return (
+            storedExport.exportStatus === "ready" &&
+            !isExportExpired(storedExport.exportCreatedAt, this.options.exportTimeoutMs)
+        );
+    }
+
+    private listExports(scope: ScopeKey): AvailableExport[] {
         this.assertIsNotShuttingDown();
-        return Object.values(this.storedExports)
-            .filter((storedExport) => {
-                return (
-                    storedExport.exportStatus === "ready" &&
-                    !isExportExpired(storedExport.exportCreatedAt, this.options.exportTimeoutMs)
-                );
-            })
+        return [...(this.scopes.get(scope)?.values() ?? [])]
+            .filter((storedExport) => this.isReady(storedExport))
             .map(({ exportName, exportTitle, exportURI, exportPath }) => ({
                 exportName,
                 exportTitle,
@@ -125,6 +235,11 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         try {
             clearInterval(this.exportsCleanupInterval);
             this.shutdownController.abort();
+            this.scopes.clear();
+            // Let queued and running file operations finish first: queued file
+            // opens now skip themselves (the signal is aborted), so nothing
+            // recreates the directory after it is removed.
+            await Promise.allSettled([...this.fileQueues.values()]);
             await fs.rm(this.options.exportsDirectoryPath, { force: true, recursive: true });
             this.emit("closed");
         } catch (error) {
@@ -136,17 +251,20 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         }
     }
 
-    public async readExport(exportName: string): Promise<{ content: string; docsTransformed: number }> {
+    private async readScopedExport(
+        exportName: string,
+        scope: ScopeKey
+    ): Promise<{ content: string; docsTransformed: number }> {
         try {
             this.assertIsNotShuttingDown();
             exportName = decodeAndNormalize(exportName);
-            const exportHandle = this.storedExports[exportName];
-            if (!exportHandle) {
-                throw new Error("Requested export has either expired or does not exist.");
-            }
-
-            if (exportHandle.exportStatus === "in-progress") {
+            const exportHandle = this.scopes.get(scope)?.get(exportName);
+            if (exportHandle?.exportStatus === "in-progress") {
                 throw new Error("Requested export is still being generated. Try again later.");
+            }
+            // Missing, expired and another scope's exports must be indistinguishable.
+            if (!exportHandle || !this.isReady(exportHandle)) {
+                throw new Error("Requested export has either expired or does not exist.");
             }
 
             const { exportPath, docsTransformed } = exportHandle;
@@ -165,32 +283,45 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         }
     }
 
-    public async createJSONExport({
-        input,
-        exportName,
-        exportTitle,
-        jsonExportFormat,
-    }: CreateJSONExportParams): Promise<AvailableExport> {
+    // eslint-disable-next-line @typescript-eslint/require-await -- async to avoid using Promise helpers internally.
+    private async createScopedExport(
+        { input, exportName, exportTitle, jsonExportFormat }: CreateJSONExportParams,
+        scope: ScopeKey
+    ): Promise<AvailableExport> {
         try {
             this.assertIsNotShuttingDown();
             const exportNameWithExtension = decodeAndNormalize(ensureExtension(exportName, "json"));
-            if (this.storedExports[exportNameWithExtension]) {
-                return Promise.reject(
-                    new Error("Export with same name is either already available or being generated.")
-                );
-            }
+            assertIsFileName(exportNameWithExtension);
+            this.freeExportName(scope, exportNameWithExtension);
             const exportURI = `exported-data://${encodeURIComponent(exportNameWithExtension)}`;
-            const exportFilePath = path.join(this.options.exportsDirectoryPath, exportNameWithExtension);
-            const inProgressExport: InProgressExport = (this.storedExports[exportNameWithExtension] = {
+            const exportFilePath = path.join(this.scopeDirectory(scope), exportNameWithExtension);
+            const inProgressExport: InProgressExport = {
                 exportName: exportNameWithExtension,
                 exportTitle,
                 exportPath: exportFilePath,
                 exportURI: exportURI,
                 exportStatus: "in-progress",
-            });
+            };
+            this.addToScope(scope, inProgressExport);
 
-            void this.startExport({ input, jsonExportFormat, inProgressExport });
-            return Promise.resolve(inProgressExport);
+            const abortController = new AbortController();
+            let markWriteStopped!: () => void;
+            const writeStopped = new Promise<void>((resolve) => (markWriteStopped = resolve));
+            this.inProgressWrites.set(inProgressExport, { abortController, writeStopped });
+            void this.startExport({
+                input,
+                jsonExportFormat,
+                scope,
+                inProgressExport,
+                signal: AbortSignal.any([this.shutdownController.signal, abortController.signal]),
+                markWriteStopped,
+            });
+            return {
+                exportName: exportNameWithExtension,
+                exportTitle,
+                exportURI,
+                exportPath: exportFilePath,
+            };
         } catch (error) {
             this.logger.error({
                 id: LogId.exportCreationError,
@@ -201,57 +332,205 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         }
     }
 
+    /**
+     * Makes sure `exportName` is free in `scope`. Throws when an export with
+     * that name is in progress or available. An expired export that has not
+     * been cleaned up yet no longer exists for the caller, so it is removed;
+     * its file deletion is queued before the new export's file is opened.
+     */
+    private freeExportName(scope: ScopeKey, exportName: string): void {
+        const existing = this.scopes.get(scope)?.get(exportName);
+        if (!existing) {
+            return;
+        }
+        if (existing.exportStatus === "in-progress" || this.isReady(existing)) {
+            throw new Error("Export with same name is either already available or being generated.");
+        }
+        void this.removeExport(scope, existing);
+    }
+
+    /** Records `storedExport` in its scope's map, creating the map on first use. */
+    private addToScope(scope: ScopeKey, storedExport: StoredExport): void {
+        let bucket = this.scopes.get(scope);
+        if (!bucket) {
+            bucket = new Map();
+            this.scopes.set(scope, bucket);
+        }
+        bucket.set(storedExport.exportName, storedExport);
+    }
+
     private async startExport({
         input,
         jsonExportFormat,
+        scope,
         inProgressExport,
+        signal,
+        markWriteStopped,
     }: {
         input: FindCursor | AggregationCursor;
         jsonExportFormat: JSONExportFormat;
+        scope: ScopeKey;
         inProgressExport: InProgressExport;
+        signal: AbortSignal;
+        markWriteStopped: () => void;
     }): Promise<void> {
+        let docsTransformed: number;
         try {
-            let pipeSuccessful = false;
-            let docsTransformed = 0;
-            try {
-                await fs.mkdir(this.options.exportsDirectoryPath, { recursive: true });
-                const outputStream = createWriteStream(inProgressExport.exportPath);
-                const ejsonTransform = this.docToEJSONStream(this.getEJSONOptionsForFormat(jsonExportFormat));
-                await pipeline([input.stream(), ejsonTransform, outputStream], {
-                    signal: this.shutdownController.signal,
-                });
-                docsTransformed = ejsonTransform.docsTransformed;
-                pipeSuccessful = true;
-            } catch (error) {
-                // If the pipeline errors out then we might end up with
-                // partial and incorrect export so we remove it entirely.
-                delete this.storedExports[inProgressExport.exportName];
-                // do not block the user, just delete the file in the background
-                void this.silentlyRemoveExport({
-                    exportPath: inProgressExport.exportPath,
-                    logId: LogId.exportCreationCleanupError,
-                    logContext: `Error when removing incomplete export ${inProgressExport.exportName}`,
-                });
-                throw error;
-            } finally {
-                if (pipeSuccessful) {
-                    this.storedExports[inProgressExport.exportName] = {
-                        ...inProgressExport,
-                        exportCreatedAt: Date.now(),
-                        exportStatus: "ready",
-                        docsTransformed,
-                    };
-                    this.emit("export-available", inProgressExport.exportURI);
-                }
-                void input.close();
-            }
+            // Create the directory and open the file inside the scope's queue,
+            // after any queued deletion of the same path.
+            const outputStream = await this.runInScopeQueue(scope, async () => {
+                // Released or closed while waiting in the queue: do not create the file.
+                signal.throwIfAborted();
+                await fs.mkdir(this.scopeDirectory(scope), { recursive: true });
+                const stream = createWriteStream(inProgressExport.exportPath);
+                await once(stream, "open");
+                return stream;
+            });
+            const ejsonTransform = this.docToEJSONStream(this.getEJSONOptionsForFormat(jsonExportFormat));
+            await pipeline([input.stream(), ejsonTransform, outputStream], { signal });
+            docsTransformed = ejsonTransform.docsTransformed;
         } catch (error) {
             this.logger.error({
                 id: LogId.exportCreationError,
                 context: `Error when generating JSON export for ${inProgressExport.exportName}`,
                 message: error instanceof Error ? error.message : String(error),
             });
+            if (this.shutdownController.signal.aborted) {
+                // Closing: no new export can take this path any more.
+                void this.removeFile({
+                    scope,
+                    filePath: inProgressExport.exportPath,
+                    logId: LogId.exportCreationCleanupError,
+                });
+            } else {
+                // Drops the entry and queues deletion of the partial file; does
+                // nothing if a release already did both.
+                void this.removeExport(scope, inProgressExport);
+            }
+            return;
+        } finally {
+            markWriteStopped();
+            void input.close();
         }
+
+        const bucket = this.scopes.get(scope);
+        if (bucket?.get(inProgressExport.exportName) !== inProgressExport) {
+            // Released (its file deletion is already queued) or closed while the
+            // export was finishing: do not announce it.
+            return;
+        }
+        bucket.set(inProgressExport.exportName, {
+            ...inProgressExport,
+            exportCreatedAt: Date.now(),
+            exportStatus: "ready",
+            docsTransformed,
+        });
+        this.emit("export-available", inProgressExport.exportURI);
+    }
+
+    /**
+     * The only way an export is removed. Does nothing unless `storedExport` is
+     * still the scope's current entry for its name (it may have been removed or
+     * replaced since the caller looked it up). The file deletion is queued in
+     * the scope's file queue right away, so a new export with the same name,
+     * whose file is opened through the same queue, can never be hit by it. For
+     * an in-progress export the write is aborted and the queued deletion waits
+     * until the write has stopped. Ready exports are announced as expired. A
+     * scope's map and directory go with its last export.
+     */
+    private removeExport(scope: ScopeKey, storedExport: StoredExport): Promise<void> {
+        const bucket = this.scopes.get(scope);
+        if (bucket?.get(storedExport.exportName) !== storedExport) {
+            return Promise.resolve();
+        }
+        bucket.delete(storedExport.exportName);
+        if (bucket.size === 0) {
+            this.scopes.delete(scope);
+        }
+        if (storedExport.exportStatus === "in-progress") {
+            const write = this.inProgressWrites.get(storedExport);
+            write?.abortController.abort();
+            return this.removeFile({
+                scope,
+                filePath: storedExport.exportPath,
+                logId: LogId.exportCreationCleanupError,
+                after: write?.writeStopped,
+            });
+        }
+        this.emit("export-expired", storedExport.exportURI);
+        return this.removeFile({ scope, filePath: storedExport.exportPath, logId: LogId.exportCleanupError });
+    }
+
+    /** Removes an owned scope's exports (see {@link ExportsRegistry.release}). */
+    private async releaseScope(scope: string): Promise<void> {
+        const bucket = this.scopes.get(scope);
+        if (bucket) {
+            await Promise.allSettled(
+                [...bucket.values()].map((storedExport) => this.removeExport(scope, storedExport))
+            );
+        }
+        // An earlier release of this scope may still be deleting its files.
+        await this.fileQueues.get(scope);
+    }
+
+    /**
+     * Queues deletion of an export file (after `after`, when given), then of the
+     * scope's directory if the scope has no exports left.
+     */
+    private removeFile({
+        scope,
+        filePath,
+        logId,
+        after,
+    }: {
+        scope: ScopeKey;
+        filePath: string;
+        logId: MongoLogId;
+        after?: Promise<void>;
+    }): Promise<void> {
+        return this.runInScopeQueue(scope, async () => {
+            await after;
+            await this.ignoringMissing({
+                removal: fs.unlink(filePath),
+                logId,
+                logContext: `Error when removing export file ${filePath}`,
+            });
+            if (scope !== undefined && !this.scopes.has(scope)) {
+                await this.ignoringMissing({
+                    removal: fs.rmdir(this.scopeDirectory(scope)),
+                    logId,
+                    logContext: "Error when removing an export scope directory",
+                });
+            }
+        });
+    }
+
+    /** Runs `operation` after every earlier file operation of `scope` has finished. */
+    private async runInScopeQueue<T>(scope: ScopeKey, operation: () => Promise<T>): Promise<T> {
+        const previous = this.fileQueues.get(scope);
+        // Register this operation as the scope's new tail before awaiting
+        // anything, so an operation queued after this one waits for it.
+        let markDone!: () => void;
+        const done = new Promise<void>((resolve) => (markDone = resolve));
+        this.fileQueues.set(scope, done);
+        try {
+            await previous; // a tail only ever resolves, never rejects
+            return await operation();
+        } finally {
+            markDone();
+            // Drop the queue once idle, unless a later operation already took the tail.
+            if (this.fileQueues.get(scope) === done) {
+                this.fileQueues.delete(scope);
+            }
+        }
+    }
+
+    /** Scoped exports live in a directory named by a hash of the scope; the raw scope never reaches a path. */
+    private scopeDirectory(scope: ScopeKey): string {
+        if (scope === undefined) {
+            return this.options.exportsDirectoryPath;
+        }
+        return path.join(this.options.exportsDirectoryPath, createHash("sha256").update(scope).digest("hex"));
     }
 
     private getEJSONOptionsForFormat(format: JSONExportFormat): EJSONOptions | undefined {
@@ -308,31 +587,18 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
 
         this.exportsCleanupInProgress = true;
         try {
-            // first, unregister all exports that are expired, so they are not considered anymore for reading
-            const exportsForCleanup: ReadyExport[] = [];
-            for (const expiredExport of Object.values(this.storedExports)) {
-                if (
-                    expiredExport.exportStatus === "ready" &&
-                    isExportExpired(expiredExport.exportCreatedAt, this.options.exportTimeoutMs)
-                ) {
-                    exportsForCleanup.push(expiredExport);
-                    delete this.storedExports[expiredExport.exportName];
+            const removals: Promise<void>[] = [];
+            for (const [scope, bucket] of this.scopes) {
+                for (const storedExport of [...bucket.values()]) {
+                    if (
+                        storedExport.exportStatus === "ready" &&
+                        isExportExpired(storedExport.exportCreatedAt, this.options.exportTimeoutMs)
+                    ) {
+                        removals.push(this.removeExport(scope, storedExport));
+                    }
                 }
             }
-
-            // and then remove them (slow operation potentially) from disk.
-            const allDeletionPromises: Promise<void>[] = [];
-            for (const { exportPath, exportName } of exportsForCleanup) {
-                allDeletionPromises.push(
-                    this.silentlyRemoveExport({
-                        exportPath,
-                        logId: LogId.exportCleanupError,
-                        logContext: `Considerable error when removing export ${exportName}`,
-                    })
-                );
-            }
-
-            await Promise.allSettled(allDeletionPromises);
+            await Promise.allSettled(removals);
         } catch (error) {
             this.logger.error({
                 id: LogId.exportCleanupError,
@@ -344,22 +610,21 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         }
     }
 
-    private async silentlyRemoveExport({
-        exportPath,
+    /** Awaits a file-system removal, ignoring "already gone" and "directory not empty"; logs anything else. */
+    private async ignoringMissing({
+        removal,
         logId,
         logContext,
     }: {
-        exportPath: string;
+        removal: Promise<void>;
         logId: MongoLogId;
         logContext: string;
     }): Promise<void> {
         try {
-            await fs.unlink(exportPath);
+            await removal;
         } catch (error) {
-            // If the file does not exist or the containing directory itself
-            // does not exist then we can safely ignore that error anything else
-            // we need to flag.
-            if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+            const code = (error as NodeJS.ErrnoException).code;
+            if (code !== "ENOENT" && code !== "ENOTEMPTY" && code !== "EEXIST") {
                 this.logger.error({
                     id: logId,
                     context: logContext,
@@ -391,6 +656,18 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         const exportsManager = new ExportsManager({ options: exportsManagerOptions, logger });
         exportsManager.init();
         return exportsManager;
+    }
+}
+
+/**
+ * Export names become file names inside their scope's directory, so they must
+ * be a single path segment. Checked after decoding and normalization, before
+ * any path is built. `\\` is checked explicitly because `path.basename` only
+ * treats it as a separator on Windows.
+ */
+function assertIsFileName(exportName: string): void {
+    if (exportName.includes("/") || exportName.includes("\\") || path.basename(exportName) !== exportName) {
+        throw new Error("Export name must be a file name without path separators.");
     }
 }
 

@@ -729,6 +729,8 @@ describeWithMongoDB({
                 const options = spy.mock.calls[0]?.[3];
                 expect(options?.maxTimeMS).toEqual(60_000);
                 expect(options).not.toHaveProperty("timeoutMS");
+                // The export outlives the tool call, so it must not be tied to the request's abort signal.
+                expect(options).not.toHaveProperty("signal");
             });
         }
     },
