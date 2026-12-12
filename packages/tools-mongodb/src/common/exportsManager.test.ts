@@ -696,6 +696,46 @@ describe("ExportsManager unit test", () => {
             expect((await bob.readExport(exportName)).content).toContain('"bob"');
         });
 
+        describe("should reject export names that are not a single file name", () => {
+            const rejected = "Export name must be a file name without path separators.";
+
+            async function attempt(registry: ExportsRegistry, exportName: string): Promise<void> {
+                const { cursor } = createDummyFindCursor([{ name: "payload" }]);
+                await expect(
+                    registry.createJSONExport({
+                        input: cursor,
+                        exportName,
+                        exportTitle: "Traversal",
+                        jsonExportFormat: "relaxed",
+                    })
+                ).rejects.toThrow(rejected);
+            }
+
+            it("in a scope, including names that point into another scope's directory", async () => {
+                const bob = manager.view({ scope: "bob" });
+                const fromBob = await createReady(bob, { docs: [{ owner: "bob" }] });
+                const bobDirectory = path.basename(path.dirname(fromBob.exportPath));
+                const alice = manager.view({ scope: "alice" });
+
+                await attempt(alice, `../${bobDirectory}/${fromBob.exportName}`);
+                await attempt(alice, encodeURIComponent(`../${bobDirectory}/${fromBob.exportName}`));
+                await attempt(alice, "..\\escape.json");
+                await attempt(alice, "nested/name.json");
+
+                expect((await bob.readExport(fromBob.exportName)).content).toContain('"bob"');
+                expect(alice.availableExports).toEqual([]);
+            });
+
+            it("without a scope, including names that leave the exports directory", async () => {
+                const exportsDirectory = path.dirname((await createReady(manager)).exportPath);
+
+                await attempt(manager, "../outside.json");
+                await attempt(manager, "..%2Foutside.json");
+
+                expect(await fileExists(path.join(path.dirname(exportsDirectory), "outside.json"))).toEqual(false);
+            });
+        });
+
         it("should still reject a duplicate name within one scope", async () => {
             const alice = manager.view({ scope: "alice" });
             const { exportName } = await createReady(alice);
@@ -926,6 +966,24 @@ describe("ExportsManager unit test", () => {
                 // Only the export that had been announced is reported as removed.
                 expect(expired).toEqual([ready.exportURI]);
                 expect(internals(manager).scopes.has("alice")).toEqual(false);
+            });
+
+            it("should wait for an earlier release's file deletions when released again", async () => {
+                const alice = manager.view({ scope: "alice", owned: true });
+                const created = await createReady(alice);
+                const unlink = fs.unlink.bind(fs);
+                vi.spyOn(fs, "unlink").mockImplementation(async (filePath) => {
+                    await sleep(300);
+                    return unlink(filePath);
+                });
+                try {
+                    void alice.release();
+                    await alice.release();
+
+                    expect(await fileExists(created.exportPath)).toEqual(false);
+                } finally {
+                    vi.restoreAllMocks();
+                }
             });
 
             it("should not touch other scopes", async () => {
