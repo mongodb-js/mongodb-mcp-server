@@ -291,6 +291,7 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
         try {
             this.assertIsNotShuttingDown();
             const exportNameWithExtension = decodeAndNormalize(ensureExtension(exportName, "json"));
+            assertIsFileName(exportNameWithExtension);
             this.freeExportName(scope, exportNameWithExtension);
             const exportURI = `exported-data://${encodeURIComponent(exportNameWithExtension)}`;
             const exportFilePath = path.join(this.scopeDirectory(scope), exportNameWithExtension);
@@ -463,10 +464,13 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
     /** Removes an owned scope's exports (see {@link ExportsRegistry.release}). */
     private async releaseScope(scope: string): Promise<void> {
         const bucket = this.scopes.get(scope);
-        if (!bucket) {
-            return;
+        if (bucket) {
+            await Promise.allSettled(
+                [...bucket.values()].map((storedExport) => this.removeExport(scope, storedExport))
+            );
         }
-        await Promise.allSettled([...bucket.values()].map((storedExport) => this.removeExport(scope, storedExport)));
+        // An earlier release of this scope may still be deleting its files.
+        await this.fileQueues.get(scope);
     }
 
     /**
@@ -652,6 +656,18 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
         const exportsManager = new ExportsManager({ options: exportsManagerOptions, logger });
         exportsManager.init();
         return exportsManager;
+    }
+}
+
+/**
+ * Export names become file names inside their scope's directory, so they must
+ * be a single path segment. Checked after decoding and normalization, before
+ * any path is built. `\\` is checked explicitly because `path.basename` only
+ * treats it as a separator on Windows.
+ */
+function assertIsFileName(exportName: string): void {
+    if (exportName.includes("/") || exportName.includes("\\") || path.basename(exportName) !== exportName) {
+        throw new Error("Export name must be a file name without path separators.");
     }
 }
 
