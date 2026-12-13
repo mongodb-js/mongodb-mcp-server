@@ -520,6 +520,49 @@ describe("StreamsBuildTool", () => {
             );
         });
 
+        it("should elicit the role when dbRoleToExecute is present but has no role name", async () => {
+            const result = await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster3",
+                connectionType: "Cluster",
+                connectionConfig: {
+                    clusterName: "my-cluster",
+                    dbRoleToExecute: { type: "CUSTOM" },
+                },
+            });
+
+            expect(result.resultType).toBe("input_required");
+            const prompt = mockElicitation.inputRequired.mock.lastCall?.[0] as {
+                schema: { properties: Record<string, unknown> };
+            };
+            expect(Object.keys(prompt.schema.properties)).toEqual(["dbRole"]);
+
+            // The completing answer preserves the explicit CUSTOM type.
+            mockElicitation.readInput.mockImplementation((_responses: unknown, key: string) =>
+                key === "connection-fields" ? { accepted: true, fields: { dbRole: "myCustomRole" } } : undefined
+            );
+            await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster3",
+                connectionType: "Cluster",
+                connectionConfig: {
+                    clusterName: "my-cluster",
+                    dbRoleToExecute: { type: "CUSTOM" },
+                },
+            });
+
+            expect(mockApiClient.createStreamConnection).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: expect.objectContaining({
+                        dbRoleToExecute: { role: "myCustomRole", type: "CUSTOM" },
+                    }),
+                }),
+                expect.anything()
+            );
+        });
+
         it("should pass an explicit dbRoleToExecute through unchanged (CUSTOM roles)", async () => {
             await exec({
                 ...baseArgs,

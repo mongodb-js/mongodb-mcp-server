@@ -726,10 +726,13 @@ export class StreamsBuildTool extends StreamsToolBase {
         // (the old readWriteAnyDatabase default granted read/write on every
         // database without the user choosing it). It is elicited like any other
         // missing field and applied as a BUILT_IN role; CUSTOM roles are passed
-        // explicitly via connectionConfig.dbRoleToExecute.
+        // explicitly via connectionConfig.dbRoleToExecute. A partially-filled
+        // dbRoleToExecute (no role name) still counts as missing.
+        const dbRoleToExecute = config.dbRoleToExecute as { role?: unknown; type?: unknown } | undefined;
+        const hasDbRole = typeof dbRoleToExecute?.role === "string" && dbRoleToExecute.role.length > 0;
         const missingFields = StreamsBuildTool.collectMissingFields([
             { key: "clusterName", present: !!config.clusterName, schema: CLUSTER_FIELDS.clusterName },
-            { key: "dbRole", present: !!config.dbRoleToExecute, schema: CLUSTER_FIELDS.dbRole },
+            { key: "dbRole", present: hasDbRole, schema: CLUSTER_FIELDS.dbRole },
         ]);
 
         if (missingFields.length === 0) {
@@ -743,7 +746,12 @@ export class StreamsBuildTool extends StreamsToolBase {
             request,
             applyFields: (fields, cfg) => {
                 if (fields.clusterName) cfg.clusterName = fields.clusterName;
-                if (fields.dbRole) cfg.dbRoleToExecute = { role: fields.dbRole, type: "BUILT_IN" };
+                if (fields.dbRole) {
+                    // Complete a partially-filled dbRoleToExecute without
+                    // silently changing an explicit CUSTOM type.
+                    const type = dbRoleToExecute?.type === "CUSTOM" ? "CUSTOM" : "BUILT_IN";
+                    cfg.dbRoleToExecute = { role: fields.dbRole, type };
+                }
             },
         });
     }
