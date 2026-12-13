@@ -103,6 +103,12 @@ const CLUSTER_FIELDS = {
         title: "Cluster Name",
         description: "Name of an Atlas cluster in this project (use `atlas-list-clusters` to see available clusters)",
     },
+    dbRole: {
+        title: "Database Role",
+        description:
+            "Built-in role to execute with, e.g. 'read' or 'readWriteAnyDatabase' (applied as type BUILT_IN). " +
+            "For a custom role, pass connectionConfig.dbRoleToExecute = { role, type: 'CUSTOM' } explicitly.",
+    },
 } as const satisfies Record<string, FieldSchema>;
 
 const AWS_FIELDS = {
@@ -716,14 +722,15 @@ export class StreamsBuildTool extends StreamsToolBase {
         config: Record<string, unknown>,
         request: ToolRequest<IAtlasConfig>
     ): CallToolResult | InputRequiredResult | null {
+        // STREAMS-2753: the role is a privilege grant, so it is never defaulted
+        // (the old readWriteAnyDatabase default granted read/write on every
+        // database without the user choosing it). It is elicited like any other
+        // missing field and applied as a BUILT_IN role; CUSTOM roles are passed
+        // explicitly via connectionConfig.dbRoleToExecute.
         const missingFields = StreamsBuildTool.collectMissingFields([
             { key: "clusterName", present: !!config.clusterName, schema: CLUSTER_FIELDS.clusterName },
+            { key: "dbRole", present: !!config.dbRoleToExecute, schema: CLUSTER_FIELDS.dbRole },
         ]);
-
-        // dbRoleToExecute is a config choice, not user-specific data — safe to default
-        if (!config.dbRoleToExecute) {
-            config.dbRoleToExecute = { role: "readWriteAnyDatabase", type: "BUILT_IN" };
-        }
 
         if (missingFields.length === 0) {
             return null;
@@ -736,6 +743,7 @@ export class StreamsBuildTool extends StreamsToolBase {
             request,
             applyFields: (fields, cfg) => {
                 if (fields.clusterName) cfg.clusterName = fields.clusterName;
+                if (fields.dbRole) cfg.dbRoleToExecute = { role: fields.dbRole, type: "BUILT_IN" };
             },
         });
     }

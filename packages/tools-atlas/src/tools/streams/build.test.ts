@@ -473,7 +473,32 @@ describe("StreamsBuildTool", () => {
             );
         });
 
-        it("should create Cluster connection and set default dbRoleToExecute", async () => {
+        it("should elicit the db role for a Cluster connection instead of defaulting", async () => {
+            const result = await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster1",
+                connectionType: "Cluster",
+                connectionConfig: {
+                    clusterName: "my-cluster",
+                },
+            });
+
+            // No silent readWriteAnyDatabase default: the role is asked for.
+            expect(result.resultType).toBe("input_required");
+            const prompt = mockElicitation.inputRequired.mock.lastCall?.[0] as {
+                schema: { properties: Record<string, { description: string }> };
+            };
+            // clusterName was supplied, so only the missing role is asked for.
+            expect(Object.keys(prompt.schema.properties)).toEqual(["dbRole"]);
+            expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+
+            // Answering the form creates the connection with a BUILT_IN role.
+            mockElicitation.readInput.mockImplementation((_responses: unknown, key: string) =>
+                key === "connection-fields"
+                    ? { accepted: true, fields: { clusterName: "my-cluster", dbRole: "read" } }
+                    : undefined
+            );
             await exec({
                 ...baseArgs,
                 resource: "connection",
@@ -488,7 +513,30 @@ describe("StreamsBuildTool", () => {
                 expect.objectContaining({
                     body: expect.objectContaining({
                         clusterName: "my-cluster",
-                        dbRoleToExecute: { role: "readWriteAnyDatabase", type: "BUILT_IN" },
+                        dbRoleToExecute: { role: "read", type: "BUILT_IN" },
+                    }),
+                }),
+                expect.anything()
+            );
+        });
+
+        it("should pass an explicit dbRoleToExecute through unchanged (CUSTOM roles)", async () => {
+            await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster2",
+                connectionType: "Cluster",
+                connectionConfig: {
+                    clusterName: "my-cluster",
+                    dbRoleToExecute: { role: "myCustomRole", type: "CUSTOM" },
+                },
+            });
+
+            expect(mockElicitation.inputRequired).not.toHaveBeenCalled();
+            expect(mockApiClient.createStreamConnection).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: expect.objectContaining({
+                        dbRoleToExecute: { role: "myCustomRole", type: "CUSTOM" },
                     }),
                 }),
                 expect.anything()
