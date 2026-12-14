@@ -24,6 +24,9 @@ export const ALLOWED_PROJECT_NAME_CHARACTERS_ERROR =
 const atlasCloudProviderSchema = z.enum(["AWS", "GCP", "AZURE"]);
 export type AtlasCloudProvider = z.infer<typeof atlasCloudProviderSchema>;
 
+export const NO_CONTROL_CHARACTERS_REGEX = /^\P{Cc}*$/u;
+export const NO_CONTROL_CHARACTERS_ERROR = "Must not contain control characters";
+
 export const AtlasArgs = {
     projectId: (): z.ZodString => CommonArgs.objectId("projectId"),
 
@@ -55,6 +58,16 @@ export const AtlasArgs = {
             .min(1, "Username is required")
             .max(100, "Username must be 100 characters or less")
             .regex(ALLOWED_USERNAME_CHARACTERS_REGEX, ALLOWED_USERNAME_CHARACTERS_ERROR),
+
+    existingUsername: (): z.ZodString =>
+        z
+            .string()
+            .min(1, "Username is required")
+            .max(1024, "Username must be 1024 characters or less")
+            .regex(NO_CONTROL_CHARACTERS_REGEX, NO_CONTROL_CHARACTERS_ERROR)
+            .describe(
+                "Username of the existing user. For $external users this can be an X.509 or LDAP DN, an AWS IAM ARN or an OIDC name"
+            ),
 
     // The advertised JSON Schema keeps `format: "date-time"` but drops the ~300-character regex zod
     // emits alongside it; zod still validates the value when the tool is called.

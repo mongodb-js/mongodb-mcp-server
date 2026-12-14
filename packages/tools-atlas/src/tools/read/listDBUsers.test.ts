@@ -153,11 +153,14 @@ describe("ListDBUsersTool", () => {
                 results: [
                     {
                         username: "alice",
+                        databaseName: "admin",
                         roles: [{ roleName: "readWrite", databaseName: "admin" }],
                         scopes: [{ type: "CLUSTER", name: "my-cluster" }],
+                        deleteAfterDate: "2026-12-19T13:24:22Z",
                     },
                     {
                         username: "bob",
+                        databaseName: "$external",
                         roles: [{ roleName: "read", databaseName: "app", collectionName: "items" }],
                         scopes: [{ type: "DATA_LAKE", name: "lake-1" }],
                     },
@@ -171,11 +174,14 @@ describe("ListDBUsersTool", () => {
                 users: [
                     {
                         username: "alice",
+                        authDatabase: "admin",
                         roles: [{ roleName: "readWrite", databaseName: "admin" }],
                         scopes: [{ type: "CLUSTER", name: "my-cluster" }],
+                        deleteAfterDate: "2026-12-19T13:24:22Z",
                     },
                     {
                         username: "bob",
+                        authDatabase: "$external",
                         roles: [{ roleName: "read", databaseName: "app", collectionName: "items" }],
                         scopes: [{ type: "DATA_LAKE", name: "lake-1" }],
                     },

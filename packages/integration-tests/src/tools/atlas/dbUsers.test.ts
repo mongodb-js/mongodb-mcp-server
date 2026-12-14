@@ -128,6 +128,74 @@ describeWithAtlas("db users", (integration) => {
                 expect(found).toBe(true);
             });
         });
+        describe("atlas-update-db-user", () => {
+            it("should have correct metadata", async () => {
+                const { tools } = await integration.mcpClient().listTools();
+                const updateDbUser = tools.find((tool) => tool.name === "atlas-update-db-user");
+                expectDefined(updateDbUser);
+                expectDefined(updateDbUser.inputSchema.properties);
+                for (const property of [
+                    "projectId",
+                    "username",
+                    "authDatabase",
+                    "roles",
+                    "clusters",
+                    "password",
+                    "rotatePassword",
+                    "deleteAfterDate",
+                    "description",
+                ]) {
+                    expect(updateDbUser.inputSchema.properties).toHaveProperty(property);
+                }
+            });
+
+            it("should update the roles of a database user and then delete it", async () => {
+                const projectId = getProjectId();
+                await createUserWithMCP();
+
+                const updateResponse = await integration.mcpClient().callTool({
+                    name: "atlas-update-db-user",
+                    arguments: {
+                        projectId,
+                        username: userName,
+                        roles: [{ roleName: "read", databaseName: "admin" }],
+                    },
+                });
+                expect(updateResponse.isError).toBeFalsy();
+                expect(updateResponse.structuredContent).toEqual({ username: userName, updatedFields: ["roles"] });
+
+                const listResponse = await integration
+                    .mcpClient()
+                    .callTool({ name: "atlas-list-db-users", arguments: { projectId } });
+                const users = (
+                    listResponse.structuredContent as {
+                        users: { username: string; authDatabase: string; roles: unknown[] }[];
+                    }
+                ).users;
+                const user = users.find((u) => u.username === userName);
+                expect(user?.authDatabase).toBe("admin");
+                expect(user?.roles).toEqual([{ roleName: "read", databaseName: "admin" }]);
+
+                const deleteResponse = await integration
+                    .mcpClient()
+                    .callTool({ name: "atlas-delete-db-user", arguments: { projectId, username: userName } });
+                expect(deleteResponse.isError).toBeFalsy();
+                expect(deleteResponse.structuredContent).toEqual({ username: userName, deleted: true });
+            });
+        });
+
+        describe("atlas-delete-db-user", () => {
+            it("should have correct metadata", async () => {
+                const { tools } = await integration.mcpClient().listTools();
+                const deleteDbUser = tools.find((tool) => tool.name === "atlas-delete-db-user");
+                expectDefined(deleteDbUser);
+                expectDefined(deleteDbUser.inputSchema.properties);
+                expect(deleteDbUser.inputSchema.properties).toHaveProperty("projectId");
+                expect(deleteDbUser.inputSchema.properties).toHaveProperty("username");
+                expect(deleteDbUser.inputSchema.properties).toHaveProperty("authDatabase");
+            });
+        });
+
         describe("atlas-list-db-users", () => {
             it("should have correct metadata", async () => {
                 const { tools } = await integration.mcpClient().listTools();
@@ -160,6 +228,7 @@ describeWithAtlas("db users", (integration) => {
                     users: [
                         {
                             username: userName,
+                            authDatabase: "admin",
                             roles: [{ roleName: "readWrite", databaseName: "admin" }],
                             scopes: [],
                         },

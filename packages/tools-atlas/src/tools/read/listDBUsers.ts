@@ -14,6 +14,7 @@ const ListDBUsersOutputSchema = {
     users: z.array(
         z.object({
             username: z.string(),
+            authDatabase: z.string(),
             roles: z.array(
                 z.object({
                     roleName: z.string(),
@@ -27,6 +28,7 @@ const ListDBUsersOutputSchema = {
                     name: z.string(),
                 })
             ),
+            deleteAfterDate: z.string().optional(),
         })
     ),
     totalCount: z.number(),
@@ -71,6 +73,7 @@ export class ListDBUsersTool extends AtlasToolBase {
 
         const users = data.results.map((user) => ({
             username: user.username,
+            authDatabase: user.databaseName,
             roles: (user.roles ?? []).map((role) => ({
                 roleName: role.roleName,
                 databaseName: role.databaseName,
@@ -80,6 +83,7 @@ export class ListDBUsersTool extends AtlasToolBase {
                 type: scope.type,
                 name: scope.name,
             })),
+            ...(user.deleteAfterDate !== undefined && { deleteAfterDate: user.deleteAfterDate }),
         }));
 
         return {

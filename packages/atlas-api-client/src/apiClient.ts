@@ -630,6 +630,77 @@ export class ApiClient {
         return response.body;
     }
 
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+    async listCustomDbRoles(
+        options: FetchOptions<operations["listGroupCustomDbRoleRoles"]>,
+        context?: ApiClientRequestContext
+    ) {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/customDBRoles/roles",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async createCustomDbRole(
+        options: FetchOptions<operations["createGroupCustomDbRoleRole"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["UserCustomDBRole"]> {
+        const { data, error, response } = await this.client.POST(
+            "/api/atlas/v2/groups/{groupId}/customDBRoles/roles",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+    async deleteCustomDbRole(
+        options: FetchOptions<operations["deleteGroupCustomDbRoleRole"]>,
+        context?: ApiClientRequestContext
+    ) {
+        const { error, response } = await this.client.DELETE(
+            "/api/atlas/v2/groups/{groupId}/customDBRoles/roles/{roleName}",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+    }
+
+    async getCustomDbRole(
+        options: FetchOptions<operations["getGroupCustomDbRoleRole"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["UserCustomDBRole"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/customDBRoles/roles/{roleName}",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
+    async updateCustomDbRole(
+        options: FetchOptions<operations["updateGroupCustomDbRoleRole"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["UserCustomDBRole"]> {
+        const { data, error, response } = await this.client.PATCH(
+            "/api/atlas/v2/groups/{groupId}/customDBRoles/roles/{roleName}",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
     async listDatabaseUsers(
         options: FetchOptions<operations["listGroupDatabaseUsers"]>,
         context?: ApiClientRequestContext
@@ -670,6 +741,20 @@ export class ApiClient {
         if (error) {
             throw ApiClientError.fromError({ response, error });
         }
+    }
+
+    async updateDatabaseUser(
+        options: FetchOptions<operations["updateGroupDatabaseUser"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["CloudDatabaseUser"]> {
+        const { data, error, response } = await this.client.PATCH(
+            "/api/atlas/v2/groups/{groupId}/databaseUsers/{databaseName}/{username}",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
     }
 
     async getAccessHistoryCluster(

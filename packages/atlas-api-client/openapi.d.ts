@@ -380,6 +380,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/atlas/v2/groups/{groupId}/customDBRoles/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return All Custom Roles in One Project
+         * @description Returns all custom roles for the specified project.
+         */
+        get: operations["listGroupCustomDbRoleRoles"];
+        put?: never;
+        /**
+         * Create One Custom Role
+         * @description Creates one custom role in the specified project.
+         */
+        post: operations["createGroupCustomDbRoleRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/customDBRoles/roles/{roleName}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return One Custom Role in One Project
+         * @description Returns one custom role for the specified project.
+         */
+        get: operations["getGroupCustomDbRoleRole"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove One Custom Role from One Project
+         * @description Removes one custom role from the specified project. You can't remove a custom role that would leave one or more child roles with no parent roles or actions. You also can't remove a custom role that would leave one or more database users without roles.
+         */
+        delete: operations["deleteGroupCustomDbRoleRole"];
+        options?: never;
+        head?: never;
+        /**
+         * Update One Custom Role in One Project
+         * @description Updates one custom role in the specified project.
+         */
+        patch: operations["updateGroupCustomDbRoleRole"];
+        trace?: never;
+    };
     "/api/atlas/v2/groups/{groupId}/databaseUsers": {
         parameters: {
             query?: never;
@@ -421,7 +473,11 @@ export interface paths {
         delete: operations["deleteGroupDatabaseUser"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update One Database User in One Project
+         * @description Updates one database user that belongs to the specified project.
+         */
+        patch: operations["updateGroupDatabaseUser"];
         trace?: never;
     };
     "/api/atlas/v2/groups/{groupId}/dbAccessHistory/clusters/{clusterName}": {
@@ -6425,6 +6481,121 @@ export interface components {
             | components["schemas"]["AzureDataProcessRegionView"]
             | components["schemas"]["GCPDataProcessRegionView"]
         );
+        /**
+         * Inherited Role
+         * @description Role inherited from another context for this database user.
+         */
+        DatabaseInheritedRole: {
+            /** @description Human-readable label that identifies the database on which someone grants the action to one MongoDB user. */
+            db: string;
+            /** @description Human-readable label that identifies the role inherited. Set this value to `admin` for every role except `read` or `readWrite`. */
+            role: string;
+        };
+        /**
+         * Permitted Namespace
+         * @description Namespace to which this database user has access.
+         */
+        DatabasePermittedNamespaceResource: {
+            /** @description Flag that indicates whether to grant the action on the cluster resource. If `true`, MongoDB Cloud ignores the `actions.resources.collection` and `actions.resources.db` parameters. */
+            cluster: boolean;
+            /** @description Human-readable label that identifies the collection on which you grant the action to one MongoDB user. If you don't set this parameter, you grant the action to all collections in the database specified in the `actions.resources.db` parameter. If you set `"actions.resources.cluster" : true`, MongoDB Cloud ignores this parameter. */
+            collection: string;
+            /** @description Human-readable label that identifies the database on which you grant the action to one MongoDB user. If you set `"actions.resources.cluster" : true`, MongoDB Cloud ignores this parameter. */
+            db: string;
+        };
+        /**
+         * Database Privilege Action
+         * @description Privilege action that the role grants.
+         */
+        DatabasePrivilegeAction: {
+            /**
+             * @description Human-readable label that identifies the privilege action.
+             * @enum {string}
+             */
+            action:
+                | "FIND"
+                | "INSERT"
+                | "REMOVE"
+                | "UPDATE"
+                | "BYPASS_DOCUMENT_VALIDATION"
+                | "USE_UUID"
+                | "KILL_OP"
+                | "BYPASS_DEFAULT_MAX_TIME_MS"
+                | "CREATE_COLLECTION"
+                | "CREATE_INDEX"
+                | "DROP_COLLECTION"
+                | "ENABLE_PROFILER"
+                | "KILL_ANY_CURSOR"
+                | "ANALYZE"
+                | "CHANGE_STREAM"
+                | "COLL_MOD"
+                | "COMPACT"
+                | "CONVERT_TO_CAPPED"
+                | "DROP_DATABASE"
+                | "DROP_INDEX"
+                | "RE_INDEX"
+                | "RENAME_COLLECTION_SAME_DB"
+                | "SET_USER_WRITE_BLOCK"
+                | "BYPASS_USER_WRITE_BLOCK"
+                | "LIST_SESSIONS"
+                | "KILL_ANY_SESSION"
+                | "COLL_STATS"
+                | "CONN_POOL_STATS"
+                | "DB_HASH"
+                | "DB_STATS"
+                | "GET_CMD_LINE_OPTS"
+                | "GET_LOG"
+                | "GET_PARAMETER"
+                | "GET_SHARD_MAP"
+                | "HOST_INFO"
+                | "IN_PROG"
+                | "LIST_DATABASES"
+                | "LIST_COLLECTIONS"
+                | "LIST_INDEXES"
+                | "LIST_SHARDS"
+                | "NET_STAT"
+                | "REPL_SET_GET_CONFIG"
+                | "REPL_SET_GET_STATUS"
+                | "SERVER_STATUS"
+                | "VALIDATE"
+                | "SHARDING_STATE"
+                | "TOP"
+                | "SQL_GET_SCHEMA"
+                | "SQL_SET_SCHEMA"
+                | "VIEW_ALL_HISTORY"
+                | "OUT_TO_S3"
+                | "OUT_TO_AZURE"
+                | "OUT_TO_GCS"
+                | "STORAGE_GET_CONFIG"
+                | "STORAGE_SET_CONFIG"
+                | "FLUSH_ROUTER_CONFIG"
+                | "ENABLE_SHARDING"
+                | "CHECK_METADATA_CONSISTENCY"
+                | "MOVE_CHUNK"
+                | "SPLIT_CHUNK"
+                | "ANALYZE_SHARD_KEY"
+                | "REFINE_COLLECTION_SHARD_KEY"
+                | "CLEAR_JUMBO_FLAG"
+                | "RESHARD_COLLECTION"
+                | "SHARDED_DATA_DISTRIBUTION"
+                | "GET_STREAM_PROCESSOR"
+                | "CREATE_STREAM_PROCESSOR"
+                | "PROCESS_STREAM_PROCESSOR"
+                | "MODIFY_STREAM_PROCESSOR"
+                | "START_STREAM_PROCESSOR"
+                | "STOP_STREAM_PROCESSOR"
+                | "DROP_STREAM_PROCESSOR"
+                | "SAMPLE_STREAM_PROCESSOR"
+                | "LIST_STREAM_PROCESSORS"
+                | "LIST_CONNECTIONS"
+                | "STREAM_PROCESSOR_STATS"
+                | "CREATE_SEARCH_INDEX"
+                | "DROP_SEARCH_INDEX"
+                | "LIST_SEARCH_INDEXES"
+                | "UPDATE_SEARCH_INDEX";
+            /** @description List of resources on which you grant the action. */
+            resources: components["schemas"]["DatabasePermittedNamespaceResource"][];
+        };
         /**
          * Database User Role
          * @description Range of resources available to this database user.
@@ -16346,6 +16517,20 @@ export interface components {
              */
             type: "kStemming";
         };
+        UpdateCustomDBRole: {
+            /** @description List of the individual privilege actions that the role grants. */
+            actions?: components["schemas"]["DatabasePrivilegeAction"][];
+            /** @description List of the built-in roles that this custom role inherits. */
+            inheritedRoles?: components["schemas"]["DatabaseInheritedRole"][];
+        };
+        UserCustomDBRole: {
+            /** @description List of the individual privilege actions that the role grants. */
+            actions?: components["schemas"]["DatabasePrivilegeAction"][];
+            /** @description List of the built-in roles that this custom role inherits. */
+            inheritedRoles?: components["schemas"]["DatabaseInheritedRole"][];
+            /** @description Human-readable label that identifies the role for the request. This name must be unique for this custom role in this project. */
+            roleName: string;
+        };
         /**
          * User Event Types
          * @description Unique identifier of event type.
@@ -17478,6 +17663,9 @@ export type DataMetricEventView = components["schemas"]["DataMetricEventView"];
 export type DataMetricUnits = components["schemas"]["DataMetricUnits"];
 export type DataMetricValueView = components["schemas"]["DataMetricValueView"];
 export type DataProcessRegionView = components["schemas"]["DataProcessRegionView"];
+export type DatabaseInheritedRole = components["schemas"]["DatabaseInheritedRole"];
+export type DatabasePermittedNamespaceResource = components["schemas"]["DatabasePermittedNamespaceResource"];
+export type DatabasePrivilegeAction = components["schemas"]["DatabasePrivilegeAction"];
 export type DatabaseUserRole = components["schemas"]["DatabaseUserRole"];
 export type DatadogLogIntegrationRequest = components["schemas"]["DatadogLogIntegrationRequest"];
 export type DatadogLogIntegrationResponse = components["schemas"]["DatadogLogIntegrationResponse"];
@@ -17767,6 +17955,8 @@ export type TokenFilterSpanishPluralStemming = components["schemas"]["TokenFilte
 export type TokenFilterStempel = components["schemas"]["TokenFilterStempel"];
 export type TokenFilterWordDelimiterGraph = components["schemas"]["TokenFilterWordDelimiterGraph"];
 export type TokenFilterkStemming = components["schemas"]["TokenFilterkStemming"];
+export type UpdateCustomDbRole = components["schemas"]["UpdateCustomDBRole"];
+export type UserCustomDbRole = components["schemas"]["UserCustomDBRole"];
 export type UserEventTypeViewForNdsGroup = components["schemas"]["UserEventTypeViewForNdsGroup"];
 export type UserEventViewForNdsGroup = components["schemas"]["UserEventViewForNdsGroup"];
 export type UserScope = components["schemas"]["UserScope"];
@@ -18968,6 +19158,223 @@ export interface operations {
             500: components["responses"]["internalServerError"];
         };
     };
+    listGroupCustomDbRoleRoles: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["UserCustomDBRole"][];
+                };
+            };
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    createGroupCustomDbRoleRole: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+            };
+            cookie?: never;
+        };
+        /** @description Creates one custom role in the specified project. */
+        requestBody: {
+            content: {
+                "application/vnd.atlas.2023-01-01+json": components["schemas"]["UserCustomDBRole"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["UserCustomDBRole"];
+                };
+            };
+            400: components["responses"]["badRequest"];
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            409: components["responses"]["conflict"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    getGroupCustomDbRoleRole: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Human-readable label that identifies the role for the request. This name must be unique for this custom role in this project. */
+                roleName: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["UserCustomDBRole"];
+                };
+            };
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    deleteGroupCustomDbRoleRole: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Human-readable label that identifies the role for the request. This name must be unique for this custom role in this project. */
+                roleName: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": unknown;
+                };
+            };
+            400: components["responses"]["badRequest"];
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            409: components["responses"]["conflict"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    updateGroupCustomDbRoleRole: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Human-readable label that identifies the role for the request. This name must be unique for this custom role in this project. */
+                roleName: string;
+            };
+            cookie?: never;
+        };
+        /** @description Updates one custom role in the specified project. */
+        requestBody: {
+            content: {
+                "application/vnd.atlas.2023-01-01+json": components["schemas"]["UpdateCustomDBRole"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["UserCustomDBRole"];
+                };
+            };
+            400: components["responses"]["badRequest"];
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            409: components["responses"]["conflict"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
     listGroupDatabaseUsers: {
         parameters: {
             query?: {
@@ -19112,6 +19519,70 @@ export interface operations {
             401: components["responses"]["unauthorized"];
             403: components["responses"]["forbidden"];
             404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    updateGroupDatabaseUser: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description The database against which the database user authenticates. Database users must provide both a username and authentication database to log into MongoDB. If the user authenticates with AWS IAM, x.509, LDAP, or OIDC Workload this value should be `$external`. If the user authenticates with SCRAM-SHA or OIDC Workforce, this value should be `admin`. */
+                databaseName: string;
+                /**
+                 * @description Human-readable label that represents the user that authenticates to MongoDB. The format of this label depends on the method of authentication:
+                 *
+                 *     | Authentication Method | Parameter Needed | Parameter Value | username Format |
+                 *     |---|---|---|---|
+                 *     | AWS IAM | `awsIAMType` | `ROLE` | <abbr title="Amazon Resource Name">ARN</abbr> |
+                 *     | AWS IAM | `awsIAMType` | `USER` | <abbr title="Amazon Resource Name">ARN</abbr> |
+                 *     | x.509 | `x509Type` | `CUSTOMER` | [RFC 2253](https://tools.ietf.org/html/2253) Distinguished Name |
+                 *     | x.509 | `x509Type` | `MANAGED` | [RFC 2253](https://tools.ietf.org/html/2253) Distinguished Name |
+                 *     | LDAP | `ldapAuthType` | `USER` | [RFC 2253](https://tools.ietf.org/html/2253) Distinguished Name |
+                 *     | LDAP | `ldapAuthType` | `GROUP` | [RFC 2253](https://tools.ietf.org/html/2253) Distinguished Name |
+                 *     | OIDC Workforce or Workload | `oidcAuthType` | `IDP_GROUP` | Atlas OIDC IdP ID (found in federation settings), followed by a '/', followed by a group identifier from the IdP's configured `groupsClaim`. Use when the IdP's `authorizationType` is `GROUP`. The groups claim can be a custom claim, such as `roles`. |
+                 *     | OIDC Workforce or Workload | `oidcAuthType` | `USER` | Atlas OIDC IdP ID (found in federation settings), followed by a '/', followed by a user identifier from the IdP's configured `userClaim`. Use when the IdP's `authorizationType` is `USER`. |
+                 *     | SCRAM-SHA | `awsIAMType`, `x509Type`, `ldapAuthType`, `oidcAuthType` | `NONE` | Alphanumeric string |
+                 */
+                username: string;
+            };
+            cookie?: never;
+        };
+        /** @description Updates one database user that belongs to the specified project. */
+        requestBody: {
+            content: {
+                "application/vnd.atlas.2023-01-01+json": components["schemas"]["CloudDatabaseUser"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["CloudDatabaseUser"];
+                };
+            };
+            400: components["responses"]["badRequest"];
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            409: components["responses"]["conflict"];
             429: components["responses"]["tooManyRequests"];
             500: components["responses"]["internalServerError"];
         };
