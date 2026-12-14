@@ -211,7 +211,8 @@ as `req.auth`, which both the modern and legacy paths forward as the request's
 keys on the request's verified identity; exports are scoped the same way through
 `exportsManager.view({ scope, owned })`, so a custom per-request `CliServer` must receive that
 view (`ExportsRegistry`, with the same `owned` as its connection registry) rather than the
-shared `ExportsManager`; an owned view's exports are removed when the server closes). See
+shared `ExportsManager`; an owned view's exports are removed when the server closes the view,
+and closing a view never closes the manager). See
 [Use Case 2](../MCP_SERVER_LIBRARY.md#use-case-2-request-scoped-configuration).
 
 Still may `extends StreamableHttpRunner` to customize `start()`/`close()` or bundle the

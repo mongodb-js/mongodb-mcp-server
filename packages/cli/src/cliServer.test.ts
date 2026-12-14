@@ -53,8 +53,8 @@ function makeServer(
     apiClient: ApiClient,
     {
         connectionRegistry = {} as unknown as ConnectionRegistry,
-        exportsManager = {} as unknown as ExportsManager,
-    }: { connectionRegistry?: ConnectionRegistry; exportsManager?: ExportsRegistry } = {}
+        exportsManager = {} as unknown as ExportsRegistry,
+    }: { connectionRegistry?: ConnectionRegistry; exportsManager?: ExportsRegistry | ExportsManager } = {}
 ): CliServer {
     const mcpServer = new McpServer({ name: "test-server", version: "1.0.0" });
     // `register()` wraps the SDK's existing `tools/call` handler, which a tool's
@@ -142,12 +142,12 @@ describe("validateAppConfig", () => {
 });
 
 describe("CliServer close", () => {
-    it("releases the exports view together with the connection registry, once", async () => {
+    it("closes the exports view together with the connection registry, once", async () => {
         const { apiClient } = makeApiClient();
         const closeConnections = vi.fn().mockResolvedValue(undefined);
         const connectionRegistry = { close: closeConnections } as unknown as ConnectionRegistry;
-        const release = vi.fn().mockResolvedValue(undefined);
-        const exportsManager = { release } as unknown as ExportsRegistry;
+        const closeExports = vi.fn().mockResolvedValue(undefined);
+        const exportsManager = { close: closeExports } as unknown as ExportsRegistry;
         const server = makeServer(makeConfig({ connectionString: "mongodb://localhost:27017" }), apiClient, {
             connectionRegistry,
             exportsManager,
@@ -157,6 +157,28 @@ describe("CliServer close", () => {
         await server.close();
 
         expect(closeConnections).toHaveBeenCalledTimes(1);
-        expect(release).toHaveBeenCalledTimes(1);
+        expect(closeExports).toHaveBeenCalledTimes(1);
+    });
+
+    it("uses an unscoped view when given the ExportsManager itself, and never closes the manager", async () => {
+        const { apiClient } = makeApiClient();
+        const connectionRegistry = { close: vi.fn().mockResolvedValue(undefined) } as unknown as ConnectionRegistry;
+        const closeView = vi.fn().mockResolvedValue(undefined);
+        const view = { close: closeView } as unknown as ExportsRegistry;
+        const createView = vi.fn().mockReturnValue(view);
+        const closeManager = vi.fn().mockResolvedValue(undefined);
+        const manager = { view: createView, close: closeManager } as unknown as ExportsManager;
+        const server = makeServer(makeConfig({ connectionString: "mongodb://localhost:27017" }), apiClient, {
+            connectionRegistry,
+            exportsManager: manager,
+        });
+
+        expect(createView).toHaveBeenCalledExactlyOnceWith();
+        expect(server.exportsManager).toBe(view);
+
+        await server.close();
+
+        expect(closeView).toHaveBeenCalledTimes(1);
+        expect(closeManager).not.toHaveBeenCalled();
     });
 });

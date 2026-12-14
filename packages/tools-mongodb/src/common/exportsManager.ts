@@ -73,12 +73,10 @@ export type StoredExport = ReadyExport | InProgressExport;
 export type AvailableExport = Pick<StoredExport, "exportName" | "exportTitle" | "exportURI" | "exportPath">;
 
 /**
- * The exports surface a request-scoped server uses: create, list and read the
- * exports of one scope, and release them when the server closes. Implemented
- * by {@link ExportsManager} itself (the unscoped scope, for single-client
- * transports such as stdio) and by the views returned from
- * {@link ExportsManager.view} (one connection scope, for multi-client
- * transports such as HTTP).
+ * What a server gets to work with exports: create, list and read the exports of
+ * one scope, and close when the server closes. Returned by
+ * {@link ExportsManager.view}; a server never holds the {@link ExportsManager}
+ * itself, so closing a server can never shut down the manager.
  */
 export interface ExportsRegistry {
     /** The ready, unexpired exports of this registry's scope. */
@@ -91,15 +89,21 @@ export interface ExportsRegistry {
      * Called when the server using this registry closes. For an owned view
      * (see {@link ExportsManager.view}) it removes the scope's exports: ready
      * exports are deleted, in-progress exports are aborted and their partial
-     * files deleted. For an unowned view and for the manager itself it does
-     * nothing.
+     * files deleted. For an unowned view it does nothing. It never closes the
+     * {@link ExportsManager}.
      */
-    release(): Promise<void>;
+    close(): Promise<void>;
+    /**
+     * The manager's events. They cover the exports of every scope, so they must
+     * not be forwarded to clients unfiltered, and only long-lived servers
+     * (stdio, dry-run) should subscribe.
+     */
+    readonly events: Pick<EventEmitter<ExportsManagerEvents>, "on" | "off" | "once">;
 }
 
 export type ExportsManagerEvents = {
     closed: [];
-    /** An export was removed after being available (expired or released). Payload: the export URI. */
+    /** An export was removed after being available (expired, or its owned view closed). Payload: the export URI. */
     "export-expired": [string];
     /** An export became available. Payload: the export URI. */
     "export-available": [string];
@@ -112,19 +116,21 @@ type ScopeKey = string | undefined;
  * Process-wide store of exported data, partitioned by connection scope.
  *
  * Each export belongs to exactly one scope, and is listed, read and replaced
- * only through that scope. The manager's own `availableExports`, `readExport`
- * and `createJSONExport` act on the unscoped scope (stdio, dry-run). A server
- * that serves several clients (HTTP) must hand each request-scoped server
- * `view({ scope, owned })` with the same scope and ownership as its connection
- * registry; `createServerFromConfig` does this.
+ * only through that scope. Servers get a view, never the manager:
+ * `view()` for single-client transports (stdio, dry-run; the unscoped scope),
+ * and `view({ scope, owned })` with the same scope and ownership as the
+ * connection registry for multi-client transports (HTTP);
+ * `createServerFromConfig` does this. The manager's own `availableExports`,
+ * `readExport` and `createJSONExport` act on the unscoped scope.
  *
  * Exports are removed when they expire (`exportTimeoutMs`), when an owned view
- * is released, or when the manager closes.
+ * is closed, or when the manager closes. {@link ExportsManager.close} shuts
+ * down exports for the whole process.
  *
  * Events on the shared manager cover exports of every scope and are not meant
  * to be forwarded to the clients unfiltered.
  */
-export class ExportsManager extends EventEmitter<ExportsManagerEvents> implements ExportsRegistry {
+export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
     /** Exports by scope, then by export name. A scope's map is deleted with its last export. */
     private readonly scopes = new Map<ScopeKey, Map<StoredExport["exportName"], StoredExport>>();
     /**
@@ -157,19 +163,16 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
     }
 
     /**
-     * Returns an {@link ExportsRegistry} for `scope`: it creates, lists and
-     * reads only that scope's exports, and another scope's export behaves
-     * exactly like a missing one (including for name reuse). `owned` mirrors
-     * the connection registry: when the server holding an owned view closes,
-     * `release()` removes the scope's exports; an unowned view's `release()`
-     * does nothing. Without a scope, the manager itself is returned.
+     * Returns an {@link ExportsRegistry} for `scope` (without a scope: the
+     * unscoped scope, for stdio and dry-run). It creates, lists and reads only
+     * that scope's exports, and another scope's export behaves exactly like a
+     * missing one (including for name reuse). `owned` mirrors the connection
+     * registry: closing an owned view removes the scope's exports; closing an
+     * unowned or unscoped view does nothing.
      *
      * Views hold no state: every call looks the scope up in the manager.
      */
     public view({ scope, owned = false }: { scope?: string; owned?: boolean } = {}): ExportsRegistry {
-        if (scope === undefined) {
-            return this;
-        }
         const listScopedExports = (): AvailableExport[] => this.listExports(scope);
         return {
             get availableExports(): AvailableExport[] {
@@ -179,7 +182,8 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
                 this.readScopedExport(exportName, scope),
             createJSONExport: (params: CreateJSONExportParams): Promise<AvailableExport> =>
                 this.createScopedExport(params, scope),
-            release: (): Promise<void> => (owned ? this.releaseScope(scope) : Promise.resolve()),
+            close: (): Promise<void> => (owned && scope !== undefined ? this.releaseScope(scope) : Promise.resolve()),
+            events: this,
         };
     }
 
@@ -193,11 +197,6 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
 
     public createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport> {
         return this.createScopedExport(params, undefined);
-    }
-
-    /** The unscoped scope lives as long as the manager; use {@link ExportsManager.close} to shut down. */
-    public release(): Promise<void> {
-        return Promise.resolve();
     }
 
     private isReady(storedExport: StoredExport): storedExport is ReadyExport {
@@ -461,7 +460,7 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
         return this.removeFile({ scope, filePath: storedExport.exportPath, logId: LogId.exportCleanupError });
     }
 
-    /** Removes an owned scope's exports (see {@link ExportsRegistry.release}). */
+    /** Removes an owned scope's exports (see {@link ExportsRegistry.close}). */
     private async releaseScope(scope: string): Promise<void> {
         const bucket = this.scopes.get(scope);
         if (bucket) {

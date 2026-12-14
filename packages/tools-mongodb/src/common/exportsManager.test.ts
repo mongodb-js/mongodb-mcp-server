@@ -635,8 +635,14 @@ describe("ExportsManager unit test", () => {
             return expired;
         }
 
-        it("should return the manager itself when no scope is given", () => {
-            expect(manager.view()).toBe(manager);
+        it("should give a view of the unscoped exports when no scope is given", async () => {
+            const unscoped = manager.view();
+            const created = await createReady(unscoped);
+
+            expect(unscoped).not.toBe(manager);
+            expect(unscoped.availableExports).toEqual(manager.availableExports);
+            expect((await manager.readExport(created.exportName)).content).toContain("secret");
+            expect(unscoped.events).toBe(manager);
         });
 
         it("should list and read an export only from the scope that created it", async () => {
@@ -662,7 +668,7 @@ describe("ExportsManager unit test", () => {
         });
 
         it("should keep unscoped and scoped exports apart", async () => {
-            const unscoped = await createReady(manager);
+            const unscoped = await createReady(manager.view());
             const scoped = await createReady(manager.view({ scope: "alice" }));
             const alice = manager.view({ scope: "alice" });
 
@@ -727,10 +733,10 @@ describe("ExportsManager unit test", () => {
             });
 
             it("without a scope, including names that leave the exports directory", async () => {
-                const exportsDirectory = path.dirname((await createReady(manager)).exportPath);
+                const exportsDirectory = path.dirname((await createReady(manager.view())).exportPath);
 
-                await attempt(manager, "../outside.json");
-                await attempt(manager, "..%2Foutside.json");
+                await attempt(manager.view(), "../outside.json");
+                await attempt(manager.view(), "..%2Foutside.json");
 
                 expect(await fileExists(path.join(path.dirname(exportsDirectory), "outside.json"))).toEqual(false);
             });
@@ -921,7 +927,7 @@ describe("ExportsManager unit test", () => {
                 const target = withManager({});
                 const alice = target.view({ scope: "alice", owned: true });
                 await createReady(alice);
-                void alice.release(); // queues a slow file deletion
+                void alice.close(); // queues a slow file deletion
                 const { cursor } = createDummyFindCursor([{ name: "late" }]);
                 const late = await alice.createJSONExport({
                     input: cursor,
@@ -938,7 +944,7 @@ describe("ExportsManager unit test", () => {
             });
         });
 
-        describe("#release", () => {
+        describe("view close (owned scope)", () => {
             it("should remove an owned scope's ready and in-progress exports and its directory", async () => {
                 const expired = collectExpired(manager);
                 const alice = manager.view({ scope: "alice", owned: true });
@@ -951,7 +957,7 @@ describe("ExportsManager unit test", () => {
                     jsonExportFormat: "relaxed",
                 });
 
-                await alice.release();
+                await alice.close();
 
                 await expect(alice.readExport(ready.exportName)).rejects.toThrow(notFound);
                 await expect(alice.readExport(inProgress.exportName)).rejects.toThrow(notFound);
@@ -968,7 +974,7 @@ describe("ExportsManager unit test", () => {
                 expect(internals(manager).scopes.has("alice")).toEqual(false);
             });
 
-            it("should wait for an earlier release's file deletions when released again", async () => {
+            it("should wait for an earlier close's file deletions when closed again", async () => {
                 const alice = manager.view({ scope: "alice", owned: true });
                 const created = await createReady(alice);
                 const unlink = fs.unlink.bind(fs);
@@ -977,8 +983,8 @@ describe("ExportsManager unit test", () => {
                     return unlink(filePath);
                 });
                 try {
-                    void alice.release();
-                    await alice.release();
+                    void alice.close();
+                    await alice.close();
 
                     expect(await fileExists(created.exportPath)).toEqual(false);
                 } finally {
@@ -992,24 +998,26 @@ describe("ExportsManager unit test", () => {
                 const alice = manager.view({ scope: "alice", owned: true });
                 await createReady(alice);
 
-                await alice.release();
+                await alice.close();
 
                 expect((await bob.readExport(fromBob.exportName)).content).toContain("secret");
             });
 
-            it("should do nothing for an unowned view or the manager itself", async () => {
+            it("should do nothing for an unowned or unscoped view, and never close the manager", async () => {
                 const shared = manager.view({ scope: "shared" });
                 const scoped = await createReady(shared);
-                const unscoped = await createReady(manager);
+                const unscopedView = manager.view({ owned: true });
+                const unscoped = await createReady(unscopedView);
 
-                await shared.release();
-                await manager.release();
+                await shared.close();
+                await unscopedView.close();
 
                 expect((await shared.readExport(scoped.exportName)).content).toContain("secret");
                 expect((await manager.readExport(unscoped.exportName)).content).toContain("secret");
+                expect(() => manager.availableExports).not.toThrow();
             });
 
-            it("should keep a same-name export created right after releasing the in-progress one", async () => {
+            it("should keep a same-name export created right after closing the view of the in-progress one", async () => {
                 const alice = manager.view({ scope: "alice", owned: true });
                 const exportName = "reused.json";
                 const { cursor: slowCursor } = createDummyFindCursorWithDelay(
@@ -1023,10 +1031,10 @@ describe("ExportsManager unit test", () => {
                     jsonExportFormat: "relaxed",
                 });
 
-                // Releasing frees the name while the old write is still being aborted.
-                const released = alice.release();
+                // Closing the owned view frees the name while the old write is still being aborted.
+                const closing = alice.close();
                 const created = await createReady(alice, { exportName, docs: [{ version: "new" }] });
-                await released;
+                await closing;
                 // Let the aborted write's clean-up run, if it has not already.
                 await sleep(500);
 
@@ -1035,11 +1043,11 @@ describe("ExportsManager unit test", () => {
                 expect((await alice.readExport(exportName)).content).toContain('"new"');
             });
 
-            it("should allow a new export in the scope right after a release", async () => {
+            it("should allow a new export in the scope right after a close", async () => {
                 const alice = manager.view({ scope: "alice", owned: true });
                 await createReady(alice);
 
-                await alice.release();
+                await alice.close();
                 const created = await createReady(alice, { docs: [{ name: "after" }] });
 
                 expect((await alice.readExport(created.exportName)).content).toContain('"after"');

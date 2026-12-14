@@ -1079,10 +1079,11 @@ describe("createServerFromConfig export scoping", () => {
         });
     });
 
-    it("hands the unscoped exports manager to servers without a request (stdio)", async () => {
+    it("hands an unscoped, unowned export view to servers without a request (stdio)", async () => {
         const config = UserConfigSchema.parse({ transport: "stdio", telemetry: "disabled" });
 
         const { exports, sharedServices } = await serverExports(config);
-        expect(exports).toBe(sharedServices.exportsManager);
+        expect(exports).not.toBe(sharedServices.exportsManager);
+        expect(exports).toEqual({ exportsScope: undefined, exportsOwned: undefined });
     });
 });

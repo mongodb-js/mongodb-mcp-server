@@ -369,7 +369,7 @@ export interface CliServerOptions<TMetrics extends DefaultMetricDefinitions = De
     connectionRegistry: ConnectionRegistry;
     // (undocumented)
     elicitation: Elicitation;
-    exportsManager: ExportsRegistry;
+    exportsManager: ExportsRegistry | ExportsManager;
     // (undocumented)
     keychain: Keychain;
     // (undocumented)
@@ -654,7 +654,7 @@ export class ExportedData {
 }
 
 // @public
-export class ExportsManager extends EventEmitter<ExportsManagerEvents> implements ExportsRegistry {
+export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
     // (undocumented)
     get availableExports(): AvailableExport[];
     // (undocumented)
@@ -674,7 +674,6 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
         content: string;
         docsTransformed: number;
     }>;
-    release(): Promise<void>;
     view(input?: {
         scope?: string;
         owned?: boolean;
@@ -684,12 +683,13 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
 // @public
 export interface ExportsRegistry {
     readonly availableExports: AvailableExport[];
+    close(): Promise<void>;
     createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
+    readonly events: Pick<EventEmitter<ExportsManagerEvents>, "on" | "off" | "once">;
     readExport(exportName: string): Promise<{
         content: string;
         docsTransformed: number;
     }>;
-    release(): Promise<void>;
 }
 
 export { Gauge }

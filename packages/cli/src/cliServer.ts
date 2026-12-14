@@ -4,7 +4,7 @@ import type { LogLevel } from "@mongodb-js/mcp-types";
 import { MCP_LOG_LEVELS, LogId, clientTelemetryProperties, protocolTelemetryProperties } from "@mongodb-js/mcp-core";
 import type { CallToolResult, IUIRegistry } from "@mongodb-js/mcp-types";
 import type { CompositeLogger, Keychain } from "@mongodb-js/mcp-core";
-import type { ConnectionRegistry, ExportsRegistry } from "@mongodb-js/mcp-tools-mongodb";
+import type { ConnectionRegistry, ExportsManager, ExportsRegistry } from "@mongodb-js/mcp-tools-mongodb";
 import { type ConnectionErrorHandler } from "@mongodb-js/mcp-tools-mongodb";
 import type { Elicitation } from "@mongodb-js/mcp-core";
 import type {
@@ -34,14 +34,19 @@ export interface CliServerOptions<TMetrics extends DefaultMetricDefinitions = De
     keychain: Keychain;
     connectionRegistry: ConnectionRegistry;
     /**
-     * The exports this server can create, list and read. Pass the shared
-     * `ExportsManager` itself only for single-client transports (stdio,
-     * dry-run). For HTTP, pass `exportsManager.view({ scope, owned })` keyed by the
-     * same scope as the connection registry, so clients cannot list or read
-     * each other's exports, and with the same `owned` so the scope's exports
-     * are removed when this server closes; `createServerFromConfig` does this.
+     * The exports this server can create, list and read: a view from the shared
+     * `ExportsManager`, never the manager itself. Use `exportsManager.view()`
+     * for single-client transports (stdio, dry-run). For HTTP, use
+     * `exportsManager.view({ scope, owned })` with the same scope as the
+     * connection registry, so clients cannot list or read each other's
+     * exports, and the same `owned`, so closing this server removes an owned
+     * scope's exports; `createServerFromConfig` does this.
+     *
+     * Passing the `ExportsManager` itself is deprecated: the server then uses
+     * `exportsManager.view()` (the unscoped scope), so closing the server never
+     * shuts down the manager.
      */
-    exportsManager: ExportsRegistry;
+    exportsManager: ExportsRegistry | ExportsManager;
     apiClient: ApiClient;
     connectionErrorHandler: ConnectionErrorHandler;
     atlasLocalClient?: AtlasLocalClient;
@@ -165,7 +170,7 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
         this.logger = logger;
         this.keychain = keychain;
         this.connectionRegistry = connectionRegistry;
-        this.exportsManager = exportsManager;
+        this.exportsManager = isExportsManager(exportsManager) ? exportsManager.view() : exportsManager;
         this.apiClient = apiClient;
         this.connectionErrorHandler = connectionErrorHandler;
         this.atlasLocalClient = atlasLocalClient;
@@ -298,7 +303,7 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
             // closes via {@link CliServer.close} → mcpServer.close()) is fine.
             // The exports view follows the same ownership rule.
             void this.connectionRegistry.close().catch(() => undefined);
-            void this.exportsManager.release().catch(() => undefined);
+            void this.exportsManager.close().catch(() => undefined);
         };
 
         this.mcpServer.server.onerror = (error: Error): void => {
@@ -330,7 +335,7 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
         this.closed = true;
         await this.mcpServer.close();
         await this.connectionRegistry.close().catch(() => undefined);
-        await this.exportsManager.release().catch(() => undefined);
+        await this.exportsManager.close().catch(() => undefined);
     }
 
     public sendResourceListChanged(): void {
@@ -414,4 +419,12 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
     public get clientInfo(): Implementation | undefined {
         return this.mcpServer.server.getClientVersion();
     }
+}
+
+/**
+ * Whether `exports` is the shared manager rather than a view. Checked by shape,
+ * not `instanceof`, so it also holds when two copies of the package are loaded.
+ */
+function isExportsManager(exports: ExportsRegistry | ExportsManager): exports is ExportsManager {
+    return typeof (exports as Partial<ExportsManager>).view === "function";
 }

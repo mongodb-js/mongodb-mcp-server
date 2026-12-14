@@ -536,7 +536,7 @@ export class EventCache<T extends TelemetryBaseEvent = TelemetryBaseEvent> {
 export type EventMap<T> = Record<keyof T, any[]>;
 
 // @public
-export class ExportsManager extends EventEmitter<ExportsManagerEvents> implements ExportsRegistry {
+export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
     // (undocumented)
     get availableExports(): AvailableExport[];
     // (undocumented)
@@ -556,7 +556,6 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> implement
         content: string;
         docsTransformed: number;
     }>;
-    release(): Promise<void>;
     view(input?: {
         scope?: string;
         owned?: boolean;
@@ -581,12 +580,13 @@ export type ExportsManagerOptions = {
 // @public
 export interface ExportsRegistry {
     readonly availableExports: AvailableExport[];
+    close(): Promise<void>;
     createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
+    readonly events: Pick<EventEmitter<ExportsManagerEvents>, "on" | "off" | "once">;
     readExport(exportName: string): Promise<{
         content: string;
         docsTransformed: number;
     }>;
-    release(): Promise<void>;
 }
 
 // @public

@@ -353,7 +353,9 @@ export function createServerFromConfig({
     // servers (the global scope, an embedder's per-user scope) survives one of
     // them closing.
     let requestConnectionRegistry: ConnectionRegistry = connectionRegistry;
-    let requestExports: ExportsRegistry = exportsManager;
+    // Servers always get a view, never the manager: closing a server must not
+    // shut down exports for the whole process.
+    let requestExports: ExportsRegistry = exportsManager.view();
     if (request) {
         if (!connectionScope) {
             throw new Error(
@@ -370,7 +372,7 @@ export function createServerFromConfig({
         // sessionful path, whose server lives for the whole session: their
         // exports are removed when the session ends. On the sessionless path a
         // server lives for one request, but its scope (client-supplied session id
-        // or global) is not owned, so release does nothing and exports survive
+        // or global) is not owned, so closing its view does nothing and exports survive
         // across requests until they expire (`exportTimeoutMs`) or the server
         // shuts down.
         requestExports = exportsManager.view({ scope: requestScope, owned });
