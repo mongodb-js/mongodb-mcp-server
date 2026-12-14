@@ -61,7 +61,7 @@ export class ExplainTool extends MongoDBToolBase {
         return ExplainOutputSchema;
     }
 
-    static operationType: OperationType = "metadata";
+    static operationType: OperationType = "read";
 
     protected async execute(
         { connectionId, database, collection, method: methods, verbosity }: ToolArgs<ReturnType<typeof this.argsShape>>,
