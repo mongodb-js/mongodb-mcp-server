@@ -105,9 +105,11 @@ const CLUSTER_FIELDS = {
     },
     dbRole: {
         title: "Database Role",
-        description:
-            "Built-in role to execute with, e.g. 'read' or 'readWriteAnyDatabase' (applied as type BUILT_IN). " +
-            "For a custom role, pass connectionConfig.dbRoleToExecute = { role, type: 'CUSTOM' } explicitly.",
+        description: "Built-in role to execute with, e.g. 'read' or 'readWriteAnyDatabase'.",
+    },
+    dbRoleCustom: {
+        title: "Database Role",
+        description: "Custom role name to execute with (applied as type CUSTOM).",
     },
 } as const satisfies Record<string, FieldSchema>;
 
@@ -730,9 +732,12 @@ export class StreamsBuildTool extends StreamsToolBase {
         // dbRoleToExecute (no role name) still counts as missing.
         const dbRoleToExecute = config.dbRoleToExecute as { role?: unknown; type?: unknown } | undefined;
         const hasDbRole = typeof dbRoleToExecute?.role === "string" && dbRoleToExecute.role.length > 0;
+        // The elicited role must be described honestly: when the caller already
+        // typed the role as CUSTOM, the answer is applied as a custom role.
+        const dbRoleField = dbRoleToExecute?.type === "CUSTOM" ? CLUSTER_FIELDS.dbRoleCustom : CLUSTER_FIELDS.dbRole;
         const missingFields = StreamsBuildTool.collectMissingFields([
             { key: "clusterName", present: !!config.clusterName, schema: CLUSTER_FIELDS.clusterName },
-            { key: "dbRole", present: hasDbRole, schema: CLUSTER_FIELDS.dbRole },
+            { key: "dbRole", present: hasDbRole, schema: dbRoleField },
         ]);
 
         if (missingFields.length === 0) {

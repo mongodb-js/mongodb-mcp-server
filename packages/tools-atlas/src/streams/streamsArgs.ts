@@ -146,7 +146,7 @@ export const ConnectionConfig = z
             })
             .optional()
             .describe(
-                "Database role to execute with. If omitted, the tool asks for the role name (applied as type BUILT_IN). Pass {role, type: 'CUSTOM'} explicitly for custom roles."
+                "Database role to execute with. If omitted, the tool asks for the role name. A role passed without a type is applied as type BUILT_IN; pass {role, type: 'CUSTOM'} for custom roles."
             ),
         // AWS (S3, Kinesis, Lambda)
         aws: z
