@@ -339,6 +339,30 @@ const ServerConfigSchema = z.object({
         )
         .register(configRegistry, { overrideBehavior: "not-allowed" })
         .register(argMetadata, { deprecationReplacement: "timeoutMs" }),
+    readPreference: z
+        .enum(["primary", "primaryPreferred", "secondary", "secondaryPreferred", "nearest"])
+        .optional()
+        .describe(
+            "The read preference used for MongoDB connections. Defaults to 'secondaryPreferred' when unset. A readPreference set in the connection string takes precedence."
+        )
+        .register(configRegistry, { overrideBehavior: "not-allowed" }),
+    writeConcern: z
+        .union([
+            z.enum(["majority"]),
+            // Command line arguments and environment variables arrive as strings.
+            // Unacknowledged writes (w: 0) are rejected: the write tools report
+            // counts that the server only returns for acknowledged writes.
+            z
+                .string()
+                .regex(/^[1-9]\d*$/, "writeConcern must be 'majority' or a positive integer")
+                .transform(Number),
+            z.number().int().min(1, "writeConcern must be 'majority' or a positive integer"),
+        ])
+        .optional()
+        .describe(
+            "The write concern 'w' value used for MongoDB connections: 'majority' or the number of members (at least 1) that must acknowledge a write. Defaults to 'majority' when unset. A 'w' set in the connection string takes precedence."
+        )
+        .register(configRegistry, { overrideBehavior: "not-allowed" }),
     queryCountTimeoutMs: z.coerce
         .number()
         .int()

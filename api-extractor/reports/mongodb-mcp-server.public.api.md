@@ -27,6 +27,7 @@ import { McpHttpHandler } from '@modelcontextprotocol/server';
 import { McpServer } from '@modelcontextprotocol/server';
 import { MongoClient } from 'mongodb';
 import { NodeDriverServiceProvider } from '@mongosh/service-provider-node-driver';
+import { ReadPreferenceMode } from 'mongodb';
 import type { ReadResourceCallback } from '@modelcontextprotocol/server';
 import { Registry } from 'prom-client';
 import type { RequestMeta } from '@modelcontextprotocol/server';
@@ -36,6 +37,7 @@ import type { ServerContext } from '@modelcontextprotocol/server';
 import { NodeStreamableHTTPServerTransport as StreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import { ToolAnnotations } from '@modelcontextprotocol/server';
 import type { Transport } from '@modelcontextprotocol/server';
+import { WriteConcernSettings } from 'mongodb';
 import { z } from 'zod';
 import { ZodRawShape } from 'zod';
 
@@ -1177,6 +1179,16 @@ export const UserConfigSchema: z.ZodObject<{
     maxDocumentsPerQuery: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     timeoutMs: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
     maxTimeMS: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
+    readPreference: z.ZodOptional<z.ZodEnum<{
+        primary: "primary";
+        primaryPreferred: "primaryPreferred";
+        secondary: "secondary";
+        secondaryPreferred: "secondaryPreferred";
+        nearest: "nearest";
+    }>>;
+    writeConcern: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
+        majority: "majority";
+    }>, z.ZodPipe<z.ZodString, z.ZodTransform<number, string>>, z.ZodNumber]>>;
     queryCountTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     queryCountMaxTimeMsCap: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
     aggregationCountTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
