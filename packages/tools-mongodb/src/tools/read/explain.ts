@@ -10,9 +10,9 @@ import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData, ToolArgumentValidationE
 import { z } from "zod";
 import { zSingleDiscriminatedUnion } from "../../args.js";
 import type { Document } from "mongodb";
-import { AggregateArgs } from "../read/aggregate.js";
-import { FindArgs } from "../read/find.js";
-import { CountArgs } from "../read/count.js";
+import { AggregateArgs } from "./aggregate.js";
+import { FindArgs } from "./find.js";
+import { CountArgs } from "./count.js";
 import { assertNoWriteStages } from "../../helpers/mqlGuards.js";
 
 const verbosityEnum = z.enum(["queryPlanner", "queryPlannerExtended", "executionStats", "allPlansExecution"]);
@@ -61,7 +61,7 @@ export class ExplainTool extends MongoDBToolBase {
         return ExplainOutputSchema;
     }
 
-    static operationType: OperationType = "metadata";
+    static operationType: OperationType = "read";
 
     protected async execute(
         { connectionId, database, collection, method: methods, verbosity }: ToolArgs<ReturnType<typeof this.argsShape>>,

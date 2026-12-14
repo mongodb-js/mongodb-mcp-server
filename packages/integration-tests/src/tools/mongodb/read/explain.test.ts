@@ -17,7 +17,7 @@ describeWithMongoDB({
             name: "explain",
             description:
                 "Returns statistics describing the execution of the winning plan chosen by the query optimizer for the evaluated method. Pipelines with $out or $merge stages are not accepted, because explain never writes.",
-            operationType: "metadata",
+            operationType: "read",
             parameters: [
                 ...databaseCollectionParameters,
                 {
