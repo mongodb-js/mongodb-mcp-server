@@ -109,7 +109,7 @@ export function missingSourceNote(source: string, database: string): string {
  * The server stores collations expanded and adds server-generated fields (e.g. `version`). Keep only
  * the keys the collation schema accepts, so that a printed collation can be passed back as is.
  */
-export function toCollationInput(collation: Record<string, unknown>): Record<string, unknown> {
+function toCollationInput(collation: Record<string, unknown>): Record<string, unknown> {
     const accepted = new Set(COLLATION_KEYS);
     return Object.fromEntries(Object.entries(collation).filter(([key]) => accepted.has(key)));
 }

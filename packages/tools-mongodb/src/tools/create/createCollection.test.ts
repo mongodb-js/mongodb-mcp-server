@@ -303,6 +303,25 @@ describe("CreateCollectionTool collections and argument errors", () => {
         );
     });
 
+    it("keeps BSON types in the pipeline it returns, and passes the BSON pipeline to MongoDB", async () => {
+        const provider = {
+            listCollections: vi.fn().mockResolvedValue([{ name: "src" }]),
+            createCollection: vi.fn().mockResolvedValue(undefined),
+        };
+        const { execute } = setup(provider);
+        const pipeline = [{ $match: { d: { $gt: new Date("2020-01-01T00:00:00Z") } } }];
+
+        const result = await execute(
+            { connectionId: "conn", database: "db", collection: "v", viewOn: "src", pipeline },
+            {}
+        );
+
+        expect(provider.createCollection).toHaveBeenCalledWith("db", "v", { viewOn: "src", pipeline });
+        expect(result.structuredContent?.pipeline).toEqual([
+            { $match: { d: { $gt: { $date: expect.anything() as unknown } } } },
+        ]);
+    });
+
     it("creates a plain collection without options", async () => {
         const provider = { listCollections: vi.fn(), createCollection: vi.fn().mockResolvedValue(undefined) };
         const { execute } = setup(provider);

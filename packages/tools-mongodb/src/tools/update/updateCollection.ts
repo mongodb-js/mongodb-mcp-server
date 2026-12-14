@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ANY_ARRAY_ITEMS } from "@mongodb-js/mcp-core";
+import { ANY_ARRAY_ITEMS, formatUntrustedData } from "@mongodb-js/mcp-core";
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type {
     CallToolResult,
@@ -9,6 +9,7 @@ import type {
 } from "@mongodb-js/mcp-types";
 import { connectionScopedArgsShape, MongoDBToolBase, type IMongoDBConfig } from "../../mongodbTool.js";
 import { AnyAggregateStage } from "../../mongodbSchemas.js";
+import { bsonToJson } from "../../helpers/bsonToJson.js";
 import { ErrorCodes, MongoDBError } from "../../common/errors.js";
 import {
     checkSourceExists,
@@ -177,12 +178,13 @@ export class UpdateCollectionTool extends MongoDBToolBase {
         },
         context: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
-        const operationOptions = await this.getOperationOptions(context.request, connectionId);
         if (pipeline !== undefined) {
             this.assertMqlIsAllowed(this.resolveConfig(context), pipeline);
         }
 
         const provider = await this.resolveConnection(connectionId);
+        // After resolving the connection: on a lazy connection the time limit is only known by then.
+        const operationOptions = await this.getOperationOptions(context.request, connectionId);
 
         const sourceExists =
             viewOn !== undefined
@@ -205,18 +207,29 @@ export class UpdateCollectionTool extends MongoDBToolBase {
         // including an abort, is swallowed: the view has already been changed, so this must not report a failure.
         const updated = await findNamespace(provider, { database, name: collection, options: operationOptions });
         const currentViewOn = updated?.viewOn ?? viewOn;
-        const currentPipeline = updated?.pipeline ?? pipeline;
+        // The pipeline argument is parsed into BSON, so it is converted back to keep types such as dates.
+        const currentPipeline = updated?.pipeline ?? (pipeline !== undefined ? bsonToJson(pipeline) : undefined);
 
+        // Plain text only has the viewOn the caller passed. A source read back from the database is untrusted.
         let text = `View "${collection}" updated in database "${database}".`;
-        if (currentViewOn !== undefined) {
-            text += ` It is now defined on "${currentViewOn}".`;
+        if (viewOn !== undefined) {
+            text += ` It is now defined on "${viewOn}".`;
         }
         if (sourceExists === false && viewOn !== undefined) {
             text += ` ${missingSourceNote(viewOn, database)}`;
         }
 
+        const sourceFromDatabase =
+            viewOn === undefined && updated?.viewOn !== undefined
+                ? formatUntrustedData(
+                      this.server.config,
+                      `View "${collection}" updated in database "${database}". Its source is given below:`,
+                      JSON.stringify({ viewOn: updated.viewOn })
+                  )
+                : undefined;
+
         return {
-            content: [{ type: "text", text }],
+            content: sourceFromDatabase ?? [{ type: "text", text }],
             structuredContent: {
                 database,
                 collection,

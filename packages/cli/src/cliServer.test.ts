@@ -91,13 +91,17 @@ describe("CliServer deprecated tools", () => {
 
     async function callTool(
         name: string,
-        { withUpdateCollection }: { withUpdateCollection: boolean }
+        { withUpdateCollection, enabled = true }: { withUpdateCollection: boolean; enabled?: boolean }
     ): Promise<{ content: { text: string }[]; isError?: boolean }> {
         const { apiClient } = makeApiClient();
         const server = makeServer(makeConfig(), apiClient);
         await server.register();
         if (withUpdateCollection) {
-            server.tools.push({ name: "update-collection", normalizeRawArgs: (a: unknown) => a } as AnyToolBase);
+            server.tools.push({
+                name: "update-collection",
+                normalizeRawArgs: (a: unknown) => a,
+                isEnabled: () => enabled,
+            } as AnyToolBase);
         }
         const handlers = (server as unknown as { mcpServer: McpServer }).mcpServer.server["_requestHandlers"] as Map<
             string,
@@ -123,6 +127,11 @@ describe("CliServer deprecated tools", () => {
 
     it("keeps the usual unknown-tool error when update-collection is not registered", async () => {
         const result = await callTool("rename-collection", { withUpdateCollection: false });
+        expect(JSON.stringify(result)).not.toContain(message);
+    });
+
+    it("keeps the usual unknown-tool error when update-collection is registered but disabled", async () => {
+        const result = await callTool("rename-collection", { withUpdateCollection: true, enabled: false });
         expect(JSON.stringify(result)).not.toContain(message);
     });
 

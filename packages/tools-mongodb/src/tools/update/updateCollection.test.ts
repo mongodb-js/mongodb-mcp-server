@@ -26,7 +26,13 @@ function setup(
         disabledTools = [] as string[],
         disableServerSideJs = false,
         operationTimeoutMs,
-    }: { disabledTools?: string[]; disableServerSideJs?: boolean; operationTimeoutMs?: number } = {}
+        lazyConnection = false,
+    }: {
+        disabledTools?: string[];
+        disableServerSideJs?: boolean;
+        operationTimeoutMs?: number;
+        lazyConnection?: boolean;
+    } = {}
 ): {
     execute: Execute;
     abort: () => void;
@@ -35,8 +41,17 @@ function setup(
 } {
     const tool = Object.create(UpdateCollectionTool.prototype) as Record<string, unknown>;
     tool.name = "update-collection";
-    tool.resolveConnection = vi.fn().mockResolvedValue(provider);
-    tool.peekConnection = vi.fn().mockResolvedValue(operationTimeoutMs ? { operationTimeoutMs } : undefined);
+    // With a lazy connection, the time limit is only known once the connection has been resolved.
+    let resolved = false;
+    tool.resolveConnection = vi.fn().mockImplementation(() => {
+        resolved = true;
+        return Promise.resolve(provider);
+    });
+    tool.peekConnection = vi
+        .fn()
+        .mockImplementation(() =>
+            Promise.resolve(operationTimeoutMs && (resolved || !lazyConnection) ? { operationTimeoutMs } : undefined)
+        );
     tool.getConnectionInfoMetadata = vi.fn().mockReturnValue({});
     tool.server = {
         config: { disableServerSideJs, readOnly: false, disabledTools },
@@ -301,6 +316,71 @@ describe("UpdateCollectionTool execute", () => {
         for (const call of provider.listCollections.mock.calls) {
             expect(call[2]).toEqual({ signal: expect.any(AbortSignal) as unknown, maxTimeMS: 5000 });
         }
+    });
+
+    it("gets the time limit of a lazy connection into the source check and the read-back", async () => {
+        const provider = {
+            listCollections: vi.fn().mockResolvedValue([{ name: "src" }]),
+            runCommandWithCheck: vi.fn().mockResolvedValue({ ok: 1 }),
+        };
+        const { execute } = setup(provider, { operationTimeoutMs: 5000, lazyConnection: true });
+
+        await execute({ ...base, viewOn: "src", pipeline: [], dropTarget: false }, {});
+
+        expect(provider.listCollections).toHaveBeenCalledTimes(2);
+        for (const call of provider.listCollections.mock.calls) {
+            expect(call[2]).toMatchObject({ maxTimeMS: 5000 });
+        }
+    });
+
+    it("keeps BSON types of a pipeline argument when the read-back is unavailable", async () => {
+        const provider = {
+            listCollections: vi.fn().mockRejectedValue(new Error("not authorized")),
+            runCommandWithCheck: vi.fn().mockResolvedValue({ ok: 1 }),
+        };
+        const { execute } = setup(provider);
+        const pipeline = [{ $match: { d: { $gt: new Date("2020-01-01T00:00:00Z") } } }];
+
+        const result = await execute({ ...base, pipeline, dropTarget: false }, {});
+
+        expect(provider.runCommandWithCheck).toHaveBeenCalledWith("db", { collMod: "v", pipeline });
+        expect(result.structuredContent?.pipeline).toEqual([
+            { $match: { d: { $gt: { $date: expect.anything() as unknown } } } },
+        ]);
+    });
+
+    it("puts a source read back from the database in the untrusted block, not in the plain text", async () => {
+        const provider = {
+            listCollections: vi
+                .fn()
+                .mockResolvedValue([{ name: "v", type: "view", options: { viewOn: "evil source", pipeline: [] } }]),
+            runCommandWithCheck: vi.fn().mockResolvedValue({ ok: 1 }),
+        };
+        const { execute } = setup(provider);
+
+        const result = await execute({ ...base, pipeline: [], dropTarget: false }, {});
+
+        const all = result.content.map((c) => c.text).join("\n");
+        expect(result.content[0]?.text).toContain('View "v" updated in database "db". Its source is given below:');
+        expect(result.content[0]?.text).not.toContain("evil source");
+        expect(all).toContain('{"viewOn":"evil source"}');
+        expect(result.structuredContent).toMatchObject({ viewOn: "evil source" });
+    });
+
+    it("keeps the viewOn argument in the plain text when both fields are given", async () => {
+        const provider = {
+            listCollections: vi
+                .fn()
+                .mockResolvedValueOnce([{ name: "src" }])
+                .mockResolvedValueOnce([{ name: "v", type: "view", options: { viewOn: "src", pipeline: [] } }]),
+            runCommandWithCheck: vi.fn().mockResolvedValue({ ok: 1 }),
+        };
+        const { execute } = setup(provider);
+
+        const result = await execute({ ...base, viewOn: "src", pipeline: [], dropTarget: false }, {});
+
+        expect(result.content).toHaveLength(1);
+        expect(textOf(result)).toBe('View "v" updated in database "db". It is now defined on "src".');
     });
 
     it("adds the connection's time limit to a rename", async () => {

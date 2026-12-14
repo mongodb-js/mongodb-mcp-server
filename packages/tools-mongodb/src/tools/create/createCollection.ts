@@ -7,6 +7,7 @@ import {
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import { ANY_ADDITIONAL_PROPERTIES, ANY_ARRAY_ITEMS, formatUntrustedData } from "@mongodb-js/mcp-core";
 import type { CallToolResult, CollectionMetadata, OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
+import { bsonToJson } from "../../helpers/bsonToJson.js";
 import { AnyAggregateStage } from "../../mongodbSchemas.js";
 import {
     collationKeyGuidance,
@@ -151,7 +152,8 @@ export class CreateCollectionTool extends MongoDBToolBase {
                 created: true,
                 type: "view",
                 viewOn,
-                pipeline: viewPipeline,
+                // The pipeline is parsed into BSON, so it is converted back to keep types such as dates.
+                pipeline: bsonToJson(viewPipeline as unknown[]),
                 ...(collation ? { collation } : {}),
                 ...(sourceExists === false ? { sourceExists } : {}),
             },

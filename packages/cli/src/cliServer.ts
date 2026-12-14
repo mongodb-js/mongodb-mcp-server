@@ -238,7 +238,7 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
                 !tool && Object.hasOwn(DeprecatedMongoDBTools, request.params.name)
                     ? DeprecatedMongoDBTools[request.params.name]
                     : undefined;
-            if (deprecated && this.tools.some((t) => t.name === deprecated.replacement)) {
+            if (deprecated && this.tools.some((t) => t.name === deprecated.replacement && t.isEnabled())) {
                 return Promise.resolve({ content: [{ type: "text", text: deprecated.message }], isError: true });
             }
 
