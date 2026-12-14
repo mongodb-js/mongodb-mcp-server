@@ -87,7 +87,11 @@ describe("CliServer construction (individually-injected services)", () => {
             expect(mcpServer.logger).toBe(logger);
             expect(mcpServer.keychain).toBe(keychain);
             expect(mcpServer.connectionRegistry).toBe(connectionRegistry);
-            expect(mcpServer.exportsManager).toBe(exportsManager);
+            // Given the manager itself (deprecated), the server holds an unscoped
+            // view of it, never the manager, so closing the server cannot shut it down.
+            expect(mcpServer.exportsRegistry).not.toBe(exportsManager);
+            expect(mcpServer.exportsRegistry.events).toBe(exportsManager);
+            expect(mcpServer.exportsManager).toBe(mcpServer.exportsRegistry);
             expect(mcpServer.apiClient).toBe(apiClient);
             expect(mcpServer.connectionErrorHandler).toBe(connectionErrorHandler);
         });

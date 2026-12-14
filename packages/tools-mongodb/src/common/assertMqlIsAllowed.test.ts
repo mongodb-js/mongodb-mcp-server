@@ -33,7 +33,7 @@ function makeFindTool(config: Partial<IMongoDBConfig>): TestTool {
         keychain: { redact: (value: unknown) => value } as never,
         connectionRegistry: {} as never,
         connectionErrorHandler: (() => ({ errorHandled: false, result: undefined })) as never,
-        exportsManager: { createJSONExport: vi.fn() },
+        exportsRegistry: { createJSONExport: vi.fn() },
         telemetry: { isTelemetryEnabled: () => false, emitEvents: vi.fn() } as unknown as ITelemetry,
         elicitation: createMockElicitation(),
         metrics: new MockMetrics(),

@@ -323,8 +323,9 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
     readonly connectionRegistry: ConnectionRegistry;
     // (undocumented)
     readonly elicitation: Elicitation;
-    // (undocumented)
-    readonly exportsManager: ExportsManager;
+    // @deprecated (undocumented)
+    get exportsManager(): ExportsRegistry;
+    readonly exportsRegistry: ExportsRegistry;
     // (undocumented)
     isToolCategoryAvailable(name: ToolCategory): boolean;
     // (undocumented)
@@ -357,38 +358,30 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
 }
 
 // @public (undocumented)
-export interface CliServerOptions<TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions> {
-    // (undocumented)
-    apiClient: ApiClient;
-    // (undocumented)
-    atlasLocalClient?: Client;
+export type CliServerOptions<TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions> = {
     config: UserConfig;
-    // (undocumented)
-    connectionErrorHandler: ConnectionErrorHandler;
-    // (undocumented)
-    connectionRegistry: ConnectionRegistry;
-    // (undocumented)
-    elicitation: Elicitation;
-    // (undocumented)
-    exportsManager: ExportsManager;
-    // (undocumented)
-    keychain: Keychain;
-    // (undocumented)
     logger: CompositeLogger;
-    // (undocumented)
+    keychain: Keychain;
+    connectionRegistry: ConnectionRegistry;
+    apiClient: ApiClient;
+    connectionErrorHandler: ConnectionErrorHandler;
+    atlasLocalClient?: Client;
     mcpServer: McpServer;
-    // (undocumented)
-    metrics: IMetrics<TMetrics>;
-    readonly resources?: ResourceRegistry;
-    // (undocumented)
-    readonly serverMetadata: ServerMetadata;
-    // (undocumented)
     telemetry: AtlasTelemetry;
-    tools?: ToolRegistry;
-    transportRequest?: TransportRequestContext;
-    // (undocumented)
+    elicitation: Elicitation;
     uiRegistry?: IUIRegistry;
-}
+    metrics: IMetrics<TMetrics>;
+    transportRequest?: TransportRequestContext;
+    tools?: ToolRegistry;
+    readonly resources?: ResourceRegistry;
+    readonly serverMetadata: ServerMetadata;
+} & ({
+    exportsRegistry: ExportsRegistry;
+    exportsManager?: never;
+} | {
+    exportsRegistry?: never;
+    exportsManager: ExportsRegistry | ExportsManager;
+});
 
 // @public (undocumented)
 export class CompositeLogger extends LoggerBase {
@@ -654,14 +647,14 @@ export class ExportedData {
     register(server: CliServer): void;
 }
 
-// @public (undocumented)
+// @public
 export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
     // (undocumented)
     get availableExports(): AvailableExport[];
     // (undocumented)
     close(): Promise<void>;
     // (undocumented)
-    createJSONExport(input: CreateJSONExportParams): Promise<AvailableExport>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
     // (undocumented)
     protected init(): void;
     // (undocumented)
@@ -671,6 +664,22 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         sessionId?: string;
     }): ExportsManager;
     // (undocumented)
+    readExport(exportName: string): Promise<{
+        content: string;
+        docsTransformed: number;
+    }>;
+    view(input?: {
+        scope?: string;
+        owned?: boolean;
+    }): ExportsRegistry;
+}
+
+// @public
+export interface ExportsRegistry {
+    readonly availableExports: AvailableExport[];
+    close(): Promise<void>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
+    readonly events: Pick<EventEmitter<ExportsManagerEvents>, "on" | "off" | "once">;
     readExport(exportName: string): Promise<{
         content: string;
         docsTransformed: number;

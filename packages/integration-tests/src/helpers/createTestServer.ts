@@ -84,7 +84,7 @@ export async function createTestServer(config: UserConfig, options: CreateTestSe
         logger,
         keychain,
         connectionRegistry,
-        exportsManager,
+        exportsRegistry: exportsManager.view(),
         apiClient,
         connectionErrorHandler,
         atlasLocalClient,

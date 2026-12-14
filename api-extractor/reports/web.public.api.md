@@ -535,14 +535,14 @@ export class EventCache<T extends TelemetryBaseEvent = TelemetryBaseEvent> {
 // @public (undocumented)
 export type EventMap<T> = Record<keyof T, any[]>;
 
-// @public (undocumented)
+// @public
 export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
     // (undocumented)
     get availableExports(): AvailableExport[];
     // (undocumented)
     close(): Promise<void>;
     // (undocumented)
-    createJSONExport(input: CreateJSONExportParams): Promise<AvailableExport>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
     // (undocumented)
     protected init(): void;
     // (undocumented)
@@ -556,6 +556,10 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         content: string;
         docsTransformed: number;
     }>;
+    view(input?: {
+        scope?: string;
+        owned?: boolean;
+    }): ExportsRegistry;
 }
 
 // @public (undocumented)
@@ -572,6 +576,18 @@ export type ExportsManagerOptions = {
     exportTimeoutMs: number;
     exportCleanupIntervalMs: number;
 };
+
+// @public
+export interface ExportsRegistry {
+    readonly availableExports: AvailableExport[];
+    close(): Promise<void>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
+    readonly events: Pick<EventEmitter<ExportsManagerEvents>, "on" | "off" | "once">;
+    readExport(exportName: string): Promise<{
+        content: string;
+        docsTransformed: number;
+    }>;
+}
 
 // @public
 export function getRandomUUID(): string;
