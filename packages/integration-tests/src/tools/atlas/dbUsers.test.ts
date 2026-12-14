@@ -139,7 +139,7 @@ describeWithAtlas("db users", (integration) => {
                     "username",
                     "authDatabase",
                     "roles",
-                    "clusters",
+                    "scopes",
                     "password",
                     "rotatePassword",
                     "deleteAfterDate",
@@ -162,7 +162,12 @@ describeWithAtlas("db users", (integration) => {
                     },
                 });
                 expect(updateResponse.isError).toBeFalsy();
-                expect(updateResponse.structuredContent).toEqual({ username: userName, updatedFields: ["roles"] });
+                expect(updateResponse.structuredContent).toEqual({
+                    projectId,
+                    authDatabase: "admin",
+                    username: userName,
+                    updatedFields: ["roles"],
+                });
 
                 const listResponse = await integration
                     .mcpClient()
@@ -180,7 +185,12 @@ describeWithAtlas("db users", (integration) => {
                     .mcpClient()
                     .callTool({ name: "atlas-delete-db-user", arguments: { projectId, username: userName } });
                 expect(deleteResponse.isError).toBeFalsy();
-                expect(deleteResponse.structuredContent).toEqual({ username: userName, deleted: true });
+                expect(deleteResponse.structuredContent).toEqual({
+                    projectId,
+                    authDatabase: "admin",
+                    username: userName,
+                    deleted: true,
+                });
             });
         });
 

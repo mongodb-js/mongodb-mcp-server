@@ -7,6 +7,7 @@ import {
     fromAtlasActions,
     toAtlasActions,
     validatePrivileges,
+    validateRoleDefinition,
 } from "./customDbRoles.js";
 
 describe("customDbRoles helpers", () => {
@@ -109,6 +110,18 @@ describe("customDbRoles helpers", () => {
             ]);
         });
 
+        it("keeps an empty db, which means all databases", () => {
+            expect(
+                fromAtlasActions([
+                    { action: "FIND", resources: [{ db: "", collection: "", cluster: false }] },
+                    { action: "INSERT", resources: [{ db: "", collection: "logs", cluster: false }] },
+                ] as never)
+            ).toEqual([
+                { action: "FIND", db: "" },
+                { action: "INSERT", db: "", collection: "logs" },
+            ]);
+        });
+
         it("returns an empty list for undefined", () => {
             expect(fromAtlasActions(undefined)).toEqual([]);
         });
@@ -117,9 +130,11 @@ describe("customDbRoles helpers", () => {
             const privileges = [
                 { action: "FIND", db: "a", collection: "c1" },
                 { action: "FIND", db: "b" },
+                { action: "INSERT", db: "" },
                 { action: "LIST_DATABASES", cluster: true },
             ];
             expect(fromAtlasActions(toAtlasActions(privileges))).toEqual(privileges);
+            expect(() => validatePrivileges(fromAtlasActions(toAtlasActions(privileges)))).not.toThrow();
         });
     });
 
@@ -128,6 +143,27 @@ describe("customDbRoles helpers", () => {
             expect(describePrivilege({ action: "FIND", db: "a", collection: "c" })).toBe("FIND on a.c");
             expect(describePrivilege({ action: "FIND", db: "a" })).toBe("FIND on a");
             expect(describePrivilege({ action: "LIST_DATABASES", cluster: true })).toBe("LIST_DATABASES on cluster");
+        });
+
+        it("renders an empty db as all databases", () => {
+            expect(describePrivilege({ action: "FIND", db: "" })).toBe("FIND on all databases");
+            expect(describePrivilege({ action: "FIND", db: "", collection: "c" })).toBe(
+                "FIND on collection c in all databases"
+            );
+        });
+    });
+
+    describe("validateRoleDefinition", () => {
+        it("requires privileges or inheritedRoles", () => {
+            expect(() => validateRoleDefinition({})).toThrow("privileges or inheritedRoles");
+        });
+
+        it("accepts explicit empty arrays", () => {
+            expect(() => validateRoleDefinition({ inheritedRoles: [] })).not.toThrow();
+        });
+
+        it("validates privileges", () => {
+            expect(() => validateRoleDefinition({ privileges: [{ action: "FIND" }] })).toThrow("provide db");
         });
     });
 });

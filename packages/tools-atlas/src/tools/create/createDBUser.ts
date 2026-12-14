@@ -2,11 +2,11 @@ import { z } from "zod";
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { AtlasToolBase } from "../../atlasTool.js";
-import type { CloudDatabaseUser, DatabaseUserRole } from "@mongodb-js/mcp-atlas-api-client";
+import type { CloudDatabaseUser } from "@mongodb-js/mcp-atlas-api-client";
 import { generateSecurePassword } from "../../helpers/generatePassword.js";
 import { ensureCurrentIpInAccessList, getAccessListNote } from "../../helpers/accessListUtils.js";
 import { AtlasArgs } from "../../args.js";
-import { DbUserRoleArgs, renderRoles } from "../../helpers/roles.js";
+import { DbUserRoleArgs, renderRoles, toAtlasDbUserRoles } from "../../helpers/roles.js";
 
 export const CreateDBUserArgs = {
     projectId: AtlasArgs.projectId().describe("Atlas project ID"),
@@ -65,7 +65,7 @@ export class CreateDBUserTool extends AtlasToolBase {
             x509Type: "NONE",
             username,
             password,
-            roles: roles as unknown as DatabaseUserRole[],
+            roles: toAtlasDbUserRoles(roles),
             scopes: clusters?.length
                 ? clusters.map((cluster) => ({
                       type: "CLUSTER",

@@ -53,7 +53,7 @@ describe("UpdateDBUserTool", () => {
 
             expect(result.isError).toBe(true);
             expect((result.content[0] as { text: string }).text).toContain(
-                "Nothing to update. Provide at least one of roles, clusters, password, rotatePassword, deleteAfterDate or description."
+                "Nothing to update. Provide at least one of roles, scopes, password, rotatePassword, deleteAfterDate or description."
             );
             expect(mockApiClient.updateDatabaseUser).not.toHaveBeenCalled();
         });
@@ -144,21 +144,26 @@ describe("UpdateDBUserTool", () => {
             });
         });
 
-        it("sends empty scopes when clusters is an empty array", async () => {
-            await exec({ ...base, clusters: [] });
+        it("sends empty scopes when scopes is an empty array", async () => {
+            await exec({ ...base, scopes: [] });
 
             expect(bodyOf()).toMatchObject({ scopes: [] });
         });
 
-        it("maps clusters to scopes", async () => {
-            await exec({ ...base, clusters: ["c1", "c2"] });
+        it("sends scopes of every type, defaulting to CLUSTER", async () => {
+            await exec({
+                ...base,
+                scopes: [{ name: "c1" }, { type: "DATA_LAKE", name: "fdi" }, { type: "STREAM", name: "ws" }],
+            });
 
             expect(bodyOf()).toMatchObject({
                 scopes: [
                     { type: "CLUSTER", name: "c1" },
-                    { type: "CLUSTER", name: "c2" },
+                    { type: "DATA_LAKE", name: "fdi" },
+                    { type: "STREAM", name: "ws" },
                 ],
             });
+            expect(mockApiClient.updateDatabaseUser).toHaveBeenCalledOnce();
         });
 
         it("sends a supplied password without echoing it", async () => {
@@ -239,7 +244,7 @@ describe("UpdateDBUserTool", () => {
                 username: "al*ice",
                 authDatabase: "admin",
                 roles: [{ roleName: "read", databaseName: "db<!--x", collectionName: "c*" }],
-                clusters: [],
+                scopes: [],
                 rotatePassword: true,
                 deleteAfterDate: "2030-01-01T00:00:00Z",
                 description: "d*",
@@ -247,11 +252,24 @@ describe("UpdateDBUserTool", () => {
 
             expect(message).toContain("user al\\*ice (");
             expect(message).toContain("db\\<\\!\\-\\-x.c\\*");
-            expect(message).toContain("All clusters in the project");
+            expect(message).toContain("All resources in the project");
             expect(message).toContain("(auto-generated)");
             expect(message).toContain("2030-01-01T00:00:00Z");
             expect(message).toContain("d\\*");
             expect(message).toContain("**Do you confirm the execution of the action?**");
+        });
+
+        it("lists scopes with their type", () => {
+            const message = tool["getConfirmationMessage"]({
+                ...base,
+                authDatabase: "admin",
+                scopes: [
+                    { type: "CLUSTER", name: "c_1" },
+                    { type: "STREAM", name: "ws" },
+                ],
+            } as never);
+
+            expect(message).toContain("c\\_1 (CLUSTER), ws (STREAM)");
         });
 
         it("labels a user-provided password", () => {

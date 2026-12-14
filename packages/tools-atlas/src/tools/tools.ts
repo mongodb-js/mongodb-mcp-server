@@ -29,4 +29,6 @@ export { PauseResumeClusterTool } from "./update/pauseResumeCluster.js";
 export { UpdateDBUserTool, UpdateDBUserArgs } from "./update/updateDBUser.js";
 export { DeleteDBUserTool, DeleteDBUserArgs } from "./delete/deleteDBUser.js";
 export { DeleteAccessListTool, DeleteAccessListArgs } from "./delete/deleteAccessList.js";
-export { ManageCustomDbRoleTool, ManageCustomDbRoleArgs } from "./update/manageCustomDbRole.js";
+export { CreateCustomDbRoleTool, CreateCustomDbRoleArgs } from "./create/createCustomDbRole.js";
+export { UpdateCustomDbRoleTool, UpdateCustomDbRoleArgs } from "./update/updateCustomDbRole.js";
+export { DeleteCustomDbRoleTool, DeleteCustomDbRoleArgs } from "./delete/deleteCustomDbRole.js";

@@ -41,7 +41,9 @@ const expectedDefaults = {
         "atlas-update-db-user",
         "atlas-delete-db-user",
         "atlas-delete-access-list",
-        "atlas-manage-custom-db-role",
+        "atlas-create-custom-db-role",
+        "atlas-update-custom-db-role",
+        "atlas-delete-custom-db-role",
     ],
     elicitationTimeoutMs: 5 * 60 * 1000, // 5 minutes
     transport: "stdio",

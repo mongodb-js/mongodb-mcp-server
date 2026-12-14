@@ -40,6 +40,12 @@ export const DbUserRoleArgs = z.object({
     collectionName: CommonArgs.asciiOnlyString().describe("Collection name").optional(),
 });
 
+export function toAtlasDbUserRoles(roles: z.infer<typeof DbUserRoleArgs>[]): DatabaseUserRole[] {
+    // The API spec types roleName as an enum of built-in roles plus the placeholder "<a custom role name>",
+    // so a custom role name can only be passed through a cast.
+    return roles as DatabaseUserRole[];
+}
+
 export function renderRoles(roles: z.infer<typeof DbUserRoleArgs>[]): string {
     return roles
         .map((role) => {
@@ -55,7 +61,7 @@ export const AuthDatabaseArg = z
     .enum(["admin", "$external"])
     .default("admin")
     .describe(
-        "Authentication database of the user: admin for password users, $external for X.509, LDAP, AWS IAM and OIDC users"
+        "Authentication database of the user: admin for password (SCRAM) and OIDC Workforce users, $external for X.509, LDAP, AWS IAM and OIDC Workload users"
     );
 
 const readWriteRole: DatabaseUserRole = {
@@ -90,7 +96,7 @@ export function getDefaultRoleFromConfig(config: IAtlasConfig): DatabaseUserRole
 }
 
 const AUTH_DATABASE_NOT_FOUND_HINT =
-    'Hint: check authDatabase. Users that authenticate via X.509, LDAP, AWS IAM or OIDC are listed by atlas-list-db-users with authDatabase "$external".';
+    'Hint: check authDatabase. Users that authenticate via X.509, LDAP, AWS IAM or OIDC Workload are listed by atlas-list-db-users with authDatabase "$external"; SCRAM and OIDC Workforce users with "admin".';
 
 export function addAuthDatabaseHint(error: unknown, result: CallToolResult): CallToolResult {
     if (!(error instanceof ApiClientError) || error.response.status !== 404) {

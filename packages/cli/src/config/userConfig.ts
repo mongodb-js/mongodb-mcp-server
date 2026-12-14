@@ -137,7 +137,9 @@ const ServerConfigSchema = z.object({
             "atlas-update-db-user",
             "atlas-delete-db-user",
             "atlas-delete-access-list",
-            "atlas-manage-custom-db-role",
+            "atlas-create-custom-db-role",
+            "atlas-update-custom-db-role",
+            "atlas-delete-custom-db-role",
         ])
         .describe(
             "An array of tool names that require user confirmation before execution. Requires the client to support elicitation."

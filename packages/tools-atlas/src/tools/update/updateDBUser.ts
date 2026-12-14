@@ -1,10 +1,16 @@
 import { z } from "zod";
 import { type ToolArgs, type ToolResult, ToolArgumentValidationError } from "@mongodb-js/mcp-core";
 import type { CallToolResult, OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
-import type { CloudDatabaseUser, DatabaseUserRole } from "@mongodb-js/mcp-atlas-api-client";
+import type { CloudDatabaseUser } from "@mongodb-js/mcp-atlas-api-client";
 import { AtlasToolBase } from "../../atlasTool.js";
 import { AtlasArgs, NO_CONTROL_CHARACTERS_ERROR, NO_CONTROL_CHARACTERS_REGEX } from "../../args.js";
-import { AuthDatabaseArg, DbUserRoleArgs, addAuthDatabaseHint, renderRoles } from "../../helpers/roles.js";
+import {
+    AuthDatabaseArg,
+    DbUserRoleArgs,
+    addAuthDatabaseHint,
+    renderRoles,
+    toAtlasDbUserRoles,
+} from "../../helpers/roles.js";
 import { generateSecurePassword } from "../../helpers/generatePassword.js";
 import { escapeMarkdown } from "../../helpers/escapeMarkdown.js";
 
@@ -19,9 +25,26 @@ export const UpdateDBUserArgs = {
             "Replaces all current roles. To add a role, first read the existing ones with atlas-list-db-users and include them"
         )
         .optional(),
-    clusters: z
-        .array(AtlasArgs.clusterName())
-        .describe("Replaces cluster scopes; pass an empty array to grant access to all clusters")
+    scopes: z
+        .array(
+            z.object({
+                type: z
+                    .enum(["CLUSTER", "DATA_LAKE", "STREAM"])
+                    .default("CLUSTER")
+                    .describe(
+                        "CLUSTER, DATA_LAKE (federated database instance) or STREAM (stream processing workspace)"
+                    ),
+                name: z
+                    .string()
+                    .min(1)
+                    .max(64)
+                    .regex(NO_CONTROL_CHARACTERS_REGEX, NO_CONTROL_CHARACTERS_ERROR)
+                    .describe("Name of the cluster, federated database instance or stream processing workspace"),
+            })
+        )
+        .describe(
+            "Replaces all resources the user can access; read the current ones with atlas-list-db-users. Pass an empty array to grant access to every resource in the project"
+        )
         .optional(),
     // Models will generate overly simplistic passwords, so they are told to leave this unset
     // and use rotatePassword to get a server-generated one instead.
@@ -57,7 +80,7 @@ type UpdateArgs = ToolArgs<typeof UpdateDBUserArgs>;
 function getUpdatedFields(args: UpdateArgs): string[] {
     const fields: string[] = [];
     if (args.roles) fields.push("roles");
-    if (args.clusters) fields.push("clusters");
+    if (args.scopes) fields.push("scopes");
     if (args.password || args.rotatePassword) fields.push("password");
     if (args.deleteAfterDate) fields.push("deleteAfterDate");
     if (args.description !== undefined) fields.push("description");
@@ -85,7 +108,7 @@ export class UpdateDBUserTool extends AtlasToolBase {
         const updatedFields = getUpdatedFields(args);
         if (updatedFields.length === 0) {
             throw new ToolArgumentValidationError(
-                "Nothing to update. Provide at least one of roles, clusters, password, rotatePassword, deleteAfterDate or description."
+                "Nothing to update. Provide at least one of roles, scopes, password, rotatePassword, deleteAfterDate or description."
             );
         }
         if (args.password && args.rotatePassword) {
@@ -107,8 +130,7 @@ export class UpdateDBUserTool extends AtlasToolBase {
         args: ToolArgs<ReturnType<typeof this.argsShape>>,
         { request }: ToolExecutionContext
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
-        const { projectId, username, authDatabase, roles, clusters, deleteAfterDate, description, rotatePassword } =
-            args;
+        const { projectId, username, authDatabase, roles, scopes, deleteAfterDate, description, rotatePassword } = args;
 
         const updatedFields = this.validate(args);
 
@@ -119,8 +141,8 @@ export class UpdateDBUserTool extends AtlasToolBase {
             groupId: projectId,
             databaseName: authDatabase,
             username,
-            ...(roles && { roles: roles as unknown as DatabaseUserRole[] }),
-            ...(clusters && { scopes: clusters.map((name) => ({ type: "CLUSTER", name })) }),
+            ...(roles && { roles: toAtlasDbUserRoles(roles) }),
+            ...(scopes && { scopes }),
             ...(password && { password }),
             ...(deleteAfterDate && { deleteAfterDate }),
             ...(description !== undefined && { description }),
@@ -155,7 +177,7 @@ export class UpdateDBUserTool extends AtlasToolBase {
             username,
             authDatabase,
             roles,
-            clusters,
+            scopes,
             password,
             rotatePassword,
             deleteAfterDate,
@@ -165,9 +187,9 @@ export class UpdateDBUserTool extends AtlasToolBase {
         if (roles) {
             changes.push(`**Roles** (replaces all current roles): ${renderRoles(roles)}`);
         }
-        if (clusters) {
+        if (scopes) {
             changes.push(
-                `**Cluster Access**: ${clusters.length ? clusters.map(escapeMarkdown).join(", ") : "All clusters in the project"}`
+                `**Resource Access** (replaces all current scopes): ${scopes.length ? scopes.map(({ type, name }) => `${escapeMarkdown(name)} (${type})`).join(", ") : "All resources in the project"}`
             );
         }
         if (password) {
