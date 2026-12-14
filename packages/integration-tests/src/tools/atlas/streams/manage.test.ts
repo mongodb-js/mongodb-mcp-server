@@ -39,6 +39,98 @@ describeWithStreams("atlas-streams-manage", (integration) => {
     });
 
     withWorkspace(integration, ({ getProjectId, getWorkspaceName, getClusterConnectionName }) => {
+        describe("workspace max tier", () => {
+            it("update-workspace preserves and reports the max tier cap", async () => {
+                const projectId = getProjectId();
+                const workspaceName = getWorkspaceName();
+                const session = integration.mcpServer();
+                assertApiClientIsAvailable(session);
+
+                // Ensure a known cap exists, set directly the way an admin would.
+                const before = await session.apiClient.getStreamWorkspace({
+                    params: { path: { groupId: projectId, tenantName: workspaceName } },
+                });
+                const tier = before.streamConfig?.tier ?? "SP10";
+                const cap = before.streamConfig?.maxTierSize ?? tier;
+                await session.apiClient.updateStreamWorkspace({
+                    params: { path: { groupId: projectId, tenantName: workspaceName } },
+                    body: { streamConfig: { tier, maxTierSize: cap } },
+                });
+
+                try {
+                    // A tier-only update through MCP must carry the cap back: the
+                    // endpoint reads an omitted maxTierSize as "clear it".
+                    const update = await integration.mcpClient().callTool({
+                        name: "atlas-streams-manage",
+                        arguments: {
+                            projectId,
+                            action: "update-workspace",
+                            workspaceName,
+                            newTier: tier,
+                        },
+                    });
+                    expect(update.isError, "tier-only update failed").toBeFalsy();
+
+                    // inspect-workspace reports the cap.
+                    const inspect = await integration.mcpClient().callTool({
+                        name: "atlas-streams-discover",
+                        arguments: { projectId, action: "inspect-workspace", workspaceName },
+                    });
+                    const inspectOutput = inspect.structuredContent as { workspace?: { maxTier?: string } };
+                    expect(inspectOutput?.workspace?.maxTier).toBe(cap);
+
+                    // A newMaxTierSize one step above max(tier, stored cap) is always a
+                    // real change and never below the tier. At the SP50 ceiling no valid
+                    // cap change exists, so the override check is skipped.
+                    const tierOrder = ["SP2", "SP5", "SP10", "SP30", "SP50"];
+                    const ceiling = Math.max(
+                        tierOrder.indexOf(tier),
+                        tierOrder.indexOf(before.streamConfig?.maxTierSize ?? tier)
+                    );
+                    const nextCap = tierOrder[ceiling + 1];
+                    if (nextCap !== undefined) {
+                        const override = await integration.mcpClient().callTool({
+                            name: "atlas-streams-manage",
+                            arguments: {
+                                projectId,
+                                action: "update-workspace",
+                                workspaceName,
+                                newMaxTierSize: nextCap,
+                            },
+                        });
+                        expect(override.isError, "newMaxTierSize update failed").toBeFalsy();
+                        const overrideOutput = override.structuredContent as { maxTier?: string };
+                        expect(overrideOutput?.maxTier).toBe(nextCap);
+                    }
+                } finally {
+                    // Restore the original cap state: an originally unset cap is
+                    // restored by omission and an existing cap by value
+                    // (withWorkspace shares this workspace across tests). If the
+                    // backend ever stops clearing an omitted cap, the
+                    // restore-by-omission case needs an explicit clear mechanism
+                    // or the installed cap leaks here.
+                    const originalCap = before.streamConfig?.maxTierSize;
+                    try {
+                        await session.apiClient.updateStreamWorkspace({
+                            params: { path: { groupId: projectId, tenantName: workspaceName } },
+                            body: {
+                                streamConfig: {
+                                    tier,
+                                    ...(originalCap !== undefined && { maxTierSize: originalCap }),
+                                },
+                            },
+                        });
+                    } catch (restoreError) {
+                        // Surface a failed restore without replacing the primary failure.
+                        console.warn(
+                            `Failed to restore maxTierSize on '${workspaceName}' (override cap may remain):`,
+                            restoreError
+                        );
+                    }
+                }
+            }, 60_000);
+        });
+
         for (const { provider, env, settingsKey, secretField, authentication } of catalogFixtures) {
             const rawFixture = process.env[env];
             it.skipIf(!rawFixture)(
