@@ -736,18 +736,11 @@ export class StreamsBuildTool extends StreamsToolBase {
         config: Record<string, unknown>,
         request: ToolRequest<IAtlasConfig>
     ): CallToolResult | InputRequiredResult | null {
-        // STREAMS-2753: the role is a privilege grant, so it is never defaulted
-        // (the old readWriteAnyDatabase default granted read/write on every
-        // database without the user choosing it). It is elicited like any other
-        // missing field and applied as a BUILT_IN role; CUSTOM roles are passed
-        // explicitly via connectionConfig.dbRoleToExecute. A partially-filled
-        // dbRoleToExecute (no role name) still counts as missing.
-        //
-        // The round-1 form offers the three built-ins plus a CUSTOM sentinel;
-        // choosing it asks a second round for the custom role name. Like the
-        // Kafka flow, round 2 is read first and is self-contained (it repeats
-        // clusterName), because a retry carries only the latest round's
-        // answers.
+        // The role is a privilege grant, so it is never defaulted; it is
+        // elicited like any other missing field. The form offers the three
+        // built-ins plus a CUSTOM sentinel, which asks a second round for the
+        // role name. Round 2 is read first and is self-contained, because a
+        // retry carries only the latest round's answers.
         const customRole = this.server.elicitation.readInput(
             request.inputResponses,
             StreamsBuildTool.CLUSTER_CUSTOM_ROLE_KEY
