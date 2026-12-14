@@ -21,7 +21,7 @@ describeWithMongoDB({
             integration,
             name: "update-collection",
             description:
-                "Renames a collection (newName, optionally dropTarget), or changes the definition of a view (viewOn and pipeline together: give both, passing the current value for the one that stays the same). The action is worked out from the arguments given. Only renames and view changes are supported: other collection settings such as validators or TTL cannot be changed with this tool, and a view's collation is fixed when it is created. Views cannot be renamed.",
+                "Updates a collection or a view. For a collection: rename it with newName (and dropTarget to replace an existing target). For a view: change its source and pipeline with viewOn and pipeline. Views cannot be renamed, and no other settings can be changed.",
             operationType: "update",
             parameters: [
                 ...databaseParameters.map((p) =>

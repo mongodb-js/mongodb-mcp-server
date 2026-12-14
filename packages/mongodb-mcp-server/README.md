@@ -350,7 +350,7 @@ For custom HTTP clients and hosts, see the library guide's [HTTP compatibility r
 - `list-connections` - List the active MongoDB connections and their connectionIds. Use this to find a connectionId established earlier.
 - `list-databases` - List all databases for a MongoDB connection
 - `mongodb-logs` - Returns the most recent in-memory log entries (up to ~1024) of the mongod this connection is talking to, using getLog. Has no history or filtering. For dedicated Atlas clusters, use atlas-get-cluster-logs to search older logs, filter by severity/component/text, or read a specific node.
-- `update-collection` - Renames a collection (newName, optionally dropTarget), or changes the definition of a view (viewOn and pipeline together: give both, passing the current value for the one that stays the same). The action is worked out from the arguments given. Only renames and view changes are supported: other collection settings such as validators or TTL cannot be changed with this tool, and a view's collation is fixed when it is created. Views cannot be renamed.
+- `update-collection` - Updates a collection or a view. For a collection: rename it with newName (and dropTarget to replace an existing target). For a view: change its source and pipeline with viewOn and pipeline. Views cannot be renamed, and no other settings can be changed.
 - `update-many` - Updates all documents that match the specified filter for a collection. If the list of documents is above com.mongodb/maxRequestPayloadBytes, consider updating them in batches.
 
 #### MongoDB Atlas Tools

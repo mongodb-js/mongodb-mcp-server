@@ -207,6 +207,14 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
         return this.exportsRegistry;
     }
 
+    /** The error for a removed tool, if it is deprecated and its replacement is available. */
+    private deprecatedToolResult(name: string): CallToolResult | undefined {
+        if (!Object.hasOwn(DeprecatedMongoDBTools, name)) return undefined;
+        const { replacement, message } = DeprecatedMongoDBTools[name] as { replacement: string; message: string };
+        const replacementAvailable = this.tools.some((t) => t.name === replacement && t.isEnabled());
+        return replacementAvailable ? { content: [{ type: "text", text: message }], isError: true } : undefined;
+    }
+
     async connect(transport: Transport): Promise<void> {
         await this.register();
         await this.mcpServer.connect(transport);
@@ -265,13 +273,9 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
             const args = request.params.arguments ?? {};
             const tool = this.tools.find((t) => t.name === request.params.name);
 
-            // Calls to unregistered deprecated tools get their message, but only when the replacement is available.
-            const deprecated =
-                !tool && Object.hasOwn(DeprecatedMongoDBTools, request.params.name)
-                    ? DeprecatedMongoDBTools[request.params.name]
-                    : undefined;
-            if (deprecated && this.tools.some((t) => t.name === deprecated.replacement && t.isEnabled())) {
-                return Promise.resolve({ content: [{ type: "text", text: deprecated.message }], isError: true });
+            if (!tool) {
+                const deprecated = this.deprecatedToolResult(request.params.name);
+                if (deprecated) return Promise.resolve(deprecated);
             }
 
             request.params.arguments = tool ? tool.normalizeRawArgs(args) : args;
