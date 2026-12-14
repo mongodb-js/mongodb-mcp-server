@@ -16,7 +16,7 @@ export { UpdateManyTool, type UpdateManyOutput } from "./update/updateMany.js";
 export { RenameCollectionTool, type RenameCollectionOutput } from "./update/renameCollection.js";
 export { DropDatabaseTool, type DropDatabaseOutput } from "./delete/dropDatabase.js";
 export { DropCollectionTool, type DropCollectionOutput } from "./delete/dropCollection.js";
-export { ExplainTool, type ExplainOutput } from "./metadata/explain.js";
+export { ExplainTool, type ExplainOutput } from "./read/explain.js";
 export { CreateCollectionTool, type CreateCollectionOutput } from "./create/createCollection.js";
 export { LogsTool, type LogsOutput } from "./metadata/logs.js";
 export { ExportTool } from "./read/export.js";
