@@ -769,6 +769,8 @@ export class MCPConnectionManager extends ConnectionManager {
     close(): Promise<void>;
     connect(settings: ConnectionSettings): Promise<AnyConnectionState>;
     disconnect(): Promise<ConnectionStateDisconnected | ConnectionStateErrored>;
+    protected readonly readPreference: ReadPreferenceMode | undefined;
+    protected readonly writeConcern: WriteConcernSettings | undefined;
 }
 
 // @public

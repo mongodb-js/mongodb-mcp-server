@@ -448,8 +448,10 @@ export class MCPConnectionManager extends ConnectionManager {
     private readonly connectionInfo: ConnectionInfo;
     private readonly driverConfig: ConnectionDriverConfig;
     private readonly timeoutMs: number | undefined;
-    private readonly readPreference: ReadPreferenceMode | undefined;
-    private readonly writeConcern: WriteConcernSettings | undefined;
+    /** Configured read preference replacing the MCP default; `undefined` keeps the default. */
+    protected readonly readPreference: ReadPreferenceMode | undefined;
+    /** Configured write concern replacing the MCP default; `undefined` keeps the default. */
+    protected readonly writeConcern: WriteConcernSettings | undefined;
     /** The operation timeout resolved for the most recent connect, carried into the OIDC `connected` state. */
     private operationTimeoutMs: number | undefined;
     private logger: LoggerBase;
