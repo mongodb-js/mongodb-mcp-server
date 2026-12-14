@@ -496,6 +496,50 @@ describe("StreamsDiscoverTool", () => {
             });
         });
 
+        it("should report the executed db role in the structured summary", async () => {
+            mockApiClient.getStreamConnection!.mockResolvedValue({
+                name: "cluster-conn",
+                type: "Cluster",
+                clusterName: "Cluster0",
+                dbRoleToExecute: { role: "readAnyDatabase", type: "BUILT_IN" },
+            });
+
+            const result = await exec({
+                ...baseArgs,
+                action: "inspect-connection",
+                workspaceName: "ws1",
+                resourceName: "cluster-conn",
+            });
+
+            expect(result.structuredContent).toEqual({
+                connection: {
+                    type: "Cluster",
+                    clusterName: "Cluster0",
+                    dbRoleToExecute: { role: "readAnyDatabase", type: "BUILT_IN" },
+                },
+            });
+        });
+
+        it("should omit dbRoleToExecute when the response has none or a malformed one", async () => {
+            mockApiClient.getStreamConnection!.mockResolvedValue({
+                name: "cluster-conn",
+                type: "Cluster",
+                clusterName: "Cluster0",
+                dbRoleToExecute: { type: "BUILT_IN" },
+            });
+
+            const result = await exec({
+                ...baseArgs,
+                action: "inspect-connection",
+                workspaceName: "ws1",
+                resourceName: "cluster-conn",
+            });
+
+            expect(result.structuredContent).toEqual({
+                connection: { type: "Cluster", clusterName: "Cluster0" },
+            });
+        });
+
         it("should expose GCP Pub/Sub config and PrivateLink access in the structured summary", async () => {
             mockApiClient.getStreamConnection!.mockResolvedValue({
                 name: "pubsub-out",
