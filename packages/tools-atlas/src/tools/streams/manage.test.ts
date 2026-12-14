@@ -576,7 +576,11 @@ describe("StreamsManageTool", () => {
             expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
                 {
                     params: { path: { groupId: "proj1", tenantName: "ws1" } },
-                    body: { cloudProvider: "AWS", region: "OREGON_USA", streamConfig: { tier: "SP30" } },
+                    body: {
+                        cloudProvider: "AWS",
+                        region: "OREGON_USA",
+                        streamConfig: { tier: "SP30", maxTierSize: "SP50" },
+                    },
                 },
                 expect.anything()
             );
@@ -584,6 +588,7 @@ describe("StreamsManageTool", () => {
             expect(result.structuredContent).toEqual({
                 region: "AWS/OREGON_USA",
                 tier: "SP30",
+                maxTier: "SP50",
             });
         });
 
@@ -602,15 +607,21 @@ describe("StreamsManageTool", () => {
             expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
                 {
                     params: { path: { groupId: "proj1", tenantName: "ws1" } },
-                    body: { cloudProvider: "AWS", region: "DUBLIN_IRL" },
+                    body: {
+                        cloudProvider: "AWS",
+                        region: "DUBLIN_IRL",
+                        streamConfig: { maxTierSize: "SP50" },
+                    },
                 },
                 expect.anything()
             );
             expect((result.content[0] as { text: string }).text).toContain("updated");
-            expect(result.structuredContent).toEqual({ region: "AWS/DUBLIN_IRL" });
+            // The update re-sends the stored cap, so the echoed structured
+            // content confirms it even when the response omits streamConfig.
+            expect(result.structuredContent).toEqual({ region: "AWS/DUBLIN_IRL", maxTier: "SP50" });
         });
 
-        it("should update workspace with tier only without fetching cloudProvider", async () => {
+        it("should update workspace with tier only, preserving the stored max tier", async () => {
             mockApiClient.updateStreamWorkspace!.mockResolvedValue({
                 dataProcessRegion: { cloudProvider: "AWS", region: "VIRGINIA_USA" },
                 streamConfig: { tier: "SP30" },
@@ -622,16 +633,18 @@ describe("StreamsManageTool", () => {
                 newTier: "SP30",
             });
 
-            expect(mockApiClient.getStreamWorkspace).not.toHaveBeenCalled();
+            // The tier update must carry the stored cap back, because the endpoint
+            // reads an omitted maxTierSize as "clear it".
+            expect(mockApiClient.getStreamWorkspace).toHaveBeenCalled();
             expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
                 {
                     params: { path: { groupId: "proj1", tenantName: "ws1" } },
-                    body: { streamConfig: { tier: "SP30" } },
+                    body: { streamConfig: { tier: "SP30", maxTierSize: "SP50" } },
                 },
                 expect.anything()
             );
             expect((result.content[0] as { text: string }).text).toContain("updated");
-            expect(result.structuredContent).toEqual({ tier: "SP30" });
+            expect(result.structuredContent).toEqual({ tier: "SP30", maxTier: "SP50" });
         });
 
         it("should include maxTier in structuredContent when API returns maxTierSize", async () => {
@@ -646,6 +659,69 @@ describe("StreamsManageTool", () => {
             });
 
             expect(result.structuredContent).toEqual({ tier: "SP30", maxTier: "SP50" });
+        });
+
+        it("should preserve the stored max tier when the API response omits maxTierSize", async () => {
+            // The cap the admin set must survive a tier-only update even when the
+            // update response no longer reports it.
+            mockApiClient.updateStreamWorkspace!.mockResolvedValue({
+                streamConfig: { tier: "SP30" },
+            });
+
+            await exec({
+                ...baseArgs,
+                action: "update-workspace",
+                newTier: "SP30",
+            });
+
+            expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
+                {
+                    params: { path: { groupId: "proj1", tenantName: "ws1" } },
+                    body: { streamConfig: { tier: "SP30", maxTierSize: "SP50" } },
+                },
+                expect.anything()
+            );
+        });
+
+        it("should let newMaxTierSize override the stored max tier without fetching it", async () => {
+            mockApiClient.updateStreamWorkspace!.mockResolvedValue({
+                streamConfig: { maxTierSize: "SP50" },
+            });
+
+            const result = await exec({
+                ...baseArgs,
+                action: "update-workspace",
+                newMaxTierSize: "SP50",
+            });
+
+            expect(mockApiClient.getStreamWorkspace).not.toHaveBeenCalled();
+            expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
+                {
+                    params: { path: { groupId: "proj1", tenantName: "ws1" } },
+                    body: { streamConfig: { maxTierSize: "SP50" } },
+                },
+                expect.anything()
+            );
+            // The confirmed cap is echoed back even on a cap-only update.
+            expect(result.structuredContent).toEqual({ maxTier: "SP50" });
+        });
+
+        it("should reject a tier above the stored max tier with an actionable error", async () => {
+            mockApiClient.getStreamWorkspace!.mockResolvedValue({
+                streamConfig: { tier: "SP30", maxTierSize: "SP30" },
+            });
+
+            const result = await exec({
+                ...baseArgs,
+                action: "update-workspace",
+                newTier: "SP50",
+            });
+
+            expect(result.isError).toBe(true);
+            const text = (result.content[0] as { text: string }).text;
+            expect(text).toContain("maximum tier of 'SP30'");
+            expect(text).toContain("newMaxTierSize");
+            expect(mockApiClient.updateStreamWorkspace).not.toHaveBeenCalled();
         });
 
         it("should return error when workspace has no cloudProvider", async () => {
@@ -676,7 +752,7 @@ describe("StreamsManageTool", () => {
 
             expect(result.isError).toBeUndefined();
             expect((result.content[0] as { text: string }).text).toContain("updated");
-            expect(result.structuredContent).toEqual({});
+            expect(result.structuredContent).toEqual({ maxTier: "SP50" });
         });
 
         it("should return error when API response shows region did not change", async () => {
@@ -705,10 +781,13 @@ describe("StreamsManageTool", () => {
             expect(result.isError).toBe(true);
             expect((result.content[0] as { text: string }).text).toContain("No updates specified");
             expect(result.structuredContent).toBeUndefined();
+            expect(mockApiClient.getStreamWorkspace).not.toHaveBeenCalled();
+            expect(mockApiClient.updateStreamWorkspace).not.toHaveBeenCalled();
         });
     });
 
     describe("update-connection", () => {
+
         describe.each([
             {
                 provider: "DATABRICKS_UNITY",
