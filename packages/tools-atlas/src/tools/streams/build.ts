@@ -105,6 +105,10 @@ const KAFKA_FIELDS = {
 // built-in role regardless of the caller's privileges.
 const STREAMS_BUILTIN_CLUSTER_ROLES = ["atlasAdmin", "readAnyDatabase", "readWriteAnyDatabase"] as const;
 
+// The picker value that means "the user wants a CUSTOM role": choosing it
+// asks a second round for the role name.
+const STREAMS_CLUSTER_CUSTOM_SENTINEL = "CUSTOM";
+
 const CLUSTER_FIELDS = {
     clusterName: {
         title: "Cluster Name",
@@ -112,12 +116,12 @@ const CLUSTER_FIELDS = {
     },
     dbRole: {
         title: "Database Role",
-        description: "Built-in role to execute with. Streams accepts only these three.",
-        enum: STREAMS_BUILTIN_CLUSTER_ROLES,
+        description: "Built-in role to execute with, or pick CUSTOM to enter a custom role name.",
+        enum: [...STREAMS_BUILTIN_CLUSTER_ROLES, STREAMS_CLUSTER_CUSTOM_SENTINEL],
     },
     dbRoleCustom: {
         title: "Database Role",
-        description: "Custom role name to execute with (applied as type CUSTOM).",
+        description: "Custom role name to execute with (must exist in this Atlas project; applied as type CUSTOM).",
     },
 } as const satisfies Record<string, FieldSchema>;
 
@@ -738,8 +742,49 @@ export class StreamsBuildTool extends StreamsToolBase {
         // missing field and applied as a BUILT_IN role; CUSTOM roles are passed
         // explicitly via connectionConfig.dbRoleToExecute. A partially-filled
         // dbRoleToExecute (no role name) still counts as missing.
+        //
+        // The round-1 form offers the three built-ins plus a CUSTOM sentinel;
+        // choosing it asks a second round for the custom role name. Like the
+        // Kafka flow, round 2 is read first and is self-contained (it repeats
+        // clusterName), because a retry carries only the latest round's
+        // answers.
+        const customRole = this.server.elicitation.readInput(
+            request.inputResponses,
+            StreamsBuildTool.CLUSTER_CUSTOM_ROLE_KEY
+        );
+        if (customRole?.accepted === false) {
+            throw new ConfirmationDeclinedError(
+                "Cannot create Cluster connection — the user declined to provide the custom role name. " +
+                    "Do not ask for it in chat; they can create the connection in the Atlas UI or a client that supports elicitation."
+            );
+        }
+        if (customRole) {
+            StreamsBuildTool.applyClusterFields(customRole.fields, config);
+        }
+
         const dbRoleToExecute = config.dbRoleToExecute as { role?: unknown; type?: unknown } | undefined;
         const hasDbRole = typeof dbRoleToExecute?.role === "string" && dbRoleToExecute.role.length > 0;
+
+        // Round-1 retry that picked the CUSTOM sentinel: ask for the role name.
+        const elicited = this.server.elicitation.readInput(request.inputResponses, StreamsBuildTool.ELICIT_INPUT_KEY);
+        if (elicited?.accepted && elicited.fields.dbRole === StreamsBuildTool.CLUSTER_CUSTOM_SENTINEL && !customRole) {
+            if (asString(elicited.fields.clusterName)) config.clusterName = elicited.fields.clusterName;
+            return this.elicitOrReportMissing({
+                connectionType: "Cluster",
+                config,
+                missingFields: StreamsBuildTool.collectMissingFields([
+                    { key: "clusterName", present: !!config.clusterName, schema: CLUSTER_FIELDS.clusterName },
+                    { key: "dbRoleCustom", present: false, schema: CLUSTER_FIELDS.dbRoleCustom },
+                ]),
+                request,
+                key: StreamsBuildTool.CLUSTER_CUSTOM_ROLE_KEY,
+                contextFields: config.clusterName
+                    ? [{ key: "clusterName", ...CLUSTER_FIELDS.clusterName, default: asString(config.clusterName) }]
+                    : [],
+                applyFields: StreamsBuildTool.applyClusterFields,
+            });
+        }
+
         // The elicited role must be described honestly: when the caller already
         // typed the role as CUSTOM, the answer is applied as a custom role.
         const dbRoleField = dbRoleToExecute?.type === "CUSTOM" ? CLUSTER_FIELDS.dbRoleCustom : CLUSTER_FIELDS.dbRole;
@@ -759,7 +804,7 @@ export class StreamsBuildTool extends StreamsToolBase {
             request,
             applyFields: (fields, cfg) => {
                 if (fields.clusterName) cfg.clusterName = fields.clusterName;
-                if (fields.dbRole) {
+                if (fields.dbRole && fields.dbRole !== StreamsBuildTool.CLUSTER_CUSTOM_SENTINEL) {
                     // Complete a partially-filled dbRoleToExecute without
                     // silently changing an explicit CUSTOM type.
                     const type = dbRoleToExecute?.type === "CUSTOM" ? "CUSTOM" : "BUILT_IN";
@@ -1156,6 +1201,21 @@ export class StreamsBuildTool extends StreamsToolBase {
 
     /** Kafka round 1 uses ELICIT_INPUT_KEY (mechanism); round 2 asks for mechanism-specific credentials. */
     private static readonly KAFKA_CREDENTIALS_KEY = "kafka-credentials";
+
+    /** Cluster round 1 offers built-ins plus the CUSTOM sentinel; round 2 asks for the custom role name. */
+    private static readonly CLUSTER_CUSTOM_ROLE_KEY = "cluster-custom-role";
+    private static readonly CLUSTER_CUSTOM_SENTINEL = STREAMS_CLUSTER_CUSTOM_SENTINEL;
+
+    /** Applies Cluster connection answers: the role name arrives as a built-in choice, a sentinel, or a custom name. */
+    private static applyClusterFields(this: void, fields: Record<string, string>, cfg: Record<string, unknown>): void {
+        if (fields.clusterName) cfg.clusterName = fields.clusterName;
+        if (fields.dbRole && fields.dbRole !== STREAMS_CLUSTER_CUSTOM_SENTINEL) {
+            cfg.dbRoleToExecute = { role: fields.dbRole, type: "BUILT_IN" };
+        }
+        if (fields.dbRoleCustom) {
+            cfg.dbRoleToExecute = { role: fields.dbRoleCustom, type: "CUSTOM" };
+        }
+    }
 
     private elicitOrReportMissing({
         connectionType,

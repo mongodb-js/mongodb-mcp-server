@@ -491,11 +491,13 @@ describe("StreamsBuildTool", () => {
             };
             // clusterName was supplied, so only the missing role is asked for.
             expect(Object.keys(prompt.schema.properties)).toEqual(["dbRole"]);
-            // Built-in roles are offered as fixed choices.
+            // Built-in roles are offered as fixed choices, plus the CUSTOM
+            // sentinel that asks for a custom role name.
             expect(prompt.schema.properties.dbRole?.enum).toEqual([
                 "atlasAdmin",
                 "readAnyDatabase",
                 "readWriteAnyDatabase",
+                "CUSTOM",
             ]);
             expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
 
@@ -526,6 +528,67 @@ describe("StreamsBuildTool", () => {
             );
         });
 
+        it("should ask for the custom role name in a second round when the form's CUSTOM choice is picked", async () => {
+            // Round 1: the form fires.
+            const first = await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster-custom",
+                connectionType: "Cluster",
+                connectionConfig: { clusterName: "my-cluster" },
+            });
+            expect(first.resultType).toBe("input_required");
+
+            // The user picks the CUSTOM sentinel. The retry carries only
+            // round 1's answers, so readInput serves those under round 1's
+            // key and nothing under round 2's.
+            mockElicitation.readInput.mockImplementation((_responses: unknown, key: string) =>
+                key === "connection-fields" ? { accepted: true, fields: { dbRole: "CUSTOM" } } : undefined
+            );
+            const second = await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster-custom",
+                connectionType: "Cluster",
+                connectionConfig: { clusterName: "my-cluster" },
+            });
+            expect(second.resultType).toBe("input_required");
+            const round2 = mockElicitation.inputRequired.mock.lastCall?.[0] as {
+                key: string;
+                schema: { properties: Record<string, { description?: string; default?: string; enum?: string[] }> };
+            };
+            // Round 2 is self-contained: it repeats clusterName prefilled and
+            // asks for the custom role name as free text.
+            expect(round2.key).toBe("cluster-custom-role");
+            expect(Object.keys(round2.schema.properties)).toEqual(["clusterName", "dbRoleCustom"]);
+            expect(round2.schema.properties.clusterName?.default).toBe("my-cluster");
+            expect(round2.schema.properties.dbRoleCustom?.enum).toBeUndefined();
+
+            // Round 2's answer creates the connection with the CUSTOM type.
+            mockElicitation.readInput.mockImplementation((_responses: unknown, key: string) =>
+                key === "cluster-custom-role"
+                    ? { accepted: true, fields: { dbRoleCustom: "streams-analytics-role" } }
+                    : undefined
+            );
+            await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster-custom",
+                connectionType: "Cluster",
+                connectionConfig: { clusterName: "my-cluster" },
+            });
+
+            expect(mockApiClient.createStreamConnection).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: expect.objectContaining({
+                        clusterName: "my-cluster",
+                        dbRoleToExecute: { role: "streams-analytics-role", type: "CUSTOM" },
+                    }),
+                }),
+                expect.anything()
+            );
+        });
+
         it("should elicit the role when dbRoleToExecute is present but has no role name", async () => {
             const result = await exec({
                 ...baseArgs,
@@ -540,7 +603,7 @@ describe("StreamsBuildTool", () => {
 
             expect(result.resultType).toBe("input_required");
             const prompt = mockElicitation.inputRequired.mock.lastCall?.[0] as {
-                schema: { properties: Record<string, { description?: string; enum?: string[] }> };
+                schema: { properties: Record<string, { description?: string; default?: string; enum?: string[] }> };
             };
             expect(Object.keys(prompt.schema.properties)).toEqual(["dbRole"]);
             // A custom role is a name the caller defines: free text, no fixed choices.
