@@ -38,13 +38,13 @@ export class ExportedData {
             { description: this.description },
             this.readResourceCallback
         );
-        // The exportsManager is a shared, app-level service (created once per process).
+        // The registry's events come from the shared, app-level ExportsManager (created once per process).
         // In HTTP mode a fresh CliServer is created per request, so registering these
         // listeners on every register() would accumulate them on the shared emitter
         // (memory leak + duplicate notifications). Gate them to long-lived transports
         // (stdio / dry-run), where transportRequest is absent.
         if (!this.transportRequest) {
-            const { events } = this.server.exportsManager;
+            const { events } = this.server.exportsRegistry;
             events.on("export-available", (uri: string): void => {
                 this.server.sendResourceListChanged();
                 this.server.sendResourceUpdated(uri);
@@ -58,7 +58,7 @@ export class ExportedData {
     private listResourcesCallback: ListResourcesCallback = () => {
         try {
             return {
-                resources: this.server.exportsManager.availableExports.map(
+                resources: this.server.exportsRegistry.availableExports.map(
                     ({ exportName, exportTitle, exportURI }) => ({
                         name: exportName,
                         description: exportTitle,
@@ -81,7 +81,7 @@ export class ExportedData {
 
     private autoCompleteExportName: CompleteResourceTemplateCallback = (value) => {
         try {
-            return this.server.exportsManager.availableExports
+            return this.server.exportsRegistry.availableExports
                 .filter(({ exportName, exportTitle }) => {
                     const lcExportName = exportName.toLowerCase();
                     const lcExportTitle = exportTitle.toLowerCase();
@@ -105,7 +105,7 @@ export class ExportedData {
                 throw new Error("Cannot retrieve exported data, exportName not provided.");
             }
 
-            const { content, docsTransformed } = await this.server.exportsManager.readExport(exportName);
+            const { content, docsTransformed } = await this.server.exportsRegistry.readExport(exportName);
 
             const text = formatUntrustedData(this.server.config, `The exported data contains ${docsTransformed} documents.`, content)
                 .map((t) => t.text)

@@ -323,8 +323,9 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
     readonly connectionRegistry: ConnectionRegistry;
     // (undocumented)
     readonly elicitation: Elicitation;
-    // (undocumented)
-    readonly exportsManager: ExportsRegistry;
+    // @deprecated (undocumented)
+    get exportsManager(): ExportsRegistry;
+    readonly exportsRegistry: ExportsRegistry;
     // (undocumented)
     isToolCategoryAvailable(name: ToolCategory): boolean;
     // (undocumented)
@@ -357,37 +358,30 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
 }
 
 // @public (undocumented)
-export interface CliServerOptions<TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions> {
-    // (undocumented)
-    apiClient: ApiClient;
-    // (undocumented)
-    atlasLocalClient?: Client;
+export type CliServerOptions<TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions> = {
     config: UserConfig;
-    // (undocumented)
-    connectionErrorHandler: ConnectionErrorHandler;
-    // (undocumented)
-    connectionRegistry: ConnectionRegistry;
-    // (undocumented)
-    elicitation: Elicitation;
-    exportsManager: ExportsRegistry | ExportsManager;
-    // (undocumented)
-    keychain: Keychain;
-    // (undocumented)
     logger: CompositeLogger;
-    // (undocumented)
+    keychain: Keychain;
+    connectionRegistry: ConnectionRegistry;
+    apiClient: ApiClient;
+    connectionErrorHandler: ConnectionErrorHandler;
+    atlasLocalClient?: Client;
     mcpServer: McpServer;
-    // (undocumented)
-    metrics: IMetrics<TMetrics>;
-    readonly resources?: ResourceRegistry;
-    // (undocumented)
-    readonly serverMetadata: ServerMetadata;
-    // (undocumented)
     telemetry: AtlasTelemetry;
-    tools?: ToolRegistry;
-    transportRequest?: TransportRequestContext;
-    // (undocumented)
+    elicitation: Elicitation;
     uiRegistry?: IUIRegistry;
-}
+    metrics: IMetrics<TMetrics>;
+    transportRequest?: TransportRequestContext;
+    tools?: ToolRegistry;
+    readonly resources?: ResourceRegistry;
+    readonly serverMetadata: ServerMetadata;
+} & ({
+    exportsRegistry: ExportsRegistry;
+    exportsManager?: never;
+} | {
+    exportsRegistry?: never;
+    exportsManager: ExportsRegistry | ExportsManager;
+});
 
 // @public (undocumented)
 export class CompositeLogger extends LoggerBase {

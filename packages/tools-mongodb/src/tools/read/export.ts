@@ -11,6 +11,7 @@ import {
     MongoDBToolBase,
     type IMongoDBConfig,
     type OperationOptions,
+    exportsRegistryOf,
 } from "../../mongodbTool.js";
 import { FindArgs } from "./find.js";
 import { jsonExportFormat } from "../../common/exportsManager.js";
@@ -107,7 +108,7 @@ export class ExportTool extends MongoDBToolBase {
 
         const exportName = `${new ObjectId().toString()}.json`;
 
-        const { exportURI, exportPath } = await this.server.exportsManager.createJSONExport({
+        const { exportURI, exportPath } = await exportsRegistryOf(this.server).createJSONExport({
             input: cursor,
             exportName,
             exportTitle:

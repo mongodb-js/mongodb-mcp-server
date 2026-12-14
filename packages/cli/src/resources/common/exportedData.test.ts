@@ -10,7 +10,7 @@ import type { ExportsRegistry } from "@mongodb-js/mcp-tools-mongodb";
  */
 function makeServer(): { server: CliServer; events: EventEmitter } {
     const events = new EventEmitter();
-    const exportsManager = {
+    const exportsRegistry = {
         availableExports: [],
         readExport: vi.fn(),
         createJSONExport: vi.fn(),
@@ -19,7 +19,7 @@ function makeServer(): { server: CliServer; events: EventEmitter } {
     } as unknown as ExportsRegistry;
     const server = {
         mcpServer: { registerResource: vi.fn() },
-        exportsManager,
+        exportsRegistry,
         sendResourceListChanged: vi.fn(),
         sendResourceUpdated: vi.fn(),
     } as unknown as CliServer;

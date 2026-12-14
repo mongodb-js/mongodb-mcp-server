@@ -219,15 +219,21 @@ export function setupIntegrationTest(
         const {
             tools: toolsFromServerOptions,
             resources: resourcesFromServerOptions,
+            exportsRegistry: exportsRegistryFromServerOptions,
+            exportsManager: exportsManagerFromServerOptions,
             ...restServerOptions
         } = serverOptions ?? {};
+        // A test may pass the deprecated `exportsManager` (a manager or a view);
+        // `CliServer` resolves it to a view, so pass it through unchanged.
+        const exportsOptions = exportsManagerFromServerOptions
+            ? { exportsManager: exportsManagerFromServerOptions }
+            : { exportsRegistry: exportsRegistryFromServerOptions ?? exportsManager.view() };
 
         mcpServer = new CliServer({
             config: userConfig,
             logger,
             keychain,
             connectionRegistry,
-            exportsManager,
             apiClient,
             connectionErrorHandler,
             atlasLocalClient: await createAtlasLocalClient({ logger }),
@@ -244,6 +250,7 @@ export function setupIntegrationTest(
                 },
             },
             ...restServerOptions,
+            ...exportsOptions,
             tools: tools ?? toolsFromServerOptions,
             resources: resources ?? resourcesFromServerOptions,
         });

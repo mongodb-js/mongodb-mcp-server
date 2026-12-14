@@ -27,26 +27,12 @@ export type ToolRegistry = AnyToolClass[];
 /** Resource constructor registry. */
 export type ResourceRegistry = readonly AnyResourceClass[];
 
-export interface CliServerOptions<TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions> {
+export type CliServerOptions<TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions> = {
     /** The individually-injected services for this request-scoped server. There is no server-scoped "session" (or services) object: every service is constructed once per process (see `createSharedServicesFromConfig`) and handed to the request-scoped server instance directly. MongoDB connection state lives in the app-level `connectionRegistry` and is addressed per request by `connectionId`; per-client identity travels on the tool request (`ToolExecutionContext.request.clientInfo`). */
     config: UserConfig;
     logger: CompositeLogger;
     keychain: Keychain;
     connectionRegistry: ConnectionRegistry;
-    /**
-     * The exports this server can create, list and read: a view from the shared
-     * `ExportsManager`, never the manager itself. Use `exportsManager.view()`
-     * for single-client transports (stdio, dry-run). For HTTP, use
-     * `exportsManager.view({ scope, owned })` with the same scope as the
-     * connection registry, so clients cannot list or read each other's
-     * exports, and the same `owned`, so closing this server removes an owned
-     * scope's exports; `createServerFromConfig` does this.
-     *
-     * Passing the `ExportsManager` itself is deprecated: the server then uses
-     * `exportsManager.view()` (the unscoped scope), so closing the server never
-     * shuts down the manager.
-     */
-    exportsManager: ExportsRegistry | ExportsManager;
     apiClient: ApiClient;
     connectionErrorHandler: ConnectionErrorHandler;
     atlasLocalClient?: AtlasLocalClient;
@@ -107,7 +93,33 @@ export interface CliServerOptions<TMetrics extends DefaultMetricDefinitions = De
     /** Array of resource constructors to register. */
     readonly resources?: ResourceRegistry;
     readonly serverMetadata: ServerMetadata;
-}
+} & ( // Pass `exportsRegistry`, or the deprecated `exportsManager`, but not both.
+    | {
+          /**
+           * The exports this server can create, list and read: a view from the
+           * shared `ExportsManager`. Use `exportsManager.view()` for
+           * single-client transports (stdio, dry-run). For HTTP, use
+           * `exportsManager.view({ scope, owned })` with the same scope as the
+           * connection registry, so clients cannot list or read each other's
+           * exports, and the same `owned`, so closing this server removes an
+           * owned scope's exports; `createServerFromConfig` does this.
+           */
+          exportsRegistry: ExportsRegistry;
+          /** @deprecated Use `exportsRegistry`. */
+          exportsManager?: never;
+      }
+    | {
+          exportsRegistry?: never;
+          /**
+           * @deprecated Use `exportsRegistry`. A view is used as is. The
+           * `ExportsManager` itself is replaced with `exportsManager.view()`
+           * (the unscoped scope), so closing the server never shuts down the
+           * manager; over HTTP this lets every client list and read every other
+           * client's exports.
+           */
+          exportsManager: ExportsRegistry | ExportsManager;
+      }
+);
 
 export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions> {
     /** The individually-injected services for this request-scoped server. */
@@ -115,7 +127,8 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
     public readonly logger: CompositeLogger;
     public readonly keychain: Keychain;
     public readonly connectionRegistry: ConnectionRegistry;
-    public readonly exportsManager: ExportsRegistry;
+    /** The exports this server can create, list and read (see {@link CliServerOptions}). */
+    public readonly exportsRegistry: ExportsRegistry;
     public readonly apiClient: ApiClient;
     public readonly atlasLocalClient?: AtlasLocalClient;
     public readonly mcpServer: McpServer;
@@ -151,6 +164,7 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
         logger,
         keychain,
         connectionRegistry,
+        exportsRegistry,
         exportsManager,
         apiClient,
         connectionErrorHandler,
@@ -170,7 +184,7 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
         this.logger = logger;
         this.keychain = keychain;
         this.connectionRegistry = connectionRegistry;
-        this.exportsManager = isExportsManager(exportsManager) ? exportsManager.view() : exportsManager;
+        this.exportsRegistry = resolveExportsRegistry(exportsRegistry, exportsManager);
         this.apiClient = apiClient;
         this.connectionErrorHandler = connectionErrorHandler;
         this.atlasLocalClient = atlasLocalClient;
@@ -186,6 +200,11 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
 
         this._mcpLogLevel = config.mcpClientLogLevel;
         this.mcpLogLevelFloor = this._mcpLogLevel;
+    }
+
+    /** @deprecated Use {@link CliServer.exportsRegistry}. */
+    public get exportsManager(): ExportsRegistry {
+        return this.exportsRegistry;
     }
 
     async connect(transport: Transport): Promise<void> {
@@ -303,7 +322,7 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
             // closes via {@link CliServer.close} → mcpServer.close()) is fine.
             // The exports view follows the same ownership rule.
             void this.connectionRegistry.close().catch(() => undefined);
-            void this.exportsManager.close().catch(() => undefined);
+            void this.exportsRegistry.close().catch(() => undefined);
         };
 
         this.mcpServer.server.onerror = (error: Error): void => {
@@ -335,7 +354,7 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
         this.closed = true;
         await this.mcpServer.close();
         await this.connectionRegistry.close().catch(() => undefined);
-        await this.exportsManager.close().catch(() => undefined);
+        await this.exportsRegistry.close().catch(() => undefined);
     }
 
     public sendResourceListChanged(): void {
@@ -419,6 +438,23 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
     public get clientInfo(): Implementation | undefined {
         return this.mcpServer.server.getClientVersion();
     }
+}
+
+/**
+ * Picks the server's exports: `exportsRegistry`, else the deprecated
+ * `exportsManager` (a view as is, the manager as its unscoped view).
+ */
+function resolveExportsRegistry(
+    exportsRegistry: ExportsRegistry | undefined,
+    exportsManager: ExportsRegistry | ExportsManager | undefined
+): ExportsRegistry {
+    if (exportsRegistry) {
+        return exportsRegistry;
+    }
+    if (!exportsManager) {
+        throw new TypeError("CliServer: pass exportsRegistry, for example exportsManager.view().");
+    }
+    return isExportsManager(exportsManager) ? exportsManager.view() : exportsManager;
 }
 
 /**

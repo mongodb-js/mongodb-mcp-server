@@ -48,13 +48,17 @@ function makeApiClient(): { apiClient: ApiClient; validateAuthConfig: ReturnType
     return { apiClient, validateAuthConfig };
 }
 
+type ExportsOptions =
+    | { exportsRegistry: ExportsRegistry; exportsManager?: never }
+    | { exportsRegistry?: never; exportsManager: ExportsRegistry | ExportsManager };
+
 function makeServer(
     config: UserConfig,
     apiClient: ApiClient,
     {
         connectionRegistry = {} as unknown as ConnectionRegistry,
-        exportsManager = {} as unknown as ExportsRegistry,
-    }: { connectionRegistry?: ConnectionRegistry; exportsManager?: ExportsRegistry | ExportsManager } = {}
+        exports = { exportsRegistry: {} as unknown as ExportsRegistry },
+    }: { connectionRegistry?: ConnectionRegistry; exports?: ExportsOptions } = {}
 ): CliServer {
     const mcpServer = new McpServer({ name: "test-server", version: "1.0.0" });
     // `register()` wraps the SDK's existing `tools/call` handler, which a tool's
@@ -68,7 +72,7 @@ function makeServer(
         logger: new CompositeLogger({ loggers: [] }),
         keychain: new Keychain(),
         connectionRegistry,
-        exportsManager,
+        ...exports,
         apiClient,
         connectionErrorHandler: {} as unknown as ConnectionErrorHandler,
         mcpServer,
@@ -147,10 +151,10 @@ describe("CliServer close", () => {
         const closeConnections = vi.fn().mockResolvedValue(undefined);
         const connectionRegistry = { close: closeConnections } as unknown as ConnectionRegistry;
         const closeExports = vi.fn().mockResolvedValue(undefined);
-        const exportsManager = { close: closeExports } as unknown as ExportsRegistry;
+        const exportsRegistry = { close: closeExports } as unknown as ExportsRegistry;
         const server = makeServer(makeConfig({ connectionString: "mongodb://localhost:27017" }), apiClient, {
             connectionRegistry,
-            exportsManager,
+            exports: { exportsRegistry },
         });
 
         await server.close();
@@ -160,7 +164,7 @@ describe("CliServer close", () => {
         expect(closeExports).toHaveBeenCalledTimes(1);
     });
 
-    it("uses an unscoped view when given the ExportsManager itself, and never closes the manager", async () => {
+    it("uses an unscoped view when given the deprecated ExportsManager, and never closes the manager", async () => {
         const { apiClient } = makeApiClient();
         const connectionRegistry = { close: vi.fn().mockResolvedValue(undefined) } as unknown as ConnectionRegistry;
         const closeView = vi.fn().mockResolvedValue(undefined);
@@ -170,15 +174,33 @@ describe("CliServer close", () => {
         const manager = { view: createView, close: closeManager } as unknown as ExportsManager;
         const server = makeServer(makeConfig({ connectionString: "mongodb://localhost:27017" }), apiClient, {
             connectionRegistry,
-            exportsManager: manager,
+            exports: { exportsManager: manager },
         });
 
         expect(createView).toHaveBeenCalledExactlyOnceWith();
+        expect(server.exportsRegistry).toBe(view);
         expect(server.exportsManager).toBe(view);
 
         await server.close();
 
         expect(closeView).toHaveBeenCalledTimes(1);
         expect(closeManager).not.toHaveBeenCalled();
+    });
+
+    it("uses a view passed as the deprecated exportsManager as is", () => {
+        const { apiClient } = makeApiClient();
+        const view = { close: vi.fn() } as unknown as ExportsRegistry;
+        const server = makeServer(makeConfig({}), apiClient, { exports: { exportsManager: view } });
+
+        expect(server.exportsRegistry).toBe(view);
+        expect(server.exportsManager).toBe(view);
+    });
+
+    it("throws when given no exports", () => {
+        const { apiClient } = makeApiClient();
+
+        expect(() => makeServer(makeConfig({}), apiClient, { exports: {} as unknown as ExportsOptions })).toThrow(
+            /exportsRegistry/
+        );
     });
 });

@@ -1022,8 +1022,8 @@ describe("createServerFromConfig export scoping", () => {
             connectionScope: request ? connectionScopeFromConfig(config) : undefined,
         });
         // The mocked CliServer records its constructor options.
-        const options = createdServers.at(-1) as { exportsManager?: unknown } | undefined;
-        return { exports: options?.exportsManager, sharedServices };
+        const options = createdServers.at(-1) as { exportsRegistry?: unknown } | undefined;
+        return { exports: options?.exportsRegistry, sharedServices };
     }
 
     function sessionRequest(sessionId: string): TransportRequestContext {

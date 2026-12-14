@@ -397,7 +397,7 @@ export function createServerFromConfig({
         logger,
         keychain,
         connectionRegistry: requestConnectionRegistry,
-        exportsManager: requestExports,
+        exportsRegistry: requestExports,
         apiClient,
         connectionErrorHandler,
         atlasLocalClient,
