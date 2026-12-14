@@ -1,0 +1,68 @@
+import { describeAccuracyTests } from "./sdk/describeAccuracyTests.js";
+import { Matcher } from "./sdk/matcher.js";
+
+// Renaming moved from rename-collection (now deprecated) to update-collection with newName.
+describeAccuracyTests([
+    {
+        prompt: "Rename my 'mflix.movies' namespace to 'mflix.new_movies'",
+        expectedToolCalls: [
+            {
+                toolName: "update-collection",
+                parameters: {
+                    database: "mflix",
+                    collection: "movies",
+                    newName: "new_movies",
+                    dropTarget: Matcher.anyOf(Matcher.undefined, Matcher.boolean()),
+                },
+            },
+        ],
+    },
+    {
+        prompt: "Rename mflix.movies to mflix.new_movies, replacing new_movies if it already exists.",
+        expectedToolCalls: [
+            {
+                toolName: "update-collection",
+                parameters: {
+                    database: "mflix",
+                    collection: "movies",
+                    newName: "new_movies",
+                    dropTarget: true,
+                },
+            },
+        ],
+    },
+    {
+        // Changing a view's definition: the model must use update-collection, not drop and recreate.
+        prompt: "The view mflix.recent_movies should now show movies released after 2015 instead. Update it.",
+        expectedToolCalls: [
+            { toolName: "list-databases", parameters: {}, optional: true },
+            { toolName: "list-collections", parameters: { database: "mflix" }, optional: true },
+            {
+                toolName: "update-collection",
+                parameters: {
+                    database: "mflix",
+                    collection: "recent_movies",
+                    pipeline: Matcher.anyValue,
+                    viewOn: Matcher.anyOf(Matcher.undefined, Matcher.string()),
+                    newName: Matcher.undefined,
+                },
+            },
+        ],
+    },
+    {
+        prompt: "Point the view shop.cheap_products at the collection products_v2 instead, keeping its pipeline as it is.",
+        expectedToolCalls: [
+            { toolName: "list-databases", parameters: {}, optional: true },
+            { toolName: "list-collections", parameters: { database: "shop" }, optional: true },
+            {
+                toolName: "update-collection",
+                parameters: {
+                    database: "shop",
+                    collection: "cheap_products",
+                    viewOn: "products_v2",
+                    pipeline: Matcher.anyValue,
+                },
+            },
+        ],
+    },
+]);

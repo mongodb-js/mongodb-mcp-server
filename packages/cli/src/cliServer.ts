@@ -5,7 +5,7 @@ import { MCP_LOG_LEVELS, LogId, clientTelemetryProperties, protocolTelemetryProp
 import type { CallToolResult, IUIRegistry } from "@mongodb-js/mcp-types";
 import type { CompositeLogger, Keychain } from "@mongodb-js/mcp-core";
 import type { ConnectionRegistry, ExportsManager } from "@mongodb-js/mcp-tools-mongodb";
-import { type ConnectionErrorHandler } from "@mongodb-js/mcp-tools-mongodb";
+import { DeprecatedMongoDBTools, type ConnectionErrorHandler } from "@mongodb-js/mcp-tools-mongodb";
 import type { Elicitation } from "@mongodb-js/mcp-core";
 import type {
     AnyResourceClass,
@@ -232,6 +232,16 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
         this.mcpServer.server.setRequestHandler("tools/call", (request, ctx): Promise<CallToolResult> => {
             const args = request.params.arguments ?? {};
             const tool = this.tools.find((t) => t.name === request.params.name);
+
+            // Calls to unregistered deprecated tools get their message, but only when the replacement is available.
+            const deprecated =
+                !tool && Object.hasOwn(DeprecatedMongoDBTools, request.params.name)
+                    ? DeprecatedMongoDBTools[request.params.name]
+                    : undefined;
+            if (deprecated && this.tools.some((t) => t.name === deprecated.replacement)) {
+                return Promise.resolve({ content: [{ type: "text", text: deprecated.message }], isError: true });
+            }
+
             request.params.arguments = tool ? tool.normalizeRawArgs(args) : args;
 
             return existingHandler(request, ctx);

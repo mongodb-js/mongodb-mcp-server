@@ -10,7 +10,7 @@ import {
     type OperationOptions,
 } from "../../mongodbTool.js";
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
-import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
+import type { CallToolResult, OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { formatUntrustedData } from "@mongodb-js/mcp-core";
 import { checkIndexUsage } from "../../helpers/indexCheck.js";
 import { type Document } from "bson";
@@ -26,6 +26,7 @@ import {
 } from "../../helpers/assertVectorSearchFilterFieldsAreIndexed.js";
 import { getWriteStageTargets } from "../../helpers/mqlGuards.js";
 import { bsonToJson } from "../../helpers/bsonToJson.js";
+import { findNamespace, type NamespaceInfo } from "../../helpers/viewDefinition.js";
 
 export const pipelineDescriptionWithVectorSearch = `\
 An array of aggregation stages to execute.
@@ -336,6 +337,65 @@ export class AggregateTool extends MongoDBToolBase {
                 void this.safeCloseCursor(aggregationCursor);
             }
         }
+    }
+
+    /**
+     * MongoDB 8.0 adds a view's pipeline in front of the user's pipeline, so $search, $searchMeta,
+     * $vectorSearch and $listSearchIndexes are no longer the first stage and fail with "<stage> is only
+     * valid as the first stage in a pipeline" (seen on 8.0.41). 8.1+ runs them on views. The server
+     * error is returned unchanged; when the target is a view, a note is added. No version check is made.
+     */
+    protected override async handleError(
+        error: unknown,
+        args: ToolArgs<ReturnType<typeof this.argsShape>>
+    ): Promise<CallToolResult> {
+        const result = await super.handleError(error, args);
+        const stage = AggregateTool.misplacedSearchStage(error, args.pipeline);
+        if (!stage) {
+            return result;
+        }
+
+        // handleError has no request, so only the time limit applies, and any failure of the lookup is treated as "not a view".
+        const info = await (async (): Promise<NamespaceInfo | null | undefined> => {
+            try {
+                return await findNamespace(await this.resolveConnection(args.connectionId), {
+                    database: args.database,
+                    name: args.collection,
+                    options: await this.getWriteOperationOptions(args.connectionId),
+                });
+            } catch {
+                return undefined;
+            }
+        })();
+        if (info?.type !== "view") {
+            return result;
+        }
+
+        return {
+            ...result,
+            content: [
+                ...result.content,
+                ...formatUntrustedData(
+                    this.server.config,
+                    `The target is a view. On MongoDB 8.0, $search, $searchMeta, $vectorSearch and $listSearchIndexes cannot run against a view; on MongoDB 8.1+ they can.${info.viewOn ? " The view's source is given below." : ""}`,
+                    ...(info.viewOn ? [JSON.stringify({ view: args.collection, viewOn: info.viewOn })] : [])
+                ),
+            ],
+        };
+    }
+
+    /** The search stage named by the error, only when it is also the first stage of the user's pipeline. */
+    private static misplacedSearchStage(error: unknown, pipeline: Record<string, unknown>[]): string | undefined {
+        if (!(error instanceof Error)) {
+            return undefined;
+        }
+        const match =
+            /(\$(?:search|searchMeta|vectorSearch|listSearchIndexes)) is only valid as the first stage in a pipeline/.exec(
+                error.message
+            );
+        const stage = match?.[1];
+        const first = pipeline[0];
+        return stage && first && Object.keys(first)[0] === stage ? stage : undefined;
     }
 
     private async safeCloseCursor(cursor: AggregationCursor<unknown>): Promise<void> {

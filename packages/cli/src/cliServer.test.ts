@@ -7,6 +7,8 @@ import type { ConnectionRegistry, ExportsManager, ConnectionErrorHandler } from 
 import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import type { AtlasTelemetry } from "@mongodb-js/mcp-atlas-telemetry";
 import type { IMetrics, DefaultMetricDefinitions } from "@mongodb-js/mcp-types";
+import type { AnyToolBase } from "@mongodb-js/mcp-core";
+import { DeprecatedMongoDBTools } from "@mongodb-js/mcp-tools-mongodb";
 import { CliServer } from "./cliServer.js";
 import { validateAppConfig } from "./createServerServices.js";
 import { UserConfigSchema, type UserConfig } from "./config/userConfig.js";
@@ -81,6 +83,53 @@ describe("CliServer config validation", () => {
         await expect(server.register()).resolves.toBeUndefined();
 
         expect(validateAuthConfig).not.toHaveBeenCalled();
+    });
+});
+
+describe("CliServer deprecated tools", () => {
+    type Handler = (request: unknown, ctx: unknown) => Promise<{ content: { text: string }[]; isError?: boolean }>;
+
+    async function callTool(
+        name: string,
+        { withUpdateCollection }: { withUpdateCollection: boolean }
+    ): Promise<{ content: { text: string }[]; isError?: boolean }> {
+        const { apiClient } = makeApiClient();
+        const server = makeServer(makeConfig(), apiClient);
+        await server.register();
+        if (withUpdateCollection) {
+            server.tools.push({ name: "update-collection", normalizeRawArgs: (a: unknown) => a } as AnyToolBase);
+        }
+        const handlers = (server as unknown as { mcpServer: McpServer }).mcpServer.server["_requestHandlers"] as Map<
+            string,
+            Handler
+        >;
+        const handler = handlers.get("tools/call") as Handler;
+        return handler(
+            { method: "tools/call", params: { name, arguments: {} } },
+            { mcpReq: { requestState: () => undefined } }
+        ).catch((error: unknown) => ({
+            content: [{ text: String((error as Error).message) }],
+            isError: true,
+            thrown: true,
+        }));
+    }
+
+    const message = (DeprecatedMongoDBTools["rename-collection"] as { message: string }).message;
+
+    it("answers a deprecated tool with its message when update-collection is registered", async () => {
+        const result = await callTool("rename-collection", { withUpdateCollection: true });
+        expect(result).toEqual({ content: [{ type: "text", text: message }], isError: true });
+    });
+
+    it("keeps the usual unknown-tool error when update-collection is not registered", async () => {
+        const result = await callTool("rename-collection", { withUpdateCollection: false });
+        expect(JSON.stringify(result)).not.toContain(message);
+    });
+
+    it("does not treat names inherited from Object.prototype as deprecated tools", async () => {
+        const result = await callTool("constructor", { withUpdateCollection: true });
+        expect(JSON.stringify(result)).not.toContain("function");
+        expect(result.content[0]?.text).not.toBe(message);
     });
 });
 

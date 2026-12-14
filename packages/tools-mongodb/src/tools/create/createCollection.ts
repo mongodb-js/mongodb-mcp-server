@@ -1,22 +1,77 @@
-import { CollOperationArgs, connectionScopedArgsShape, MongoDBToolBase } from "../../mongodbTool.js";
+import {
+    CollOperationArgs,
+    connectionScopedArgsShape,
+    MongoDBToolBase,
+    type IMongoDBConfig,
+} from "../../mongodbTool.js";
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
-import type { OperationType } from "@mongodb-js/mcp-types";
+import { ANY_ADDITIONAL_PROPERTIES, ANY_ARRAY_ITEMS, formatUntrustedData } from "@mongodb-js/mcp-core";
+import type { CallToolResult, CollectionMetadata, OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
+import { AnyAggregateStage } from "../../mongodbSchemas.js";
+import {
+    collationKeyGuidance,
+    checkSourceExists,
+    missingSourceNote,
+    findNamespace,
+    viewPipelineRules,
+} from "../../helpers/viewDefinition.js";
+import type { CollationOptions } from "mongodb";
 import { z } from "zod";
 
 const CreateCollectionOutputSchema = {
-    database: z.string(),
-    collection: z.string(),
-    created: z.boolean(),
+    database: z.string().describe("The database the collection or view was created in"),
+    collection: z.string().describe("The name of the created collection or view"),
+    created: z.boolean().describe("Whether the create command succeeded"),
+    type: z.enum(["collection", "view"]).describe("Whether a collection or a view was created"),
+    viewOn: z.string().optional().describe("For views: the source collection or view the pipeline runs on"),
+    pipeline: z
+        .array(z.unknown())
+        .meta(ANY_ARRAY_ITEMS)
+        .optional()
+        .describe("For views: the pipeline that defines the view"),
+    collation: z
+        .record(z.string(), z.unknown())
+        .meta(ANY_ADDITIONAL_PROPERTIES)
+        .optional()
+        .describe("The default collation, when one was set"),
+    sourceExists: z
+        .boolean()
+        .optional()
+        .describe(
+            "Only present, as false, when viewOn does not exist: the view returns no documents until the source collection or view is created. Omitted when the source exists or the check could not be performed."
+        ),
 };
 
 export type CreateCollectionOutput = z.infer<z.ZodObject<typeof CreateCollectionOutputSchema>>;
 
-const CreateCollectionArgsShapeVariants = connectionScopedArgsShape(CollOperationArgs);
+const pipelineDescription = `Only with viewOn: the aggregation pipeline that defines the view. Defaults to [], which mirrors the source. ${viewPipelineRules}`;
+
+const CollationSchema = z
+    .record(z.string(), z.unknown())
+    .meta(ANY_ADDITIONAL_PROPERTIES)
+    .describe(
+        `Default collation for the collection or view, passed to MongoDB as is. A view doesn't inherit its source's collation, and it can't be changed later.
+${collationKeyGuidance}`
+    )
+    .optional();
+
+const CreateCollectionArgsShapeVariants = connectionScopedArgsShape({
+    ...CollOperationArgs,
+    collection: z.string().describe("Name of the collection or view to create."),
+    viewOn: z
+        .string()
+        .optional()
+        .describe(
+            "Set only to create a view: the source collection or view in the same database (name only, no 'db.' prefix). Leave unset to create a collection."
+        ),
+    pipeline: z.array(AnyAggregateStage).optional().describe(pipelineDescription),
+    collation: CollationSchema,
+});
 
 export class CreateCollectionTool extends MongoDBToolBase {
     static toolName = "create-collection";
     public description =
-        "Creates a new collection in a database. If the database doesn't exist, it will be created automatically.";
+        "Creates a collection or a view in a database. If the database doesn't exist, it will be created automatically. Without viewOn, it creates a collection; with viewOn, it creates a view on that source, defined by pipeline.";
     public argsShape(): typeof CreateCollectionArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(CreateCollectionArgsShapeVariants);
     }
@@ -26,26 +81,163 @@ export class CreateCollectionTool extends MongoDBToolBase {
 
     static operationType: OperationType = "create";
 
-    protected async execute({
-        connectionId,
-        collection,
-        database,
-    }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
+    protected async execute(
+        {
+            connectionId,
+            collection,
+            database,
+            viewOn,
+            pipeline,
+            collation,
+        }: ToolArgs<ReturnType<typeof this.argsShape>>,
+        context: ToolExecutionContext<IMongoDBConfig>
+    ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
+        // The server validates the combination of arguments (e.g. pipeline without viewOn, $out/$merge in a
+        // view pipeline) and its own errors are returned as is.
+        // The collation is passed to MongoDB as is, so that MongoDB reports invalid keys and values.
+        const collationOption = collation ? { collation: collation as unknown as CollationOptions } : {};
+        const viewPipeline = viewOn !== undefined ? (pipeline ?? []) : pipeline;
+        if (viewPipeline !== undefined) {
+            // A view persists its pipeline and runs it on every read, so server-side JS must be
+            // rejected at creation time or `disableServerSideJs` would be bypassed permanently.
+            this.assertMqlIsAllowed(this.resolveConfig(context), viewPipeline);
+        }
+
         const provider = await this.resolveConnection(connectionId);
-        await provider.createCollection(database, collection, await this.getWriteOperationOptions(connectionId));
+        const writeOptions = await this.getWriteOperationOptions(connectionId);
+
+        if (viewOn === undefined) {
+            const options = {
+                ...(viewPipeline !== undefined ? { pipeline: viewPipeline } : {}),
+                ...collationOption,
+            };
+            await provider.createCollection(database, collection, { ...options, ...writeOptions });
+
+            return {
+                content: [{ type: "text", text: `Collection "${collection}" created in database "${database}".` }],
+                structuredContent: {
+                    database,
+                    collection,
+                    created: true,
+                    type: "collection",
+                    ...(collation ? { collation } : {}),
+                },
+            };
+        }
+
+        const sourceExists = await checkSourceExists(provider, {
+            database,
+            source: viewOn,
+            options: await this.getOperationOptions(context.request, connectionId),
+        });
+
+        await provider.createCollection(database, collection, {
+            viewOn,
+            pipeline: viewPipeline,
+            ...collationOption,
+            ...writeOptions,
+        });
+
+        let text = `View "${collection}" created in database "${database}" on "${viewOn}".`;
+        if (sourceExists === false) {
+            text += ` ${missingSourceNote(viewOn, database)}`;
+        }
 
         return {
-            content: [
-                {
-                    type: "text",
-                    text: `Collection "${collection}" created in database "${database}".`,
-                },
-            ],
+            content: [{ type: "text", text }],
             structuredContent: {
                 database,
                 collection,
                 created: true,
+                type: "view",
+                viewOn,
+                pipeline: viewPipeline,
+                ...(collation ? { collation } : {}),
+                ...(sourceExists === false ? { sourceExists } : {}),
             },
+        };
+    }
+
+    protected override async handleError(
+        error: unknown,
+        args: ToolArgs<ReturnType<typeof this.argsShape>>
+    ): Promise<CallToolResult> {
+        if (args.viewOn !== undefined) {
+            if (this.isCollationMismatchError(error)) {
+                const result = await super.handleError(error, args);
+                const source = await this.describeSourceCollation(args);
+                if (!source) {
+                    return result;
+                }
+                return {
+                    ...result,
+                    content: [
+                        ...result.content,
+                        // The source's name and collation are read from the database, so they are untrusted.
+                        ...formatUntrustedData(
+                            this.server.config,
+                            "A view defined on another view must use the same collation as that view. The source view and its collation (null means none, binary comparison):",
+                            JSON.stringify(source)
+                        ),
+                    ],
+                };
+            }
+        }
+
+        return super.handleError(error, args);
+    }
+
+    /**
+     * The server reports a collation conflict between a view and its source view as the generic
+     * `OptionNotSupportedOnView` (code 167), both when the collation differs and when it is
+     * omitted, so the message is checked as well.
+     */
+    private isCollationMismatchError(error: unknown): boolean {
+        if (!(error instanceof Error)) {
+            return false;
+        }
+        const { code, codeName } = error as { code?: unknown; codeName?: unknown };
+        return (
+            (code === 167 || codeName === "OptionNotSupportedOnView") && /conflicting collation/i.test(error.message)
+        );
+    }
+
+    /**
+     * Best-effort lookup of the source's collation. Any failure returns undefined so that the server
+     * error is returned alone.
+     */
+    private async describeSourceCollation({
+        connectionId,
+        database,
+        viewOn,
+    }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<{ view: string; collation: unknown } | undefined> {
+        if (!viewOn) {
+            return undefined;
+        }
+        try {
+            const provider = await this.resolveConnection(connectionId);
+            const source = await findNamespace(provider, {
+                database,
+                name: viewOn,
+                options: await this.getWriteOperationOptions(connectionId),
+            });
+            if (!source) {
+                return undefined;
+            }
+            return { view: viewOn, collation: source.collation ?? null };
+        } catch {
+            return undefined;
+        }
+    }
+
+    protected override async resolveTelemetryMetadata(
+        args: ToolArgs<ReturnType<typeof this.argsShape>>,
+        { result }: { result: ToolResult<typeof CreateCollectionOutputSchema> }
+    ): Promise<CollectionMetadata> {
+        return {
+            ...(await super.resolveTelemetryMetadata(args, { result })),
+            // Worked out from the args, not the result, so that failed calls are tagged too.
+            collection_type: args.viewOn !== undefined ? "view" : "collection",
         };
     }
 }

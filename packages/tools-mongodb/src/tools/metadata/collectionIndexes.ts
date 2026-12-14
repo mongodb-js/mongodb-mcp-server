@@ -1,3 +1,4 @@
+import { findNamespace } from "../../helpers/viewDefinition.js";
 import {
     CollOperationArgs,
     connectionScopedArgsShape,
@@ -29,6 +30,13 @@ const CollectionIndexesOutputSchema = {
     ),
     classicIndexesCount: z.number(),
     searchIndexesCount: z.number(),
+    viewOn: z
+        .string()
+        .optional()
+        .describe(
+            "Only set when the namespace is a view: the source collection or view. Views have no classic indexes of their own, so classicIndexes is empty; queries on the view use the indexes of this source."
+        ),
+    note: z.string().optional().describe("Only set for views: explains why classicIndexes is empty"),
 };
 
 export type CollectionIndexesOutput = z.infer<z.ZodObject<typeof CollectionIndexesOutputSchema>>;
@@ -54,15 +62,26 @@ export class CollectionIndexesTool extends MongoDBToolBase {
         { request }: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
+        // Views have no classic indexes and getIndexes fails on them with CommandNotSupportedOnView. That
+        // would hide the view's search indexes, so the failure is taken to mean the target is a view.
+        let isView = false;
         const operationOptions = await this.getOperationOptions(request, connectionId);
         let searchIndexesError: string | undefined;
         const [classicIndexes, searchIndexes] = await Promise.all([
             (async (): Promise<IndexStatus[]> => {
-                const indexes = await provider.getIndexes(database, collection, operationOptions);
-                return indexes.map((index) => ({
-                    name: index.name as string,
-                    key: index.key as Record<string, unknown>,
-                }));
+                try {
+                    const indexes = await provider.getIndexes(database, collection, operationOptions);
+                    return indexes.map((index) => ({
+                        name: index.name as string,
+                        key: index.key as Record<string, unknown>,
+                    }));
+                } catch (error) {
+                    if (CollectionIndexesTool.isCommandNotSupportedOnView(error)) {
+                        isView = true;
+                        return [];
+                    }
+                    throw error;
+                }
             })(),
             (async (): Promise<SearchIndexStatus[]> => {
                 if (!(await this.isSearchSupported(connectionId))) return [];
@@ -90,13 +109,31 @@ export class CollectionIndexesTool extends MongoDBToolBase {
             })(),
         ]);
 
+        let viewOn: string | undefined;
+        let note: string | undefined;
+        if (isView) {
+            const info = await findNamespace(provider, { database, name: collection, options: operationOptions });
+            if (info === undefined) {
+                operationOptions.signal?.throwIfAborted();
+            }
+            viewOn = info?.viewOn;
+            note = `"${collection}" is a view: views have no classic indexes of their own.${viewOn ? ` Queries use the indexes of the source "${viewOn}".` : ""}`;
+        }
+
         return {
             content: [
-                ...formatUntrustedData(
-                    this.server.config,
-                    `Found ${classicIndexes.length} classic indexes in the requested collection:`,
-                    JSON.stringify(classicIndexes)
-                ),
+                ...(note
+                    ? // viewOn is read from the database, so it goes in the untrusted block.
+                      formatUntrustedData(
+                          this.server.config,
+                          `"${collection}" is a view: views have no classic indexes of their own.${viewOn ? " Queries use the indexes of its source, given below:" : ""}`,
+                          ...(viewOn ? [JSON.stringify({ viewOn })] : [])
+                      )
+                    : formatUntrustedData(
+                          this.server.config,
+                          `Found ${classicIndexes.length} classic indexes in the requested collection:`,
+                          JSON.stringify(classicIndexes)
+                      )),
                 ...(searchIndexesError !== undefined
                     ? [
                           {
@@ -118,8 +155,13 @@ export class CollectionIndexesTool extends MongoDBToolBase {
                 searchIndexes,
                 classicIndexesCount: classicIndexes.length,
                 searchIndexesCount: searchIndexes.length,
+                ...(note ? { note, ...(viewOn ? { viewOn } : {}) } : {}),
             },
         };
+    }
+
+    private static isCommandNotSupportedOnView(error: unknown): boolean {
+        return error instanceof Error && (error as { codeName?: unknown }).codeName === "CommandNotSupportedOnView";
     }
 
     protected async handleError(

@@ -144,6 +144,44 @@ describeWithMongoDB({
             collection = integration.mongoClient().db(integration.randomDbName()).collection("foo");
             await waitUntilSearchIsReady({ mongoClient: integration.mongoClient() });
         });
+        describe("when the namespace is a view", () => {
+            it("returns no classic indexes and explains why, without an error", async () => {
+                const db = integration.mongoClient().db(integration.randomDbName());
+                await db.collection("src").insertOne({ a: 1 });
+                await db.createCollection("v", { viewOn: "src", pipeline: [] });
+                const connectionId = await integration.connectMcpClient();
+                const response = await integration.mcpClient().callTool({
+                    name: "collection-indexes",
+                    arguments: { connectionId, database: integration.randomDbName(), collection: "v" },
+                });
+                expect(response.isError).toBeFalsy();
+                const note = `"v" is a view: views have no classic indexes of their own. Queries use the indexes of the source "src".`;
+                const elements = getResponseElements(response.content);
+                expect(elements[0]?.text).toEqual(
+                    `"v" is a view: views have no classic indexes of their own. Queries use the indexes of its source, given below:`
+                );
+                // viewOn is read from the database, so it is in the untrusted block.
+                expect(elements[1]?.text).toContain('{"viewOn":"src"}');
+                const structured = response.structuredContent as CollectionIndexesOutput;
+                expect(structured.classicIndexes).toEqual([]);
+                expect(structured.classicIndexesCount).toBe(0);
+                expect(structured.viewOn).toBe("src");
+                expect(structured.note).toEqual(note);
+            });
+
+            it("does not add the view fields for a collection", async () => {
+                await integration.mongoClient().db(integration.randomDbName()).createCollection("plain");
+                const connectionId = await integration.connectMcpClient();
+                const response = await integration.mcpClient().callTool({
+                    name: "collection-indexes",
+                    arguments: { connectionId, database: integration.randomDbName(), collection: "plain" },
+                });
+                const structured = response.structuredContent as CollectionIndexesOutput;
+                expect(structured).not.toHaveProperty("viewOn");
+                expect(structured).not.toHaveProperty("note");
+                expect(structured.classicIndexesCount).toBe(1);
+            });
+        });
         describe("when the collection does not exist", () => {
             it("returns an empty list of indexes", async () => {
                 const response = await integration.mcpClient().callTool({
