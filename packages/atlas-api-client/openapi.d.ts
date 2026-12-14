@@ -320,6 +320,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/atlas/v2/groups/{groupId}/clusters/{clusterName}/queryShapeInsights/summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return Query Statistic Summaries
+         * @description Returns a list of query shape statistics summaries for a given cluster. Query shape statistics provide performance insights about MongoDB queries, helping users identify problematic query patterns and potential optimizations.
+         */
+        get: operations["listGroupClusterQueryShapeInsightSummaries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/clusters/{clusterName}/{clusterView}/{databaseName}/{collectionName}/collStats/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return Cluster-Level Query Latency
+         * @description Get a list of the Coll Stats Latency cluster-level measurements for the given namespace.
+         */
+        get: operations["listGroupClusterCollStatMeasurements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/clusters/{hostName}/logs/{logName}.gz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Logs for One Cluster Host in One Project
+         * @description Returns a compressed (.gz) log file that contains a range of log messages for the specified host for the specified project. MongoDB updates process and audit logs from the cluster backend infrastructure every five minutes. Logs are stored in chunks approximately five minutes in length, but this duration may vary. If you poll the API for log files, we recommend polling every five minutes even though consecutive polls could contain some overlapping logs. This feature isn't available for `M0` free clusters, `M2`, `M5`, flex, or serverless clusters. The API does not support direct calls with the json response schema. You must request a gzip response schema using an accept header of the format: `Accept: application/vnd.atlas.YYYY-MM-DD+gzip`. Deprecated versions: v2-{2023-01-01}
+         */
+        get: operations["downloadGroupClusterLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/atlas/v2/groups/{groupId}/databaseUsers": {
         parameters: {
             query?: never;
@@ -335,7 +395,7 @@ export interface paths {
         put?: never;
         /**
          * Create One Database User in One Project
-         * @description Creates one database user in the specified project. This MongoDB Cloud supports a default limit of 100 and a maximum of 900 database users per project. If you require more than 900 database users on a project, contact Support.
+         * @description Creates one database user in the specified project. This MongoDB Cloud supports a default limit of 500 and a maximum of 900 database users per project. If you require more than 900 database users on a project, contact Support.
          */
         post: operations["createGroupDatabaseUser"];
         delete?: never;
@@ -359,6 +419,46 @@ export interface paths {
          * @description Removes one database user from the specified project.
          */
         delete: operations["deleteGroupDatabaseUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/dbAccessHistory/clusters/{clusterName}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return Database Access History for One Cluster by Cluster Name
+         * @description Returns the access logs of one cluster identified by the cluster's name. Access logs contain a list of authentication requests made against your cluster. You can't use this feature on tenant-tier clusters (M0, M2, M5).
+         */
+        get: operations["getGroupDbAccessHistoryCluster"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/dbAccessHistory/processes/{hostname}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return Database Access History for One Cluster by Hostname
+         * @description Returns the access logs of one cluster identified by the cluster's hostname. Access logs contain a list of authentication requests made against your clusters. You can't use this feature on tenant-tier clusters (M0, M2, M5).
+         */
+        get: operations["getGroupDbAccessHistoryProcess"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -390,6 +490,28 @@ export interface paths {
          *      After you configure at least one Encryption at Rest using a Customer Key Management provider for the MongoDB Cloud project, Project Owners can enable Encryption at Rest using Customer Key Management for each MongoDB Cloud cluster for which they require encryption. The Encryption at Rest using Customer Key Management provider doesn't have to match the cluster cloud service provider. MongoDB Cloud doesn't automatically rotate user-managed encryption keys. Defer to your preferred Encryption at Rest using Customer Key Management provider's documentation and guidance for best practices on key rotation. MongoDB Cloud automatically creates a 90-day key rotation alert when you configure Encryption at Rest using Customer Key Management using your Key Management in an MongoDB Cloud project. MongoDB Cloud encrypts all storage whether or not you use your own key management.
          */
         patch: operations["updateGroupEncryptionAtRest"];
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return Events from One Project
+         * @description Returns events for the specified project. Events identify significant database, billing, or security activities or status changes.
+         *
+         *     This resource remains under revision and may change.
+         */
+        get: operations["listGroupEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/atlas/v2/groups/{groupId}/flexClusters": {
@@ -454,6 +576,155 @@ export interface paths {
          * @description Upgrades a flex cluster to a dedicated cluster (M10+) in the specified project.
          */
         post: operations["tenantGroupFlexClusterUpgrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/hosts/{processId}/fts/metrics/indexes/{databaseName}/{collectionName}/{indexName}/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return MongoDB Search Metrics for One Index in One Namespace
+         * @description Returns the MongoDB Search metrics data series within the provided time range for one namespace and index name on the specified process. You must have the Project Read Only or higher role to view the MongoDB Search metric types.
+         */
+        get: operations["getGroupHostFtsMetricIndexMeasurements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/processes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return All MongoDB Processes in One Project
+         * @description Returns details of all processes for the specified project. A MongoDB process can be either a `mongod` or `mongos`.
+         */
+        get: operations["listGroupProcesses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/processes/{processId}/databases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return Available Databases for One MongoDB Process
+         * @description Returns the list of databases running on the specified host for the specified project. `M0` free clusters, `M2`, `M5`, serverless, and Flex clusters have some operational limits. The MongoDB Cloud process must be a `mongod`.
+         */
+        get: operations["listGroupProcessDatabases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/processes/{processId}/databases/{databaseName}/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return Measurements for One Database in One MongoDB Process
+         * @description Returns the measurements of one database for the specified host for the specified project. Returns the database's on-disk storage space based on the MongoDB `dbStats` command output. To calculate some metric series, Atlas takes the rate between every two adjacent points. For these metric series, the first data point has a null value because Atlas can't calculate a rate for the first data point given the query time range. Atlas retrieves database metrics every 20 minutes but reduces frequency when necessary to optimize database performance.
+         */
+        get: operations["getGroupProcessDatabaseMeasurements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/processes/{processId}/disks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return Available Disks for One MongoDB Process
+         * @description Returns the list of disks or partitions for the specified host for the specified project.
+         */
+        get: operations["listGroupProcessDisks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/processes/{processId}/disks/{partitionName}/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return Measurements of One Disk for One MongoDB Process
+         * @description Returns the measurements of one disk or partition for the specified host for the specified project. Returned value can be one of the following:
+         *     - Throughput of I/O operations for the disk partition used for the MongoDB process
+         *     - Percentage of time during which requests the partition issued and serviced
+         *     - Latency per operation type of the disk partition used for the MongoDB process
+         *     - Amount of free and used disk space on the disk partition used for the MongoDB process.
+         */
+        get: operations["getGroupProcessDiskMeasurements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atlas/v2/groups/{groupId}/processes/{processId}/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return Measurements for One MongoDB Process
+         * @description Returns disk, partition, or host measurements per process for the specified host for the specified project. Returned value can be one of the following:
+         *     - Throughput of I/O operations for the disk partition used for the MongoDB process
+         *     - Percentage of time during which requests the partition issued and serviced
+         *     - Latency per operation type of the disk partition used for the MongoDB process
+         *     - Amount of free and used disk space on the disk partition used for the MongoDB process
+         *     - Measurements for the host, such as CPU usage or number of I/O operations.
+         */
+        get: operations["getGroupProcessMeasurements"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1095,7 +1366,7 @@ export interface components {
             diskIOPS?: number;
             /**
              * @deprecated
-             * @description Flag that indicates whether the Amazon Elastic Block Store (EBS) encryption feature encrypts the host's root volume for both data at rest within the volume and for data moving between the volume and the cluster. Clusters always have this setting enabled.
+             * @description Deprecated: Flag that indicates whether the Amazon Elastic Block Store (EBS) encryption feature encrypts the host's root volume for both data at rest within the volume and for data moving between the volume and the cluster. Clusters always have this setting enabled.
              * @default true
              */
             encryptEBSVolume: boolean;
@@ -1375,6 +1646,12 @@ export interface components {
              * @enum {string}
              */
             cloudProvider: "AWS";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AWS";
         };
         /**
          * AWS Cluster Hardware Settings
@@ -1625,6 +1902,147 @@ export interface components {
             /** @description Flag that indicates whether the instance size may scale down via reactive auto-scaling. MongoDB Cloud requires this parameter if `replicationSpecs[n].regionConfigs[m].autoScaling.compute.enabled` is `true`. If you enable this option, specify a value for `replicationSpecs[n].regionConfigs[m].autoScaling.compute.minInstanceSize`. */
             scaleDownEnabled?: boolean;
         };
+        /**
+         * Alert Audits
+         * @description Alert audit indicates acknowledgement status of an alert.
+         */
+        AlertAudit: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the alert associated with the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly alertId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["AlertAuditTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
+        /**
+         * Alert Audit Types
+         * @description Unique identifier of event type.
+         * @example ALERT_ACKNOWLEDGED_AUDIT
+         * @enum {string}
+         */
+        AlertAuditTypeView: "ALERT_ACKNOWLEDGED_AUDIT" | "ALERT_UNACKNOWLEDGED_AUDIT";
+        /**
+         * Alert Config Audits
+         * @description Alert configuration audit indicates any activities around alert settings.
+         */
+        AlertConfigAudit: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the alert configuration associated with the `alertId`.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly alertConfigId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["AlertConfigAuditTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
+        /**
+         * Alert Audit Types
+         * @description Unique identifier of event type.
+         * @example ALERT_CONFIG_ADDED_AUDIT
+         * @enum {string}
+         */
+        AlertConfigAuditTypeView:
+            | "ALERT_CONFIG_DISABLED_AUDIT"
+            | "ALERT_CONFIG_ENABLED_AUDIT"
+            | "ALERT_CONFIG_ADDED_AUDIT"
+            | "ALERT_CONFIG_DELETED_AUDIT"
+            | "ALERT_CONFIG_CHANGED_AUDIT"
+            | "ALERT_CONFIG_SNOOZED_AUDIT"
+            | "ALERT_CONFIG_UNSNOOZED_AUDIT";
         AlertViewForNdsGroup:
             | components["schemas"]["AppServiceAlertView"]
             | components["schemas"]["ClusterAlertViewForNdsGroup"]
@@ -1663,7 +2081,7 @@ export interface components {
         };
         /**
          * analyzers
-         * @description Settings that describe one Atlas Search custom analyzer.
+         * @description Settings that describe one MongoDB Search custom analyzer.
          */
         ApiAtlasFTSAnalyzersViewManual: {
             /** @description Filters that examine text one character at a time and perform filtering operations. */
@@ -1710,7 +2128,7 @@ export interface components {
                 | components["schemas"]["tokenFiltertrim"]
                 | components["schemas"]["TokenFilterWordDelimiterGraph"]
             )[];
-            /** @description Tokenizer that you want to use to create tokens. Tokens determine how Atlas Search splits up text into discrete chunks for indexing. */
+            /** @description Tokenizer that you want to use to create tokens. Tokens determine how MongoDB Search splits up text into discrete chunks for indexing. */
             tokenizer:
                 | components["schemas"]["tokenizeredgeGram"]
                 | components["schemas"]["tokenizerkeyword"]
@@ -1731,13 +2149,25 @@ export interface components {
              * @default false
              */
             dynamic: boolean;
-            /** @description One or more field specifications for the Atlas Search index. Required if `mappings.dynamic` is omitted or set to `false`. */
+            /** @description One or more field specifications for the MongoDB Search index. Required if `mappings.dynamic` is omitted or set to `false`. */
             fields?: {
                 [key: string]: Record<string, never>;
             };
         };
         /** @description Information on scaling the cluster to a tier that supports the requested feature. Present only when the feature is unavailable on the cluster's current tier. */
         ApiClusterScaleView: {
+            /** @description Documentation page describing feature availability by cluster tier. */
+            readonly docsUrl?: string | null;
+            /**
+             * @description Lowest cluster tier that supports the requested feature.
+             * @example M10
+             */
+            readonly minimumTier?: string;
+            /** @description Link to the Atlas UI page that scales the cluster, with the minimum supported tier pre-selected. */
+            readonly scaleUrl?: string;
+        };
+        /** @description Information on scaling the cluster to a tier that supports the requested feature. Present only when the feature is unavailable on the cluster's current tier. */
+        ApiClusterScaleView_Atlas: {
             /** @description Documentation page describing feature availability by cluster tier. */
             readonly docsUrl?: string | null;
             /**
@@ -1765,6 +2195,101 @@ export interface components {
             readonly policiesCausingDecision?: components["schemas"]["ResourcePolicyReference"][];
             /** @description Application error message returned with this error. */
             readonly reason?: string | null;
+        };
+        ApiHostView_Atlas: {
+            /**
+             * Format: date-time
+             * @description Date and time when MongoDB Cloud created this MongoDB process. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project. The project contains MongoDB processes that you want to return. The MongoDB process can be either the `mongod` or `mongos`.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /** @description Hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (`mongod` or `mongos`). */
+            readonly hostname?: string;
+            /** @description Combination of hostname and Internet Assigned Numbers Authority (IANA) port that serves the MongoDB process. The host must be the hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (`mongod` or `mongos`). The port must be the IANA port on which the MongoDB process listens for requests. */
+            readonly id?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when MongoDB Cloud received the last ping for this MongoDB process. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly lastPing?: string;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link_Atlas"][];
+            /**
+             * Format: int32
+             * @description Internet Assigned Numbers Authority (IANA) port on which the MongoDB process listens for requests.
+             */
+            readonly port?: number;
+            /** @description Human-readable label that identifies the replica set that contains this process. This resource returns this parameter if this process belongs to a replica set. */
+            readonly replicaSetName?: string;
+            /** @description Human-readable label that identifies the shard that contains this process. This resource returns this value only if this process belongs to a sharded cluster. */
+            readonly shardName?: string;
+            /**
+             * @description Type of MongoDB process that MongoDB Cloud tracks. MongoDB Cloud returns new processes as `NO_DATA` until MongoDB Cloud completes deploying the process.
+             * @enum {string}
+             */
+            readonly typeName?:
+                | "REPLICA_PRIMARY"
+                | "REPLICA_SECONDARY"
+                | "RECOVERING"
+                | "SHARD_MONGOS"
+                | "SHARD_CONFIG"
+                | "SHARD_STANDALONE"
+                | "SHARD_PRIMARY"
+                | "SHARD_SECONDARY"
+                | "NO_DATA";
+            /** @description Human-readable label that identifies the cluster node. MongoDB Cloud sets this hostname usually to the standard hostname for the cluster node. It appears in the connection string for a cluster instead of the value of the hostname parameter. */
+            readonly userAlias?: string;
+            /** @description Version of MongoDB that this process runs. */
+            readonly version?: string;
+        };
+        ApiMeasurementsGeneralView_Atlas: {
+            /** @description Human-readable label that identifies the database that the specified MongoDB process serves. */
+            readonly databaseName?: string;
+            /**
+             * Format: date-time
+             * @description Date and time that specifies when to stop retrieving measurements. If you set **end**, you must set **start**. You can't set this parameter and **period** in the same request. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly end?: string;
+            /**
+             * @description Duration that specifies the interval between measurement data points. The parameter expresses its value in ISO 8601 timestamp format in UTC. If you set this parameter, you must set either **period** or **start** and **end**.
+             * @enum {string}
+             */
+            readonly granularity?: "PT1M" | "PT5M" | "PT1H" | "P1D";
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project. The project contains MongoDB processes that you want to return. The MongoDB process can be either the `mongod` or `mongos`.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Combination of hostname and Internet Assigned Numbers Authority (IANA) port that serves the MongoDB process. The host must be the hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (`mongod` or `mongos`). The port must be the IANA port on which the MongoDB process listens for requests.
+             * @example mongodb.example.com:27017
+             */
+            readonly hostId?: string;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link_Atlas"][];
+            /** @description List that contains measurements and their data points. */
+            readonly measurements?: components["schemas"]["MetricsMeasurement_Atlas"][];
+            /** @description Explanation of measurement availability limitations on the current tier. */
+            readonly message?: string;
+            /** @description Human-readable label of the disk or partition to which the measurements apply. */
+            readonly partitionName?: string;
+            /**
+             * @description Combination of hostname and Internet Assigned Numbers Authority (IANA) port that serves the MongoDB process. The host must be the hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (`mongod` or `mongos`). The port must be the IANA port on which the MongoDB process listens for requests.
+             * @example mongodb.example.com:27017
+             */
+            readonly processId?: string;
+            scale?: components["schemas"]["ApiClusterScaleView_Atlas"];
+            /**
+             * Format: date-time
+             * @description Date and time that specifies when to start retrieving measurements. If you set **start**, you must set **end**. You can't set this parameter and **period** in the same request. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly start?: string;
+            /** @description Explanation of why the response contains no measurement data points, when applicable. */
+            readonly warningMessage?: string;
         };
         /**
          * @description Atlas Streams AWS Regions.
@@ -1804,6 +2329,88 @@ export interface components {
          * @enum {string}
          */
         ApiStreamsGCPRegionView: "US_CENTRAL1" | "EUROPE_WEST1" | "US_EAST4" | "US_WEST1" | "ASIA_SOUTH1";
+        /**
+         * API User Event Types
+         * @description Unique identifier of event type.
+         * @example API_KEY_CREATED
+         * @enum {string}
+         */
+        ApiUserEventTypeViewForNdsGroup:
+            | "API_KEY_CREATED"
+            | "API_KEY_DELETED"
+            | "API_KEY_ACCESS_LIST_ENTRY_ADDED"
+            | "API_KEY_ACCESS_LIST_ENTRY_DELETED"
+            | "API_KEY_ROLES_CHANGED"
+            | "API_KEY_DESCRIPTION_CHANGED"
+            | "API_KEY_ADDED_TO_GROUP"
+            | "API_KEY_REMOVED_FROM_GROUP"
+            | "API_KEY_UI_IP_ACCESS_LIST_INHERITANCE_ENABLED"
+            | "API_KEY_UI_IP_ACCESS_LIST_INHERITANCE_DISABLED";
+        /**
+         * API User Events
+         * @description API User event identifies different activities around user API keys.
+         */
+        ApiUserEventViewForNdsGroup: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["ApiUserEventTypeViewForNdsGroup"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Public part of the API key that this event targets.
+             * @example zmmrboas
+             */
+            readonly targetPublicKey?: string | null;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+            /**
+             * @description Entry in the list of source host addresses that the API key accepts and this event targets.
+             * @example 0.0.0.0
+             */
+            readonly whitelistEntry?: string | null;
+        };
         /**
          * App Services Alerts
          * @description App Services alert notifies different activities about a BAAS application.
@@ -1885,6 +2492,25 @@ export interface components {
         };
         /**
          * App Services Event Types
+         * @description Unique identifier of event type.
+         * @example DEPLOYMENT_FAILURE
+         * @enum {string}
+         */
+        AppServiceEventTypeView:
+            | "URL_CONFIRMATION"
+            | "SUCCESSFUL_DEPLOY"
+            | "DEPLOYMENT_FAILURE"
+            | "DEPLOYMENT_MODEL_CHANGE_SUCCESS"
+            | "DEPLOYMENT_MODEL_CHANGE_FAILURE"
+            | "REQUEST_RATE_LIMIT"
+            | "LOG_FORWARDER_FAILURE"
+            | "INSIDE_REALM_METRIC_THRESHOLD"
+            | "OUTSIDE_REALM_METRIC_THRESHOLD"
+            | "SYNC_FAILURE"
+            | "TRIGGER_FAILURE"
+            | "TRIGGER_AUTO_RESUMED";
+        /**
+         * App Services Event Types
          * @description Incident that triggered this alert.
          * @example DEPLOYMENT_FAILURE
          * @enum {string}
@@ -1901,6 +2527,36 @@ export interface components {
             | "SYNC_FAILURE"
             | "TRIGGER_FAILURE"
             | "TRIGGER_AUTO_RESUMED";
+        /**
+         * App Services Events
+         * @description App Services event identifies different activities about a BAAS application.
+         */
+        AppServiceEventView: {
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            eventTypeName: components["schemas"]["AppServiceEventTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            raw?: components["schemas"]["raw"];
+        };
         /** @description Details that describe the organization. */
         AtlasOrganization: {
             /**
@@ -1920,7 +2576,77 @@ export interface components {
              */
             skipDefaultAlertsSettings: boolean;
         };
-        /** Atlas Search Analyzer */
+        /**
+         * Atlas Resource Policy Audits For Atlas Group
+         * @description Atlas resource policy audits indicate organization level changes to resource policies.
+         */
+        AtlasResourcePolicyAuditForNdsGroup: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            /**
+             * Atlas Resource Policy Audit Types
+             * @description Unique identifier of event type.
+             * @example RESOURCE_POLICY_VIOLATED
+             * @enum {string}
+             */
+            eventTypeName: "RESOURCE_POLICY_VIOLATED";
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal character string that identifies the resource policy.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly resourcePolicyId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+            /** @description String representation of the violated resource policy ids. */
+            violatedPolicies?: string[];
+            /** @description Resource policy action taken by the user and evaluated against the currently active policies. */
+            readonly violationAction?: string;
+        };
+        /** MongoDB Search Analyzer */
         AtlasSearchAnalyzer: {
             /** @description Filters that examine text one character at a time and perform filtering operations. */
             charFilters?: components["schemas"]["BasicDBObject"][];
@@ -1939,7 +2665,7 @@ export interface components {
              *     - Redaction, which is the removal of sensitive information from public documents.
              */
             tokenFilters?: components["schemas"]["BasicDBObject"][];
-            /** @description Tokenizer that you want to use to create tokens. Tokens determine how Atlas Search splits up text into discrete chunks for indexing. */
+            /** @description Tokenizer that you want to use to create tokens. Tokens determine how MongoDB Search splits up text into discrete chunks for indexing. */
             tokenizer: {
                 [key: string]: Record<string, never>;
             };
@@ -2048,9 +2774,9 @@ export interface components {
             readonly internalClusterRole?: "NONE" | "SYSTEM_CLUSTER" | "INTERNAL_SHADOW_CLUSTER";
             /**
              * @deprecated
-             * @description Collection of key-value pairs between 1 to 255 characters in length that tag and categorize the cluster. The MongoDB Cloud console doesn't display your labels.
+             * @description Deprecated: Cluster labels will be removed in a future release. We strongly recommend that you use Resource Tags instead.
              *
-             *     Cluster labels are deprecated and will be removed in a future release. We strongly recommend that you use Resource Tags instead.
+             *     Collection of key-value pairs between 1 to 255 characters in length that tag and categorize the cluster. The MongoDB Cloud console doesn't display your labels.
              */
             labels?: components["schemas"]["ComponentLabel"][];
             /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
@@ -2141,6 +2867,68 @@ export interface components {
              * @enum {string}
              */
             versionReleaseSystem: "LTS" | "CONTINUOUS";
+        };
+        /**
+         * Automation Config Event Types
+         * @description Unique identifier of event type.
+         * @example AUTOMATION_CONFIG_PUBLISHED_AUDIT
+         * @enum {string}
+         */
+        AutomationConfigEventTypeView: "AUTOMATION_CONFIG_PUBLISHED_AUDIT";
+        /**
+         * Automation Config Events
+         * @description Automation configuration event identifies that deployment configuration is published.
+         */
+        AutomationConfigEventView: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["AutomationConfigEventTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
         };
         AzureAccountDetails: {
             /** @description The Azure Subscription ID. */
@@ -2440,7 +3228,7 @@ export interface components {
             readonly links?: components["schemas"]["Link"][];
             /**
              * @deprecated
-             * @description Azure region where the storage account is located.
+             * @description Deprecated: Azure region where the storage account is located.
              */
             region?: string;
             /** @description Unique ID of the Azure Service Principal that has access to the storage account. */
@@ -2470,6 +3258,12 @@ export interface components {
              * @enum {string}
              */
             readonly region?: "US_EAST_2" | "EUROPE_WEST" | "BRAZIL_SOUTH";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AZURE";
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -2595,6 +3389,8 @@ export interface components {
             WithRequired<components["schemas"]["LogIntegrationRequest"], "logTypes" | "type">,
             "type"
         > & {
+            /** @description Requests a one-time backfill of historical events to this integration's sink. */
+            eventBackfill?: components["schemas"]["EventBackfillRequest"] | null;
             /**
              * @description Path prefix where the log files will be stored. Atlas will add further sub-directories based on the log type.
              * @example logs/mongodb/
@@ -2844,6 +3640,155 @@ export interface components {
              */
             readPreference?: "PRIMARY" | "SECONDARY" | "ANALYTICS";
         };
+        /**
+         * Billing Event Types
+         * @description Unique identifier of event type.
+         * @example CREDIT_CARD_CURRENT
+         * @enum {string}
+         */
+        BillingEventTypeViewForNdsGroup:
+            | "CREDIT_CARD_CURRENT"
+            | "CREDIT_CARD_ABOUT_TO_EXPIRE"
+            | "PENDING_INVOICE_UNDER_THRESHOLD"
+            | "PENDING_INVOICE_OVER_THRESHOLD"
+            | "DAILY_BILL_UNDER_THRESHOLD"
+            | "DAILY_BILL_OVER_THRESHOLD"
+            | "DAILY_BILLING_CHANGE_NORMAL"
+            | "DAILY_BILLING_CHANGE_OVER_THRESHOLD"
+            | "WEEKLY_BILLING_CHANGE_NORMAL"
+            | "WEEKLY_BILLING_CHANGE_OVER_THRESHOLD"
+            | "MONTHLY_BILLING_CHANGE_NORMAL"
+            | "MONTHLY_BILLING_CHANGE_OVER_THRESHOLD";
+        /**
+         * Billing Events
+         * @description Billing event identifies different activities related to billing, payment or financial status change of an organization.
+         */
+        BillingEventViewForNdsGroup: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["BillingEventTypeViewForNdsGroup"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies of the invoice associated with the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly invoiceId?: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the invoice payment associated with this event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly paymentId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
+        /** @description Audit events related to Atlas Charts. */
+        ChartsAudit: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["ChartsAuditTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
+        /**
+         * Charts Api Call Audit Types
+         * @description Unique identifier of event type.
+         * @example CHARTS_API_SUCCESS
+         * @enum {string}
+         */
+        ChartsAuditTypeView:
+            | "CHARTS_API_SUCCESS"
+            | "CHARTS_API_FAILURE"
+            | "CHARTS_DASHBOARD_EXPORTED"
+            | "CHARTS_DASHBOARD_EXPORT_FAILED"
+            | "CHARTS_DASHBOARD_IMPORTED"
+            | "CHARTS_DASHBOARD_IMPORT_FAILED";
         /** @description Settings that describe the clusters in each project that the API key is authorized to view. */
         CloudCluster: {
             /**
@@ -2939,8 +3884,8 @@ export interface components {
              *     | x.509 | `x509Type` | `MANAGED` | [RFC 2253](https://tools.ietf.org/html/2253) Distinguished Name |
              *     | LDAP | `ldapAuthType` | `USER` | [RFC 2253](https://tools.ietf.org/html/2253) Distinguished Name |
              *     | LDAP | `ldapAuthType` | `GROUP` | [RFC 2253](https://tools.ietf.org/html/2253) Distinguished Name |
-             *     | OIDC Workforce | `oidcAuthType` | `IDP_GROUP` | Atlas OIDC IdP ID (found in federation settings), followed by a '/', followed by the IdP group name |
-             *     | OIDC Workload | `oidcAuthType` | `USER` | Atlas OIDC IdP ID (found in federation settings), followed by a '/', followed by the IdP user name |
+             *     | OIDC Workforce or Workload | `oidcAuthType` | `IDP_GROUP` | Atlas OIDC IdP ID (found in federation settings), followed by a '/', followed by a group identifier from the IdP's configured `groupsClaim`. Use when the IdP's `authorizationType` is `GROUP`. The groups claim can be a custom claim, such as `roles`. |
+             *     | OIDC Workforce or Workload | `oidcAuthType` | `USER` | Atlas OIDC IdP ID (found in federation settings), followed by a '/', followed by a user identifier from the IdP's configured `userClaim`. Use when the IdP's `authorizationType` is `USER`. |
              *     | SCRAM-SHA | `awsIAMType`, `x509Type`, `ldapAuthType`, `oidcAuthType` | `NONE` | Alphanumeric string |
              */
             username: string;
@@ -3201,6 +4146,12 @@ export interface components {
              * @enum {string}
              */
             providerName: "AWS";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            providerName: "AWS";
         };
         /** @description Details that describe the Atlas log integration linked to this cloud provider access role. */
         CloudProviderAccessAtlasLogIntegrationFeatureUsage: Omit<
@@ -3348,6 +4299,12 @@ export interface components {
              * @enum {string}
              */
             providerName: "AZURE";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            providerName: "AZURE";
         };
         /** @description Details that describe the Atlas Data Lakes linked to this Amazon Web Services (AWS) Identity and Access Management (IAM) role. */
         CloudProviderAccessDataLakeFeatureUsage: Omit<
@@ -3399,7 +4356,8 @@ export interface components {
                 | "ENCRYPTION_AT_REST"
                 | "EXPORT_SNAPSHOT"
                 | "PUSH_BASED_LOG_EXPORT"
-                | "ATLAS_LOG_INTEGRATION";
+                | "ATLAS_LOG_INTEGRATION"
+                | "OBJECT_STORAGE_PRIVATE_ENDPOINT";
         };
         /** @description Identifying characteristics about the Atlas log integration linked to this cloud provider access role. */
         CloudProviderAccessFeatureUsageAtlasLogIntegrationFeatureId: {
@@ -3438,6 +4396,19 @@ export interface components {
              * @example 32b6e34b3d91647abb20e7b8
              */
             readonly groupId?: string;
+        };
+        /** @description Identifying characteristics about the object storage private endpoint linked to this Azure Service Principal. */
+        CloudProviderAccessFeatureUsageObjectStoragePrivateEndpointFeatureId: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies your project.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the object storage private endpoint.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly privateEndpointId?: string;
         };
         /** @description Identifying characteristics about the Amazon Web Services (AWS) Simple Storage Service (S3) export bucket linked to this AWS Identity and Access Management (IAM) role. */
         CloudProviderAccessFeatureUsagePushBasedLogExportFeatureId: {
@@ -3518,6 +4489,25 @@ export interface components {
              * @enum {string}
              */
             providerName: "GCP";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            providerName: "GCP";
+        };
+        /** @description Details that describe the object storage private endpoints linked to this Azure Service Principal. This capability is in limited early access: it is enabled per project via a feature flag and is not generally available. Contact MongoDB to become an early adopter. */
+        CloudProviderAccessObjectStoragePrivateEndpointFeatureUsage: Omit<
+            components["schemas"]["CloudProviderAccessFeatureUsage"],
+            "featureType"
+        > & {
+            featureId?: components["schemas"]["CloudProviderAccessFeatureUsageObjectStoragePrivateEndpointFeatureId"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            featureType: "OBJECT_STORAGE_PRIVATE_ENDPOINT";
         };
         /** @description Details that describe the Amazon Web Services (AWS) Simple Storage Service (S3) export buckets linked to this AWS Identity and Access Management (IAM) role. */
         CloudProviderAccessPushBasedLogExportFeatureUsage: Omit<
@@ -3563,7 +4553,11 @@ export interface components {
              * @enum {string}
              */
             providerName: "AWS" | "AZURE" | "GCP";
-        };
+        } & (
+            | components["schemas"]["CloudProviderAccessAWSIAMRoleRequestUpdate"]
+            | components["schemas"]["CloudProviderAccessAzureServicePrincipalRequestUpdate"]
+            | components["schemas"]["CloudProviderAccessGCPServiceAccountRequestUpdate"]
+        );
         /** @description Range of instance sizes to which your cluster can scale. */
         CloudProviderAzureAutoScaling: {
             compute?: components["schemas"]["AzureComputeAutoScalingRules"];
@@ -3886,26 +4880,17 @@ export interface components {
          * @description Collection of Uniform Resource Locators that point to the MongoDB database.
          */
         ClusterConnectionStrings: {
-            /**
-             * @deprecated
-             * @description Private endpoint-aware connection strings that use AWS-hosted clusters with Amazon Web Services (AWS) PrivateLink. Each key identifies an Amazon Web Services (AWS) interface endpoint. Each value identifies the related `mongodb://` connection string that you use to connect to MongoDB Cloud through the interface endpoint that the key names. This field is deprecated. Use the Private Endpoint Connection Strings resource instead.
-             */
+            /** @description Private endpoint-aware connection strings that use AWS-hosted clusters with Amazon Web Services (AWS) PrivateLink. Each key identifies an Amazon Web Services (AWS) interface endpoint. Each value identifies the related `mongodb://` connection string that you use to connect to MongoDB Cloud through the interface endpoint that the key names. */
             readonly awsPrivateLink?: {
                 [key: string]: string;
             };
-            /**
-             * @deprecated
-             * @description Private endpoint-aware connection strings that use AWS-hosted clusters with Amazon Web Services (AWS) PrivateLink. Each key identifies an Amazon Web Services (AWS) interface endpoint. Each value identifies the related `mongodb://` connection string that you use to connect to Atlas through the interface endpoint that the key names. If the cluster uses an optimized connection string, `awsPrivateLinkSrv` contains the optimized connection string. If the cluster has the non-optimized (legacy) connection string, `awsPrivateLinkSrv` contains the non-optimized connection string even if an optimized connection string is also present. This field is deprecated. Use the Private Endpoint Connection Strings resource instead.
-             */
+            /** @description Private endpoint-aware connection strings that use AWS-hosted clusters with Amazon Web Services (AWS) PrivateLink. Each key identifies an Amazon Web Services (AWS) interface endpoint. Each value identifies the related `mongodb://` connection string that you use to connect to Atlas through the interface endpoint that the key names. If the cluster uses an optimized connection string, `awsPrivateLinkSrv` contains the optimized connection string. If the cluster has the non-optimized (legacy) connection string, `awsPrivateLinkSrv` contains the non-optimized connection string even if an optimized connection string is also present. */
             readonly awsPrivateLinkSrv?: {
                 [key: string]: string;
             };
             /** @description Network peering connection strings for each interface Virtual Private Cloud (VPC) endpoint that you configured to connect to this cluster. This connection string uses the `mongodb+srv://` protocol. The resource returns this parameter once someone creates a network peering connection to this cluster. This protocol tells the application to look up the host seed list in the Domain Name System (DNS). This list synchronizes with the nodes in a cluster. If the connection string uses this Uniform Resource Identifier (URI) format, you don't need to append the seed list or change the URI if the nodes change. Use this URI format if your driver supports it. If it doesn't, use `connectionStrings.private`. For Amazon Web Services (AWS) clusters, this resource returns this parameter only if you enable custom DNS. */
             readonly private?: string;
-            /**
-             * @deprecated
-             * @description List of private endpoint-aware connection strings that you can use to connect to this cluster through a private endpoint. This parameter returns only if you deployed a private endpoint to all regions to which you deployed this clusters' nodes. This field is deprecated. Use the Private Endpoint Connection Strings resource instead.
-             */
+            /** @description List of private endpoint-aware connection strings that you can use to connect to this cluster through a private endpoint. This parameter returns only if you deployed a private endpoint to all regions to which you deployed this clusters' nodes. */
             readonly privateEndpoint?: components["schemas"]["ClusterDescriptionConnectionStringsPrivateEndpoint"][];
             /** @description Network peering connection strings for each interface Virtual Private Cloud (VPC) endpoint that you configured to connect to this cluster. This connection string uses the `mongodb+srv://` protocol. The resource returns this parameter when someone creates a network peering connection to this cluster. This protocol tells the application to look up the host seed list in the Domain Name System (DNS). This list synchronizes with the nodes in a cluster. If the connection string uses this Uniform Resource Identifier (URI) format, you don't need to append the seed list or change the Uniform Resource Identifier (URI) if the nodes change. Use this Uniform Resource Identifier (URI) format if your driver supports it. If it doesn't, use `connectionStrings.private`. For Amazon Web Services (AWS) clusters, this parameter returns only if you [enable custom DNS](https://docs.atlas.mongodb.com/reference/api/aws-custom-dns-update/). */
             readonly privateSrv?: string;
@@ -4015,9 +5000,9 @@ export interface components {
             readonly internalClusterRole?: "NONE" | "SYSTEM_CLUSTER" | "INTERNAL_SHADOW_CLUSTER";
             /**
              * @deprecated
-             * @description Collection of key-value pairs between 1 to 255 characters in length that tag and categorize the cluster. The MongoDB Cloud console doesn't display your labels.
+             * @description Deprecated: Cluster labels will be removed in a future release. We strongly recommend that you use Resource Tags instead.
              *
-             *     Cluster labels are deprecated and will be removed in a future release. We strongly recommend that you use Resource Tags instead.
+             *     Collection of key-value pairs between 1 to 255 characters in length that tag and categorize the cluster. The MongoDB Cloud console doesn't display your labels.
              */
             labels?: components["schemas"]["ComponentLabel"][];
             /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
@@ -4145,11 +5130,53 @@ export interface components {
         };
         /**
          * Cluster Event Types
+         * @description Unique identifier of event type.
+         * @example CLUSTER_MONGOS_IS_PRESENT
+         * @enum {string}
+         */
+        ClusterEventTypeViewForNdsGroup: "CLUSTER_MONGOS_IS_PRESENT" | "CLUSTER_MONGOS_IS_MISSING";
+        /**
+         * Cluster Event Types
          * @description Event type that triggers an alert.
          * @example CLUSTER_MONGOS_IS_MISSING
          * @enum {string}
          */
         ClusterEventTypeViewForNdsGroupAlertable: "CLUSTER_MONGOS_IS_MISSING";
+        /**
+         * Cluster Events
+         * @description Cluster event identifies different activities about cluster of mongod hosts.
+         */
+        ClusterEventViewForNdsGroup: {
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            eventTypeName: components["schemas"]["ClusterEventTypeViewForNdsGroup"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description Human-readable label of the shard associated with the event.
+             * @example event-sh-01
+             */
+            readonly shardName?: string;
+        };
         ClusterFlexProviderSettings: Omit<components["schemas"]["ClusterProviderSettings"], "providerName"> & {
             /**
              * @description Cloud service provider on which MongoDB Cloud provisioned the multi-tenant host. The resource returns this parameter when `providerSettings.providerName` is `FLEX` and `providerSetting.instanceSizeName` is `FLEX`.
@@ -4230,12 +5257,12 @@ export interface components {
             | components["schemas"]["ClusterFlexProviderSettings"]
         );
         ClusterSearchIndex: {
-            /** @description Human-readable label that identifies the collection that contains one or more Atlas Search indexes. */
+            /** @description Human-readable label that identifies the collection that contains one or more MongoDB Search indexes. */
             collectionName: string;
-            /** @description Human-readable label that identifies the database that contains the collection with one or more Atlas Search indexes. */
+            /** @description Human-readable label that identifies the database that contains the collection with one or more MongoDB Search indexes. */
             database: string;
             /**
-             * @description Unique 24-hexadecimal digit string that identifies this Atlas Search index.
+             * @description Unique 24-hexadecimal digit string that identifies this MongoDB Search index.
              * @example 32b6e34b3d91647abb20e7b8
              */
             readonly indexID?: string;
@@ -4259,7 +5286,7 @@ export interface components {
              */
             readonly status?: "IN_PROGRESS" | "STEADY" | "FAILED" | "MIGRATING" | "STALE" | "PAUSED";
             /**
-             * @description Flag that indicates whether to store all fields (true) on Atlas Search. By default, Atlas doesn't store (false) the fields on Atlas Search.  Alternatively, you can specify an object that only contains the list of fields to store (include) or not store (exclude) on Atlas Search. Note that storing all fields (true) is not allowed for vector search indexes. To learn more, see documentation.
+             * @description Flag that indicates whether to store all fields (true) on MongoDB Search. By default, Atlas doesn't store (false) the fields on MongoDB Search.  Alternatively, you can specify an object that only contains the list of fields to store (include) or not store (exclude) on MongoDB Search. Note that storing all fields (true) is not allowed for vector search indexes. To learn more, see documentation.
              * @example {
              *       "include | exclude": [
              *         "field1",
@@ -4439,7 +5466,7 @@ export interface components {
              * @enum {string}
              */
             type?: "DATE" | "CUSTOM";
-        };
+        } & (components["schemas"]["DateCriteriaView"] | components["schemas"]["CustomCriteriaView"]);
         /**
          * Archival Criteria
          * @description Custom archival criteria.
@@ -4447,6 +5474,12 @@ export interface components {
         CustomCriteriaView: Omit<components["schemas"]["CriteriaView"], "type"> & {
             /** @description MongoDB find query that selects documents to archive. The specified query follows the syntax of the `db.collection.find(query)` command. This query can't use the empty document (`{}`) to return all documents. Set this parameter when `"criteria.type" : "CUSTOM"`. */
             query: string;
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "CUSTOM";
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -4501,6 +5534,154 @@ export interface components {
              */
             type: "DAILY";
         };
+        /**
+         * Data Explorer Accessed Event Types
+         * @description Unique identifier of event type.
+         * @example DATA_EXPLORER
+         * @enum {string}
+         */
+        DataExplorerAccessedEventTypeView:
+            | "DATA_EXPLORER"
+            | "DATA_EXPLORER_CRUD_ATTEMPT"
+            | "DATA_EXPLORER_CRUD_ERROR"
+            | "DATA_EXPLORER_CRUD";
+        /**
+         * Data Explorer Accessed Events
+         * @description Data Explorer accessed event tracks different data operations via Data Explorer interactions.
+         */
+        DataExplorerAccessedEventView: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * @description Human-readable label of the collection on which the event occurred. The resource returns this parameter when the `eventTypeName` includes `DATA_EXPLORER`.
+             * @example test_collection
+             */
+            readonly collection?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            /**
+             * @description Human-readable label of the database on which this incident occurred. The resource returns this parameter when `"eventTypeName" : "DATA_EXPLORER"` or `"eventTypeName" : "DATA_EXPLORER_CRUD"`.
+             * @example test_db
+             */
+            readonly database?: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["DataExplorerAccessedEventTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Action that the database attempted to execute when the event triggered. The response returns this parameter when `eventTypeName" : "DATA_EXPLORER"`.
+             * @example insertDocument
+             */
+            readonly opType?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
+        /**
+         * Data Explorer Events
+         * @description Data Explorer event tracks different Data Explorer operations.
+         */
+        DataExplorerEvent: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["DataExplorerEventTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the Data Explorer session associated with the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly sessionId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
+        /**
+         * Data Explorer Event Types
+         * @description Unique identifier of event type.
+         * @example DATA_EXPLORER_SESSION_CREATED
+         * @enum {string}
+         */
+        DataExplorerEventTypeView: "DATA_EXPLORER_SESSION_CREATED";
         DataLakeAtlasStoreInstance: Omit<components["schemas"]["DataLakeStoreSettings"], "provider"> & {
             /** @description Human-readable label of the MongoDB Cloud cluster on which the store is based. */
             clusterName?: string;
@@ -5056,10 +6237,47 @@ export interface components {
              *
              *     To learn more about the available metrics, see <a href="https://www.mongodb.com/docs/atlas/reference/alert-host-metrics/#std-label-measurement-types" target="_blank">Host Metrics</a>.
              *
-             *     **NOTE**: If you set `eventTypeName` to `OUTSIDE_SERVERLESS_METRIC_THRESHOLD`, you can specify only metrics available for serverless. To learn more, see <a href="https://dochub.mongodb.org/core/alert-config-serverless-measurements" target="_blank">Serverless Measurements</a>.
-             * @example ASSERT_USER
+             *     **NOTE**: If you set `eventTypeName` to `OUTSIDE_SERVERLESS_METRIC_THRESHOLD`, you can specify only metrics available for serverless. To learn more, see <a href="https://dochub.mongodb.org/core/alert-config-serverless-measurements" target="_blank">Serverless Measurements</a>. (enum property replaced by openapi-typescript)
+             * @enum {string}
              */
-            readonly metricName?: string;
+            metricName:
+                | "CACHE_BYTES_READ_INTO"
+                | "CACHE_BYTES_WRITTEN_FROM"
+                | "CACHE_USAGE_DIRTY"
+                | "CACHE_USAGE_USED"
+                | "COMPUTED_MEMORY"
+                | "DB_DATA_SIZE_TOTAL"
+                | "DB_DATA_SIZE_TOTAL_WO_SYSTEM"
+                | "DB_INDEX_SIZE_TOTAL"
+                | "DB_STORAGE_TOTAL"
+                | "FTS_DISK_UTILIZATION"
+                | "FTS_JVM_CURRENT_MEMORY"
+                | "FTS_JVM_MAX_MEMORY"
+                | "FTS_MEMORY_MAPPED"
+                | "FTS_MEMORY_RESIDENT"
+                | "FTS_MEMORY_VIRTUAL"
+                | "JOURNALING_MB"
+                | "JOURNALING_WRITE_DATA_FILES_MB"
+                | "LOGICAL_SIZE"
+                | "MAX_SWAP_USAGE_FREE"
+                | "MAX_SWAP_USAGE_USED"
+                | "MAX_SYSTEM_MEMORY_AVAILABLE"
+                | "MAX_SYSTEM_MEMORY_USED"
+                | "MAX_SYSTEM_NETWORK_IN"
+                | "MAX_SYSTEM_NETWORK_OUT"
+                | "MEMORY_MAPPED"
+                | "MEMORY_RESIDENT"
+                | "MEMORY_VIRTUAL"
+                | "NETWORK_BYTES_IN"
+                | "NETWORK_BYTES_OUT"
+                | "OPLOG_RATE_GB_PER_HOUR"
+                | "SEARCH_INDEX_SIZE"
+                | "SWAP_USAGE_FREE"
+                | "SWAP_USAGE_USED"
+                | "SYSTEM_MEMORY_AVAILABLE"
+                | "SYSTEM_MEMORY_USED"
+                | "SYSTEM_NETWORK_IN"
+                | "SYSTEM_NETWORK_OUT";
             /**
              * @description Unique 24-hexadecimal character string that identifies the organization that owns the project to which this alert applies.
              * @example 32b6e34b3d91647abb20e7b8
@@ -5091,6 +6309,80 @@ export interface components {
              * @description Date and time when someone last updated this alert. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
              */
             readonly updated: string;
+        };
+        DataMetricEventView: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            currentValue?: components["schemas"]["DataMetricValueView"];
+            delegatePrincipal?: components["schemas"]["Principal"];
+            /** @description Desk location of MongoDB employee associated with the event. */
+            readonly deskLocation?: string;
+            /** @description Identifier of MongoDB employee associated with the event. */
+            readonly employeeIdentifier?: string;
+            eventTypeName: components["schemas"]["HostMetricEventTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /** @description Human-readable label of the metric associated with the `alertId`. This field may change type of `currentValue` field. */
+            readonly metricName?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /**
+             * Format: int32
+             * @description IANA port on which the MongoDB process listens for requests.
+             * @example 27017
+             */
+            readonly port?: number;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Human-readable label of the replica set associated with the event.
+             * @example event-replica-set
+             */
+            readonly replicaSetName?: string;
+            /**
+             * @description Human-readable label of the shard associated with the event.
+             * @example event-sh-01
+             */
+            readonly shardName?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
         };
         /**
          * Data Metric Units
@@ -5128,7 +6420,11 @@ export interface components {
              * @enum {string}
              */
             readonly cloudProvider?: "AWS" | "AZURE" | "GCP";
-        };
+        } & (
+            | components["schemas"]["AWSDataProcessRegionView"]
+            | components["schemas"]["AzureDataProcessRegionView"]
+            | components["schemas"]["GCPDataProcessRegionView"]
+        );
         /**
          * Database User Role
          * @description Range of resources available to this database user.
@@ -5169,6 +6465,8 @@ export interface components {
              * @example a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6
              */
             apiKey: string;
+            /** @description Requests a one-time backfill of historical events to this integration's sink. */
+            eventBackfill?: components["schemas"]["EventBackfillRequest"] | null;
             /**
              * @description Datadog site/region for log ingestion. Valid values: US1, US3, US5, EU, AP1, AP2, US1_FED.
              * @example US1
@@ -5250,6 +6548,12 @@ export interface components {
              * @description Number of days after the value in the `criteria.dateField` when MongoDB Cloud archives data in the specified cluster. Set this parameter when you set `"criteria.type" : "DATE"`.
              */
             expireAfterDays?: number;
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "DATE";
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -5374,7 +6678,13 @@ export interface components {
                       | "FTS_INDEXES_RESTORE_FAILED"
                       | "FTS_INDEXES_SYNONYM_MAPPING_INVALID"
                   )
+                | "PROJECT_OPERATIONS_CONTACT_MODIFIED"
                 | ("SEARCH_AUTO_MIGRATION_ADVISORY" | "SEARCH_AUTO_MIGRATION_STARTED" | "SEARCH_AUTO_MIGRATION_FAILED")
+                | (
+                      | "SEARCH_COMPUTE_AUTO_SCALE_INITIATED"
+                      | "SEARCH_COMPUTE_AUTO_SCALE_MAX_TIER_FAIL"
+                      | "SEARCH_COMPUTE_AUTO_SCALE_HEAP_BLOCKED"
+                  )
                 | (
                       | "USERS_WITHOUT_MULTI_FACTOR_AUTH"
                       | "ENCRYPTION_AT_REST_KMS_NETWORK_ACCESS_DENIED"
@@ -5401,6 +6711,8 @@ export interface components {
                       | "LOG_STREAMING_EXPORT_FAILED_NONRETRYABLE"
                       | "LOG_STREAMING_EXPORT_FAILED_RETRIES_EXHAUSTED"
                       | "LOG_STREAMING_REPLAY_FAILED"
+                      | "LOG_STREAMING_EVENT_BACKFILL_SUCCEEDED"
+                      | "LOG_STREAMING_EVENT_BACKFILL_FAILED"
                   )
                 | (
                       | "MAINTENANCE_IN_ADVANCED"
@@ -5530,6 +6842,367 @@ export interface components {
              */
             readonly updated: string;
         };
+        /**
+         * Any Other Events
+         * @description Other events which don't have extra details beside of basic one.
+         */
+        DefaultEventViewForNdsGroup: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            /** @description Unique identifier of event type. */
+            eventTypeName:
+                | (
+                      | "AUTO_INDEXING_ENABLED"
+                      | "AUTO_INDEXING_DISABLED"
+                      | "AUTO_INDEXING_INDEX_BUILD_SUBMITTED"
+                      | "AUTO_INDEXING_SLOW_INDEX_BUILD"
+                      | "AUTO_INDEXING_STALLED_INDEX_BUILD"
+                      | "AUTO_INDEXING_FAILED_INDEX_BUILD"
+                      | "AUTO_INDEXING_COMPLETED_INDEX_BUILD"
+                      | "AUTO_INDEXING_STARTED_INDEX_BUILD"
+                  )
+                | ("PEER_CREATED" | "PEER_DELETED" | "PEER_UPDATED")
+                | ("AZURE_PEER_CREATED" | "AZURE_PEER_UPDATED" | "AZURE_PEER_ACTIVE" | "AZURE_PEER_DELETED")
+                | (
+                      | "CLUSTER_CONNECTION_GET_DATABASES"
+                      | "CLUSTER_CONNECTION_GET_DATABASE_COLLECTIONS"
+                      | "CLUSTER_CONNECTION_GET_DATABASE_NAMESPACES"
+                      | "CLUSTER_CONNECTION_GET_NAMESPACES_WITH_UUID"
+                      | "CLUSTER_CONNECTION_GET_AGGREGATED_VIEW_INFOS"
+                      | "CLUSTER_CONNECTION_AGGREGATE"
+                      | "CLUSTER_CONNECTION_CREATE_COLLECTION"
+                      | "CLUSTER_CONNECTION_SAMPLE_COLLECTION_FIELD_NAMES"
+                      | "CLUSTER_CONNECTION_SAMPLE_COLLECTION_FIELD_NAMES_AND_TYPES"
+                      | "CLUSTER_CONNECTION_FIND_DOCUMENTS"
+                      | "CLUSTER_CONNECTION_GET_NAMESPACES_AND_PROJECT_SQL_SCHEMA_DATA"
+                  )
+                | (
+                      | "CPS_SNAPSHOT_STARTED"
+                      | "CPS_SNAPSHOT_SUCCESSFUL"
+                      | "CPS_SNAPSHOT_FAILED"
+                      | "CPS_CONCURRENT_SNAPSHOT_FAILED_WILL_RETRY"
+                      | "CPS_SNAPSHOT_FALLBACK_SUCCESSFUL"
+                      | "CPS_SNAPSHOT_BEHIND"
+                      | "CPS_COPY_SNAPSHOT_STARTED"
+                      | "CPS_COPY_SNAPSHOT_FAILED"
+                      | "CPS_COPY_SNAPSHOT_FAILED_WILL_RETRY"
+                      | "CPS_COPY_SNAPSHOT_SUCCESSFUL"
+                      | "CPS_PREV_SNAPSHOT_OLD"
+                      | "CPS_SNAPSHOT_FALLBACK_FAILED"
+                      | "CPS_RESTORE_SUCCESSFUL"
+                      | "CPS_EXPORT_SUCCESSFUL"
+                      | "CPS_RESTORE_FAILED"
+                      | "CPS_EXPORT_FAILED"
+                      | "CPS_COLLECTION_RESTORE_SUCCESSFUL"
+                      | "CPS_COLLECTION_RESTORE_FAILED"
+                      | "CPS_COLLECTION_RESTORE_PARTIAL_SUCCESS"
+                      | "CPS_COLLECTION_RESTORE_CANCELED"
+                      | "CPS_AUTO_EXPORT_FAILED"
+                      | "CPS_SNAPSHOT_DOWNLOAD_REQUEST_FAILED"
+                      | "CPS_OPLOG_BEHIND"
+                      | "CPS_OPLOG_CAUGHT_UP"
+                  )
+                | (
+                      | "CPS_DATA_PROTECTION_ENABLE_REQUESTED"
+                      | "CPS_DATA_PROTECTION_ENABLED"
+                      | "CPS_DATA_PROTECTION_UPDATE_REQUESTED"
+                      | "CPS_DATA_PROTECTION_UPDATED"
+                      | "CPS_DATA_PROTECTION_DISABLE_REQUESTED"
+                      | "CPS_DATA_PROTECTION_DISABLED"
+                      | "CPS_DATA_PROTECTION_APPROVED_FOR_DISABLEMENT"
+                  )
+                | (
+                      | "CPS_RESTORE_REQUESTED_AUDIT"
+                      | "CPS_RESTORE_AUTH_AUDIT"
+                      | "CPS_RESTORE_ADMIN_FAILED_AUDIT"
+                      | "CPS_SNAPSHOT_SCHEDULE_UPDATED_AUDIT"
+                      | "CPS_SNAPSHOT_FASTER_RESTORES_START_AUDIT"
+                      | "CPS_SNAPSHOT_FASTER_RESTORES_SUCCESS_AUDIT"
+                      | "CPS_SNAPSHOT_FASTER_RESTORES_FAILED_AUDIT"
+                      | "CPS_SNAPSHOT_DELETED_AUDIT"
+                      | "CPS_SNAPSHOT_RETENTION_MODIFIED_AUDIT"
+                      | "CPS_SNAPSHOT_IN_PROGRESS_AUDIT"
+                      | "CPS_SNAPSHOT_COMPLETED_AUDIT"
+                      | "CPS_ON_DEMAND_SNAPSHOT_REQUESTED"
+                      | "CPS_OPLOG_CAUGHT_UP_AUDIT"
+                      | "CPS_OPLOG_BEHIND_AUDIT"
+                  )
+                | (
+                      | "AWS_ENCRYPTION_KEY_ROTATED"
+                      | "AWS_ENCRYPTION_KEY_NEEDS_ROTATION"
+                      | "AZURE_ENCRYPTION_KEY_ROTATED"
+                      | "AZURE_ENCRYPTION_KEY_NEEDS_ROTATION"
+                      | "GCP_ENCRYPTION_KEY_ROTATED"
+                      | "GCP_ENCRYPTION_KEY_NEEDS_ROTATION"
+                      | "AWS_ENCRYPTION_KEY_VALID"
+                      | "AWS_ENCRYPTION_KEY_INVALID"
+                      | "AZURE_ENCRYPTION_KEY_VALID"
+                      | "AZURE_ENCRYPTION_KEY_INVALID"
+                      | "GCP_ENCRYPTION_KEY_VALID"
+                      | "GCP_ENCRYPTION_KEY_INVALID"
+                  )
+                | ("BUCKET_CREATED_AUDIT" | "BUCKET_DELETED_AUDIT" | "BUCKET_PRIVATE_NETWORKING_TOGGLED_AUDIT")
+                | (
+                      | "GCP_PEER_CREATED"
+                      | "GCP_PEER_DELETED"
+                      | "GCP_PEER_UPDATED"
+                      | "GCP_PEER_ACTIVE"
+                      | "GCP_PEER_INACTIVE"
+                  )
+                | (
+                      | "DATA_EXPLORER_ENABLED"
+                      | "DATA_EXPLORER_DISABLED"
+                      | "CREDIT_CARD_ADDED"
+                      | "CREDIT_CARD_UPDATED"
+                      | "GROUP_DELETED"
+                      | "GROUP_CREATED"
+                      | "GROUP_MOVED"
+                      | "GROUP_TEMPORARILY_ACTIVATED"
+                      | "GROUP_ACTIVATED"
+                      | "GROUP_LOCKED"
+                      | "GROUP_SUSPENDED"
+                      | "GROUP_FLUSHED"
+                      | "GROUP_NAME_CHANGED"
+                      | "GROUP_CHARTS_ACTIVATION_REQUESTED"
+                      | "GROUP_CHARTS_ACTIVATED"
+                      | "GROUP_CHARTS_UPGRADED"
+                      | "GROUP_CHARTS_RESET"
+                      | "PROJECT_OPERATIONS_CONTACT_MODIFIED"
+                      | "PROJECT_OPERATIONS_CONTACT_ALERTS_ENABLED"
+                      | "PROJECT_OPERATIONS_CONTACT_ALERTS_DISABLED"
+                      | "GROUP_DEFAULT_ALERTS_SETTINGS_CHANGED"
+                      | "PROJECT_ALERTS_SNOOZED"
+                      | "PROJECT_ALERTS_UNSNOOZED"
+                  )
+                | (
+                      | "PAID_IN_FULL"
+                      | "DELINQUENT"
+                      | "ALL_USERS_HAVE_MULTI_FACTOR_AUTH"
+                      | "USERS_WITHOUT_MULTI_FACTOR_AUTH"
+                      | "ENCRYPTION_AT_REST_KMS_NETWORK_ACCESS_DENIED"
+                      | "ENCRYPTION_AT_REST_KMS_NETWORK_ACCESS_RESTORED"
+                      | "ENCRYPTION_AT_REST_CONFIG_NO_LONGER_VALID"
+                      | "ENCRYPTION_AT_REST_CONFIG_IS_VALID"
+                      | "GROUP_SERVICE_ACCOUNT_SECRETS_NO_LONGER_EXPIRING"
+                      | "GROUP_SERVICE_ACCOUNT_SECRETS_EXPIRING"
+                      | "GROUP_SERVICE_ACCOUNT_SECRETS_NO_LONGER_EXPIRED"
+                      | "GROUP_SERVICE_ACCOUNT_SECRETS_EXPIRED"
+                      | "ACTIVE_LEGACY_TLS_CONNECTIONS"
+                      | "NO_ACTIVE_LEGACY_TLS_CONNECTIONS"
+                      | "WEBHOOK_TEMPLATE_RENDER_FAILED"
+                      | "ENCRYPTION_AT_REST_CONFIG_UPDATE_NO_LONGER_STALLED"
+                      | "ENCRYPTION_AT_REST_CONFIG_UPDATE_STALLED"
+                  )
+                | ("INTEGRATION_CONFIGURED" | "INTEGRATION_REMOVED")
+                | (
+                      | "ROLLING_INDEX_FAILED_INDEX_BUILD"
+                      | "ROLLING_INDEX_SUCCESS_INDEX_BUILD"
+                      | "INDEX_FAILED_INDEX_BUILD"
+                      | "INDEX_SUCCESS_INDEX_BUILD"
+                  )
+                | (
+                      | "DB_CHECK_UPDATED"
+                      | "CLUSTER_SAMPLED_FOR_DB_CHECK"
+                      | "DB_CHECK_SCHEDULED_FOR_CLUSTER"
+                      | "DB_CHECK_DEFERRED_FOR_CLUSTER"
+                      | "CLUSTER_OPTED_OUT_OF_DB_CHECK"
+                  )
+                | (
+                      | "CLUSTER_SAMPLED_FOR_DATA_VALIDATION"
+                      | "DATA_VALIDATION_SUBMITTED_FOR_CLUSTER"
+                      | "CLUSTER_OPTED_OUT_OF_DATA_VALIDATION"
+                      | "REPLICA_SET_SAMPLED_FOR_INTER_NODE_DATA_VALIDATION"
+                      | "REPLICA_SET_OPTED_OUT_OF_INTER_NODE_DATA_VALIDATION"
+                      | "INTER_NODE_DATA_VALIDATION_SUBMITTED_FOR_REPLICA_SET"
+                  )
+                | (
+                      | "MAINTENANCE_IN_ADVANCED"
+                      | "MAINTENANCE_AUTO_DEFERRED"
+                      | "MAINTENANCE_STARTED"
+                      | "MAINTENANCE_COMPLETED"
+                      | "MAINTENANCE_NO_LONGER_NEEDED"
+                  )
+                | (
+                      | "SERVERLESS_AUTO_SCALING_INITIATED"
+                      | "SERVERLESS_VERTICAL_SCALING_INITIATED"
+                      | "SERVERLESS_HORIZONTAL_SCALING_INITIATED"
+                      | "SERVERLESS_MTM_DRAIN_REQUESTED"
+                      | "SERVERLESS_MTM_DRAIN_INITIATED"
+                      | "SERVERLESS_MTM_DRAIN_COMPLETED"
+                      | "SERVERLESS_MTM_DRAIN_STOPPED"
+                  )
+                | (
+                      | "TENANT_ENDPOINT_SERVICE_DEPLOYMENT_CREATED"
+                      | "TENANT_ENDPOINT_SERVICE_CREATED"
+                      | "TENANT_ENDPOINT_SERVICE_AVAILABLE"
+                      | "TENANT_ENDPOINT_SERVICE_DEPLOYMENT_DELETE_REQUESTED"
+                      | "TENANT_ENDPOINT_SERVICE_DELETED"
+                      | "TENANT_ENDPOINT_SERVICE_DEPLOYMENT_DELETED"
+                      | "TENANT_ENDPOINT_SERVICE_DEPLOYMENT_NUM_DESIRED_ENDPOINT_SERVICES_INCREASED"
+                  )
+                | (
+                      | "NDS_X509_USER_AUTHENTICATION_CUSTOMER_CA_EXPIRATION_RESOLVED"
+                      | "NDS_X509_USER_AUTHENTICATION_CUSTOMER_CA_EXPIRATION_CHECK"
+                      | "NDS_X509_USER_AUTHENTICATION_CUSTOMER_CRL_EXPIRATION_RESOLVED"
+                      | "NDS_X509_USER_AUTHENTICATION_CUSTOMER_CRL_EXPIRATION_CHECK"
+                      | "NDS_X509_USER_AUTHENTICATION_MANAGED_USER_CERTS_EXPIRATION_RESOLVED"
+                      | "NDS_X509_USER_AUTHENTICATION_MANAGED_USER_CERTS_EXPIRATION_CHECK"
+                  )
+                | (
+                      | "ONLINE_ARCHIVE_INSUFFICIENT_INDEXES_CHECK"
+                      | "ONLINE_ARCHIVE_INSUFFICIENT_INDEXES_RESOLVED"
+                      | "ONLINE_ARCHIVE_UP_TO_DATE"
+                      | "ONLINE_ARCHIVE_DATA_EXPIRATION_RESOLVED"
+                      | "ONLINE_ARCHIVE_MAX_CONSECUTIVE_OFFLOAD_WINDOWS_CHECK"
+                  )
+                | (
+                      | "PRIVATE_ENDPOINT_CONNECTION_STRING_AVAILABLE"
+                      | "PRIVATE_ENDPOINT_CONNECTION_STRING_CREATED"
+                      | "PRIVATE_ENDPOINT_CONNECTION_STRING_DELETED"
+                      | "PRIVATE_ENDPOINT_CONNECTION_STRING_MISCONFIGURED"
+                      | "PRIVATE_ENDPOINT_CONNECTION_STRING_OPT_IN"
+                      | "PRIVATE_ENDPOINT_CONNECTION_STRING_OPT_OUT"
+                      | "PRIVATE_ENDPOINT_CONNECTION_STRING_UPDATED"
+                  )
+                | (
+                      | "CROSS_REGION_SUPPORTED_REGION_MODIFIED"
+                      | "ENDPOINT_SERVICE_CREATED"
+                      | "ENDPOINT_SERVICE_CREATION_RETRIED"
+                      | "ENDPOINT_SERVICE_DELETED"
+                      | "INTERFACE_ENDPOINT_CREATED"
+                      | "INTERFACE_ENDPOINT_DELETED"
+                      | "INTERFACE_ENDPOINT_PATCHED"
+                      | "INTERFACE_ENDPOINT_RETRIED"
+                  )
+                | "PROACTIVE_OPERATION_EVENT_LOGGED"
+                | ("SEARCH_DEPLOYMENT_CREATED" | "SEARCH_DEPLOYMENT_UPDATED" | "SEARCH_DEPLOYMENT_DELETED")
+                | (
+                      | "SERVERLESS_DEPLOYMENT_CREATED"
+                      | "SERVERLESS_DEPLOYMENT_DELETED"
+                      | "SERVERLESS_DEPLOYMENT_UPDATED"
+                      | "SERVERLESS_DEPLOYMENT_INSTANCE_REPLACED"
+                      | "SERVERLESS_DEPLOYMENT_INSTANCE_REBOOTED"
+                      | "SERVERLESS_DEPLOYMENT_ENDPOINT_SERVICE_LINKED"
+                      | "SERVERLESS_DEPLOYMENT_ENDPOINT_SERVICE_UNLINKED"
+                      | "SERVERLESS_DEPLOYMENT_ENVOY_INSTANCE_UIS_KEYS_ROTATED"
+                  )
+                | ("INSIDE_SERVERLESS_METRIC_THRESHOLD" | "OUTSIDE_SERVERLESS_METRIC_THRESHOLD")
+                | ("INSIDE_FLEX_METRIC_THRESHOLD" | "OUTSIDE_FLEX_METRIC_THRESHOLD")
+                | "SETUP_SERVERLESS_INITIATED"
+                | "MAX_PROCESSOR_COUNT_REACHED"
+                | (
+                      | "STREAM_PROCESSOR_STATE_IS_FAILED"
+                      | "STREAM_PROCESSOR_STARTED"
+                      | "STREAM_PROCESSOR_AUTOSCALE_INITIATED"
+                      | "STREAM_PROCESSOR_CREATED"
+                      | "STREAM_PROCESSOR_STOPPED"
+                      | "STREAM_PROCESSOR_DROPPED"
+                      | "STREAM_PROCESSOR_MODIFIED"
+                      | "INSIDE_STREAM_PROCESSOR_METRIC_THRESHOLD"
+                      | "OUTSIDE_STREAM_PROCESSOR_METRIC_THRESHOLD"
+                  )
+                | "CASE_CREATED"
+                | ("SUPPORT_EMAILS_SENT_SUCCESSFULLY" | "SUPPORT_EMAILS_SENT_FAILURE")
+                | (
+                      | "TENANT_SNAPSHOT_STARTED_AUDIT"
+                      | "TENANT_SNAPSHOT_COMPLETED_AUDIT"
+                      | "TENANT_SNAPSHOT_DELETED_AUDIT"
+                      | "TENANT_RESTORE_REQUESTED_AUDIT"
+                      | "TENANT_RESTORE_COMPLETED_AUDIT"
+                      | "TENANT_SNAPSHOT_DOWNLOAD_REQUESTED_AUDIT"
+                      | "M0_BACKUP_SUBSCRIPTION_ENABLED"
+                      | "M0_BACKUP_SUBSCRIPTION_CANCELLED"
+                      | "M0_BACKUP_SUBSCRIPTION_PAUSED"
+                      | "M0_BACKUP_SUBSCRIPTION_RESUMED"
+                  )
+                | (
+                      | "CLUSTER_FCV_FIXED"
+                      | "CLUSTER_FCV_UNFIXED"
+                      | "CLUSTER_FCV_EXPIRATION_DATE_UPDATED"
+                      | "CLUSTER_FCV_DOWNGRADED"
+                      | "CLUSTER_BINARY_VERSION_DOWNGRADED"
+                      | "CLUSTER_BINARY_VERSION_UPGRADED"
+                      | "CLUSTER_OS_FIXED"
+                      | "CLUSTER_OS_UNFIXED"
+                  )
+                | "EMPLOYEE_DOWNLOADED_CLUSTER_LOGS"
+                | ("QUERY_SHAPE_BLOCKED" | "QUERY_SHAPE_UNBLOCKED")
+                | (
+                      | "SHARD_KEY_ANALYSIS_STARTED"
+                      | "SHARD_KEY_ANALYSIS_FINISHED"
+                      | "QUERY_SAMPLING_STARTED"
+                      | "QUERY_SAMPLING_STOPPED"
+                  )
+                | ("MONGOTUNE_INFO" | "MONGOTUNE_ALERT")
+                | (
+                      | "AI_MODELS_APIS_API_KEY_CREATED"
+                      | "AI_MODELS_APIS_API_KEY_DELETED"
+                      | "AI_MODELS_APIS_API_KEY_UPDATED"
+                      | "AI_MODELS_APIS_RATE_LIMIT_UPDATED"
+                      | "AI_MODELS_APIS_RATE_LIMIT_RESET"
+                      | "AI_MODELS_APIS_RATE_LIMIT_ADMIN_OVERRIDE"
+                  )
+                | ("ENCRYPTION_KEY_TRANSITION_STARTED" | "ENCRYPTION_KEY_TRANSITION_COMPLETED")
+                | "PROACTIVE_REMEDIATION_NEEDED"
+                | (
+                      | "STREAMS_PRIVATE_LINK_ENDPOINT_UNUSED_FIRST_WARNING"
+                      | "STREAMS_PRIVATE_LINK_ENDPOINT_UNUSED_SECOND_WARNING"
+                      | "STREAMS_PRIVATE_LINK_ENDPOINT_UNUSED_DELETED"
+                  )
+                | ("SEARCH_AUTO_MIGRATION_ADVISORY" | "SEARCH_AUTO_MIGRATION_STARTED" | "SEARCH_AUTO_MIGRATION_FAILED")
+                | (
+                      | "SEARCH_COMPUTE_AUTO_SCALE_INITIATED"
+                      | "SEARCH_COMPUTE_AUTO_SCALE_COMPLETED"
+                      | "SEARCH_COMPUTE_AUTO_SCALE_MAX_TIER_FAIL"
+                      | "SEARCH_COMPUTE_AUTO_SCALE_HEAP_BLOCKED"
+                  );
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
         DefaultScheduleView: Omit<WithRequired<components["schemas"]["OnlineArchiveSchedule"], "type">, "type"> & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -5599,29 +7272,19 @@ export interface components {
              */
             cloudProvider: "AWS";
         };
-        DiskBackupSnapshotAWSExportBucketResponse: {
-            /**
-             * @description Unique 24-hexadecimal character string that identifies the Export Bucket.
-             * @example 32b6e34b3d91647abb20e7b8
-             */
-            _id: string;
-            /**
-             * @description The name of the AWS S3 Bucket, Azure Storage Container, or Google Cloud Storage Bucket that Snapshots are exported to.
-             * @example export-bucket
-             */
-            bucketName: string;
-            /**
-             * @description Human-readable label that identifies the cloud provider.
-             * @enum {string}
-             */
-            cloudProvider: "AWS" | "AZURE" | "GCP";
+        /** @description Disk backup snapshot Export Bucket. */
+        DiskBackupSnapshotAWSExportBucketResponse: Omit<
+            WithRequired<
+                components["schemas"]["DiskBackupSnapshotExportBucketResponse"],
+                "_id" | "bucketName" | "cloudProvider"
+            >,
+            "cloudProvider"
+        > & {
             /**
              * @description Unique 24-hexadecimal character string that identifies the Unified AWS Access role ID that MongoDB Cloud uses to access the AWS S3 bucket.
              * @example 32b6e34b3d91647abb20e7b8
              */
             iamRoleId: string;
-            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
-            readonly links?: components["schemas"]["Link"][];
             /**
              * @description AWS region for the export bucket. This is set by Atlas and is never user-supplied.
              * @example us-east-1
@@ -5629,6 +7292,18 @@ export interface components {
             readonly region?: string;
             /** @description Indicates whether to use private link. User supplied. */
             requirePrivateNetworking?: boolean;
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AWS";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AWS";
         };
         DiskBackupSnapshotAzureExportBucketRequest: Omit<
             WithRequired<components["schemas"]["DiskBackupSnapshotExportBucketRequest"], "cloudProvider">,
@@ -5639,6 +7314,8 @@ export interface components {
              * @example exportcontainer
              */
             bucketName?: string;
+            /** @description Indicates whether to do exports over PrivateLink as opposed to public IPs. Defaults to False. */
+            requirePrivateNetworking?: boolean;
             /**
              * @description Unique 24-hexadecimal digit string that identifies the Azure Cloud Provider Access Role that MongoDB Cloud uses to access the Azure Blob Storage Container.
              * @example 32b6e34b3d91647abb20e7b8
@@ -5652,7 +7329,7 @@ export interface components {
             /**
              * Format: uuid
              * @deprecated
-             * @description UUID that identifies the Azure Active Directory Tenant ID. Deprecated: this field is ignored; the `tenantId` of the Cloud Provider Access role (from `roleId`) is used.
+             * @description Deprecated: The `tenantId` of the Cloud Provider Access role (from `roleId`) is used instead. UUID that identifies the Azure Active Directory Tenant ID.
              */
             tenantId?: string;
         } & {
@@ -5669,6 +7346,8 @@ export interface components {
             >,
             "cloudProvider"
         > & {
+            /** @description Indicates whether to use private link. */
+            requirePrivateNetworking?: boolean;
             /**
              * @description Unique 24-hexadecimal digit string that identifies the Azure Cloud Provider Access Role that MongoDB Cloud uses to access the Azure Blob Storage Container.
              * @example 32b6e34b3d91647abb20e7b8
@@ -5684,6 +7363,12 @@ export interface components {
              * @description UUID that identifies the Azure Active Directory Tenant ID used during exports.
              */
             tenantId: string;
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AZURE";
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -5720,7 +7405,11 @@ export interface components {
             cloudProvider: "AWS" | "AZURE" | "GCP";
             /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
             readonly links?: components["schemas"]["Link"][];
-        };
+        } & (
+            | components["schemas"]["DiskBackupSnapshotAWSExportBucketResponse"]
+            | components["schemas"]["DiskBackupSnapshotAzureExportBucketResponse"]
+            | components["schemas"]["DiskBackupSnapshotGCPExportBucketResponse"]
+        );
         DiskBackupSnapshotGCPExportBucketRequest: Omit<
             WithRequired<components["schemas"]["DiskBackupSnapshotExportBucketRequest"], "cloudProvider">,
             "cloudProvider"
@@ -5754,6 +7443,12 @@ export interface components {
              * @example 32b6e34b3d91647abb20e7b8
              */
             roleId: string;
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "GCP";
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -5901,6 +7596,952 @@ export interface components {
              * @description HTTP status code returned with this response.
              */
             readonly status: number;
+        };
+        /**
+         * Event Backfill Request
+         * @description Request to backfill historical events to an external log sink.
+         */
+        EventBackfillRequest: {
+            /**
+             * Format: date-time
+             * @description Earliest event created date to include in the backfill, in ISO 8601 UTC format. When omitted, the entire available history is backfilled.
+             */
+            earliestCreatedDate?: string | null;
+        };
+        EventTypeForNdsGroup:
+            | ("ALERT_ACKNOWLEDGED_AUDIT" | "ALERT_UNACKNOWLEDGED_AUDIT")
+            | (
+                  | "ALERT_CONFIG_DISABLED_AUDIT"
+                  | "ALERT_CONFIG_ENABLED_AUDIT"
+                  | "ALERT_CONFIG_ADDED_AUDIT"
+                  | "ALERT_CONFIG_DELETED_AUDIT"
+                  | "ALERT_CONFIG_CHANGED_AUDIT"
+                  | "ALERT_CONFIG_SNOOZED_AUDIT"
+                  | "ALERT_CONFIG_UNSNOOZED_AUDIT"
+              )
+            | (
+                  | "API_KEY_CREATED"
+                  | "API_KEY_DELETED"
+                  | "API_KEY_ACCESS_LIST_ENTRY_ADDED"
+                  | "API_KEY_ACCESS_LIST_ENTRY_DELETED"
+                  | "API_KEY_ROLES_CHANGED"
+                  | "API_KEY_DESCRIPTION_CHANGED"
+                  | "API_KEY_ADDED_TO_GROUP"
+                  | "API_KEY_REMOVED_FROM_GROUP"
+                  | "API_KEY_UI_IP_ACCESS_LIST_INHERITANCE_ENABLED"
+                  | "API_KEY_UI_IP_ACCESS_LIST_INHERITANCE_DISABLED"
+              )
+            | (
+                  | "SERVICE_ACCOUNT_CREATED"
+                  | "SERVICE_ACCOUNT_DELETED"
+                  | "SERVICE_ACCOUNT_ROLES_CHANGED"
+                  | "SERVICE_ACCOUNT_DETAILS_CHANGED"
+                  | "SERVICE_ACCOUNT_ADDED_TO_GROUP"
+                  | "SERVICE_ACCOUNT_REMOVED_FROM_GROUP"
+                  | "SERVICE_ACCOUNT_ACCESS_LIST_ENTRY_ADDED"
+                  | "SERVICE_ACCOUNT_ACCESS_LIST_ENTRY_DELETED"
+                  | "SERVICE_ACCOUNT_SECRET_ADDED"
+                  | "SERVICE_ACCOUNT_SECRET_DELETED"
+                  | "SERVICE_ACCOUNT_UI_IP_ACCESS_LIST_INHERITANCE_ENABLED"
+                  | "SERVICE_ACCOUNT_UI_IP_ACCESS_LIST_INHERITANCE_DISABLED"
+              )
+            | (
+                  | "URL_CONFIRMATION"
+                  | "SUCCESSFUL_DEPLOY"
+                  | "DEPLOYMENT_FAILURE"
+                  | "DEPLOYMENT_MODEL_CHANGE_SUCCESS"
+                  | "DEPLOYMENT_MODEL_CHANGE_FAILURE"
+                  | "REQUEST_RATE_LIMIT"
+                  | "LOG_FORWARDER_FAILURE"
+                  | "INSIDE_REALM_METRIC_THRESHOLD"
+                  | "OUTSIDE_REALM_METRIC_THRESHOLD"
+                  | "SYNC_FAILURE"
+                  | "TRIGGER_FAILURE"
+                  | "TRIGGER_AUTO_RESUMED"
+              )
+            | (
+                  | "AUTO_INDEXING_ENABLED"
+                  | "AUTO_INDEXING_DISABLED"
+                  | "AUTO_INDEXING_INDEX_BUILD_SUBMITTED"
+                  | "AUTO_INDEXING_SLOW_INDEX_BUILD"
+                  | "AUTO_INDEXING_STALLED_INDEX_BUILD"
+                  | "AUTO_INDEXING_FAILED_INDEX_BUILD"
+                  | "AUTO_INDEXING_COMPLETED_INDEX_BUILD"
+                  | "AUTO_INDEXING_STARTED_INDEX_BUILD"
+              )
+            | "AUTOMATION_CONFIG_PUBLISHED_AUDIT"
+            | ("PEER_CREATED" | "PEER_DELETED" | "PEER_UPDATED")
+            | ("AZURE_PEER_CREATED" | "AZURE_PEER_UPDATED" | "AZURE_PEER_ACTIVE" | "AZURE_PEER_DELETED")
+            | (
+                  | "CREDIT_CARD_CURRENT"
+                  | "CREDIT_CARD_ABOUT_TO_EXPIRE"
+                  | "PENDING_INVOICE_UNDER_THRESHOLD"
+                  | "PENDING_INVOICE_OVER_THRESHOLD"
+                  | "DAILY_BILL_UNDER_THRESHOLD"
+                  | "DAILY_BILL_OVER_THRESHOLD"
+                  | "DAILY_BILLING_CHANGE_NORMAL"
+                  | "DAILY_BILLING_CHANGE_OVER_THRESHOLD"
+                  | "WEEKLY_BILLING_CHANGE_NORMAL"
+                  | "WEEKLY_BILLING_CHANGE_OVER_THRESHOLD"
+                  | "MONTHLY_BILLING_CHANGE_NORMAL"
+                  | "MONTHLY_BILLING_CHANGE_OVER_THRESHOLD"
+              )
+            | (
+                  | "CLUSTER_CONNECTION_GET_DATABASES"
+                  | "CLUSTER_CONNECTION_GET_DATABASE_COLLECTIONS"
+                  | "CLUSTER_CONNECTION_GET_DATABASE_NAMESPACES"
+                  | "CLUSTER_CONNECTION_GET_NAMESPACES_WITH_UUID"
+                  | "CLUSTER_CONNECTION_GET_AGGREGATED_VIEW_INFOS"
+                  | "CLUSTER_CONNECTION_AGGREGATE"
+                  | "CLUSTER_CONNECTION_CREATE_COLLECTION"
+                  | "CLUSTER_CONNECTION_SAMPLE_COLLECTION_FIELD_NAMES"
+                  | "CLUSTER_CONNECTION_SAMPLE_COLLECTION_FIELD_NAMES_AND_TYPES"
+                  | "CLUSTER_CONNECTION_FIND_DOCUMENTS"
+                  | "CLUSTER_CONNECTION_GET_NAMESPACES_AND_PROJECT_SQL_SCHEMA_DATA"
+              )
+            | ("CLUSTER_MONGOS_IS_PRESENT" | "CLUSTER_MONGOS_IS_MISSING")
+            | (
+                  | "CPS_SNAPSHOT_STARTED"
+                  | "CPS_SNAPSHOT_SUCCESSFUL"
+                  | "CPS_SNAPSHOT_FAILED"
+                  | "CPS_CONCURRENT_SNAPSHOT_FAILED_WILL_RETRY"
+                  | "CPS_SNAPSHOT_FALLBACK_SUCCESSFUL"
+                  | "CPS_SNAPSHOT_BEHIND"
+                  | "CPS_COPY_SNAPSHOT_STARTED"
+                  | "CPS_COPY_SNAPSHOT_FAILED"
+                  | "CPS_COPY_SNAPSHOT_FAILED_WILL_RETRY"
+                  | "CPS_COPY_SNAPSHOT_SUCCESSFUL"
+                  | "CPS_PREV_SNAPSHOT_OLD"
+                  | "CPS_SNAPSHOT_FALLBACK_FAILED"
+                  | "CPS_RESTORE_SUCCESSFUL"
+                  | "CPS_EXPORT_SUCCESSFUL"
+                  | "CPS_RESTORE_FAILED"
+                  | "CPS_EXPORT_FAILED"
+                  | "CPS_COLLECTION_RESTORE_SUCCESSFUL"
+                  | "CPS_COLLECTION_RESTORE_FAILED"
+                  | "CPS_COLLECTION_RESTORE_PARTIAL_SUCCESS"
+                  | "CPS_COLLECTION_RESTORE_CANCELED"
+                  | "CPS_AUTO_EXPORT_FAILED"
+                  | "CPS_SNAPSHOT_DOWNLOAD_REQUEST_FAILED"
+                  | "CPS_OPLOG_BEHIND"
+                  | "CPS_OPLOG_CAUGHT_UP"
+              )
+            | ("DATA_EXPLORER" | "DATA_EXPLORER_CRUD_ATTEMPT" | "DATA_EXPLORER_CRUD_ERROR" | "DATA_EXPLORER_CRUD")
+            | "DATA_EXPLORER_SESSION_CREATED"
+            | (
+                  | "CPS_DATA_PROTECTION_ENABLE_REQUESTED"
+                  | "CPS_DATA_PROTECTION_ENABLED"
+                  | "CPS_DATA_PROTECTION_UPDATE_REQUESTED"
+                  | "CPS_DATA_PROTECTION_UPDATED"
+                  | "CPS_DATA_PROTECTION_DISABLE_REQUESTED"
+                  | "CPS_DATA_PROTECTION_DISABLED"
+                  | "CPS_DATA_PROTECTION_APPROVED_FOR_DISABLEMENT"
+              )
+            | (
+                  | "CPS_RESTORE_REQUESTED_AUDIT"
+                  | "CPS_RESTORE_AUTH_AUDIT"
+                  | "CPS_RESTORE_ADMIN_FAILED_AUDIT"
+                  | "CPS_SNAPSHOT_SCHEDULE_UPDATED_AUDIT"
+                  | "CPS_SNAPSHOT_FASTER_RESTORES_START_AUDIT"
+                  | "CPS_SNAPSHOT_FASTER_RESTORES_SUCCESS_AUDIT"
+                  | "CPS_SNAPSHOT_FASTER_RESTORES_FAILED_AUDIT"
+                  | "CPS_SNAPSHOT_DELETED_AUDIT"
+                  | "CPS_SNAPSHOT_RETENTION_MODIFIED_AUDIT"
+                  | "CPS_SNAPSHOT_IN_PROGRESS_AUDIT"
+                  | "CPS_SNAPSHOT_COMPLETED_AUDIT"
+                  | "CPS_ON_DEMAND_SNAPSHOT_REQUESTED"
+                  | "CPS_OPLOG_CAUGHT_UP_AUDIT"
+                  | "CPS_OPLOG_BEHIND_AUDIT"
+              )
+            | (
+                  | "AWS_ENCRYPTION_KEY_ROTATED"
+                  | "AWS_ENCRYPTION_KEY_NEEDS_ROTATION"
+                  | "AZURE_ENCRYPTION_KEY_ROTATED"
+                  | "AZURE_ENCRYPTION_KEY_NEEDS_ROTATION"
+                  | "GCP_ENCRYPTION_KEY_ROTATED"
+                  | "GCP_ENCRYPTION_KEY_NEEDS_ROTATION"
+                  | "AWS_ENCRYPTION_KEY_VALID"
+                  | "AWS_ENCRYPTION_KEY_INVALID"
+                  | "AZURE_ENCRYPTION_KEY_VALID"
+                  | "AZURE_ENCRYPTION_KEY_INVALID"
+                  | "GCP_ENCRYPTION_KEY_VALID"
+                  | "GCP_ENCRYPTION_KEY_INVALID"
+              )
+            | ("BUCKET_CREATED_AUDIT" | "BUCKET_DELETED_AUDIT" | "BUCKET_PRIVATE_NETWORKING_TOGGLED_AUDIT")
+            | (
+                  | "FTS_INDEX_DELETION_FAILED"
+                  | "FTS_INDEX_BUILD_COMPLETE"
+                  | "FTS_INDEX_BUILD_FAILED"
+                  | "FTS_INDEX_CREATED"
+                  | "FTS_INDEX_UPDATED"
+                  | "FTS_INDEX_PARTITIONS_CHANGED"
+                  | "FTS_INDEX_REBUILT"
+                  | "FTS_INDEX_DEFINITION_ROLLED_BACK"
+                  | "FTS_INDEX_DELETED"
+                  | "FTS_INDEX_CLEANED_UP"
+                  | "FTS_INDEX_STALE"
+                  | "FTS_INDEXES_RESTORED"
+                  | "FTS_INDEXES_RESTORE_FAILED"
+                  | "FTS_INDEXES_SYNONYM_MAPPING_INVALID"
+              )
+            | ("GCP_PEER_CREATED" | "GCP_PEER_DELETED" | "GCP_PEER_UPDATED" | "GCP_PEER_ACTIVE" | "GCP_PEER_INACTIVE")
+            | (
+                  | "DATA_EXPLORER_ENABLED"
+                  | "DATA_EXPLORER_DISABLED"
+                  | "CREDIT_CARD_ADDED"
+                  | "CREDIT_CARD_UPDATED"
+                  | "GROUP_DELETED"
+                  | "GROUP_CREATED"
+                  | "GROUP_MOVED"
+                  | "GROUP_TEMPORARILY_ACTIVATED"
+                  | "GROUP_ACTIVATED"
+                  | "GROUP_LOCKED"
+                  | "GROUP_SUSPENDED"
+                  | "GROUP_FLUSHED"
+                  | "GROUP_NAME_CHANGED"
+                  | "GROUP_CHARTS_ACTIVATION_REQUESTED"
+                  | "GROUP_CHARTS_ACTIVATED"
+                  | "GROUP_CHARTS_UPGRADED"
+                  | "GROUP_CHARTS_RESET"
+                  | "PROJECT_OPERATIONS_CONTACT_MODIFIED"
+                  | "PROJECT_OPERATIONS_CONTACT_ALERTS_ENABLED"
+                  | "PROJECT_OPERATIONS_CONTACT_ALERTS_DISABLED"
+                  | "GROUP_DEFAULT_ALERTS_SETTINGS_CHANGED"
+                  | "PROJECT_ALERTS_SNOOZED"
+                  | "PROJECT_ALERTS_UNSNOOZED"
+              )
+            | (
+                  | "PAID_IN_FULL"
+                  | "DELINQUENT"
+                  | "ALL_USERS_HAVE_MULTI_FACTOR_AUTH"
+                  | "USERS_WITHOUT_MULTI_FACTOR_AUTH"
+                  | "ENCRYPTION_AT_REST_KMS_NETWORK_ACCESS_DENIED"
+                  | "ENCRYPTION_AT_REST_KMS_NETWORK_ACCESS_RESTORED"
+                  | "ENCRYPTION_AT_REST_CONFIG_NO_LONGER_VALID"
+                  | "ENCRYPTION_AT_REST_CONFIG_IS_VALID"
+                  | "GROUP_SERVICE_ACCOUNT_SECRETS_NO_LONGER_EXPIRING"
+                  | "GROUP_SERVICE_ACCOUNT_SECRETS_EXPIRING"
+                  | "GROUP_SERVICE_ACCOUNT_SECRETS_NO_LONGER_EXPIRED"
+                  | "GROUP_SERVICE_ACCOUNT_SECRETS_EXPIRED"
+                  | "ACTIVE_LEGACY_TLS_CONNECTIONS"
+                  | "NO_ACTIVE_LEGACY_TLS_CONNECTIONS"
+                  | "WEBHOOK_TEMPLATE_RENDER_FAILED"
+                  | "ENCRYPTION_AT_REST_CONFIG_UPDATE_NO_LONGER_STALLED"
+                  | "ENCRYPTION_AT_REST_CONFIG_UPDATE_STALLED"
+              )
+            | ("INTEGRATION_CONFIGURED" | "INTEGRATION_REMOVED")
+            | (
+                  | "ATTEMPT_KILLOP_AUDIT"
+                  | "ATTEMPT_KILLSESSION_AUDIT"
+                  | "HOST_UP"
+                  | "HOST_DOWN"
+                  | "HOST_HAS_INDEX_SUGGESTIONS"
+                  | "HOST_MONGOT_RECOVERED_OOM"
+                  | "HOST_MONGOT_CRASHING_OOM"
+                  | "HOST_MONGOT_RESUME_REPLICATION"
+                  | "HOST_MONGOT_STOP_REPLICATION"
+                  | "HOST_MONGOT_UNPAUSE_INITIAL_SYNC"
+                  | "HOST_MONGOT_PAUSE_INITIAL_SYNC"
+                  | "HOST_MONGOT_SUFFICIENT_DISK_SPACE"
+                  | "HOST_MONGOT_APPROACHING_STOP_REPLICATION"
+                  | "HOST_MONGOT_RESTARTED"
+                  | "HOST_SEARCH_NODE_UNBLOCKED"
+                  | "HOST_SEARCH_NODE_INDEX_FAILED"
+                  | "HOST_SEARCH_PROCESS_NOT_THROTTLING"
+                  | "HOST_SEARCH_PROCESS_THROTTLING"
+                  | "HOST_EXTERNAL_LOG_SINK_EXPORT_DOWN"
+                  | "HOST_EXTERNAL_LOG_SINK_EXPORT_RESUMED"
+                  | "HOST_ENOUGH_DISK_SPACE"
+                  | "HOST_NOT_ENOUGH_DISK_SPACE"
+                  | "SSH_KEY_NDS_HOST_ACCESS_REQUESTED"
+                  | "SSH_KEY_NDS_HOST_ACCESS_REFRESHED"
+                  | "SSH_KEY_NDS_HOST_ACCESS_ATTEMPT"
+                  | "SSH_KEY_NDS_HOST_ACCESS_GRANTED"
+                  | "SSH_KEY_NDS_HOST_ACCESS_LEVEL_CHANGED"
+                  | "ALERT_HOST_SSH_SESSION_STARTED"
+                  | "HOST_SSH_SESSION_ENDED"
+                  | "HOST_X509_CERTIFICATE_CERTIFICATE_GENERATED_FOR_SUPPORT_ACCESS"
+                  | "PUSH_BASED_LOG_EXPORT_RESUMED"
+                  | "PUSH_BASED_LOG_EXPORT_STOPPED"
+                  | "PUSH_BASED_LOG_EXPORT_DROPPED_LOG"
+                  | "HOST_VERSION_BEHIND"
+                  | "VERSION_BEHIND"
+                  | "HOST_EXPOSED"
+                  | "HOST_SSL_CERTIFICATE_STALE"
+                  | "HOST_SECURITY_CHECKUP_NOT_MET"
+                  | "PROFILER_CONFIGURED_TOO_WIDELY"
+              )
+            | ("INSIDE_METRIC_THRESHOLD" | "OUTSIDE_METRIC_THRESHOLD")
+            | (
+                  | "ROLLING_INDEX_FAILED_INDEX_BUILD"
+                  | "ROLLING_INDEX_SUCCESS_INDEX_BUILD"
+                  | "INDEX_FAILED_INDEX_BUILD"
+                  | "INDEX_SUCCESS_INDEX_BUILD"
+              )
+            | ("MONGOTUNE_INFO" | "MONGOTUNE_ALERT")
+            | (
+                  | "CLUSTER_CREATED"
+                  | "CLUSTER_RESURRECTED"
+                  | "CLUSTER_READY"
+                  | "CLUSTER_UPDATE_SUBMITTED"
+                  | "CLUSTER_PROCESS_ARGS_UPDATE_SUBMITTED"
+                  | "CLUSTER_MONGOT_PROCESS_ARGS_UPDATE_SUBMITTED"
+                  | "CLUSTER_SERVER_PARAMETERS_UPDATE_SUBMITTED"
+                  | "CLUSTER_AUTOMATICALLY_PAUSED"
+                  | "CLUSTER_UPDATE_STARTED"
+                  | "CLUSTER_UPDATE_STARTED_INTERNAL"
+                  | "CLUSTER_UPDATE_COMPLETED"
+                  | "MATERIAL_CLUSTER_UPDATE_COMPLETED_INTERNAL"
+                  | "CLUSTER_DELETE_SUBMITTED"
+                  | "CLUSTER_DELETE_SUBMITTED_INTERNAL"
+                  | "CLUSTER_DELETED"
+                  | "CLUSTER_IMPORT_STARTED"
+                  | "CLUSTER_IMPORT_CANCELLED"
+                  | "CLUSTER_IMPORT_EXPIRED"
+                  | "CLUSTER_IMPORT_CUTOVER"
+                  | "CLUSTER_IMPORT_COMPLETED"
+                  | "CLUSTER_IMPORT_FAILED"
+                  | "CLUSTER_IMPORT_RESTART_REQUESTED"
+                  | "PROJECT_LIVE_IMPORT_OVERRIDES_ADDED"
+                  | "PROJECT_LIVE_IMPORT_OVERRIDES_UPDATED"
+                  | "PROJECT_LIVE_IMPORT_OVERRIDES_DELETED"
+                  | "CLUSTER_OPLOG_RESIZED"
+                  | "CLUSTER_INSTANCE_RESTARTED"
+                  | "CLUSTER_INSTANCE_STOP_START"
+                  | "CLUSTER_INSTANCE_RESYNC_REQUESTED"
+                  | "CLUSTER_INSTANCE_RESYNC_CLEARED"
+                  | "CLUSTER_INSTANCE_UPDATE_REQUESTED"
+                  | "CLUSTER_INSTANCE_REPLACED"
+                  | "CLUSTER_INSTANCE_REPLACE_CLEARED"
+                  | "CLUSTER_INSTANCE_SWAPPED"
+                  | "CLUSTER_INSTANCE_SWAP_CLEARED"
+                  | "CLUSTER_INSTANCE_VM_RESTART_CLEARED"
+                  | "CLUSTER_INSTANCE_VM_REBOOT_CLEARED"
+                  | "CLUSTER_INSTANCE_CONFIG_UPDATED"
+                  | "CLUSTER_INSTANCE_AGENT_API_KEY_ROTATED"
+                  | "CLUSTER_INSTANCE_SSL_ROTATED"
+                  | "CLUSTER_INSTANCE_SSL_ROTATED_PER_CLUSTER"
+                  | "CLUSTER_INSTANCE_SSL_REVOKED"
+                  | "RELOAD_SSL_ON_PROCESSES"
+                  | "RELOAD_SSL_ON_PROCESSES_REQUESTED"
+                  | "CLUSTER_INSTANCE_ADMIN_BACKUP_SNAPSHOT_REQUESTED"
+                  | "DATA_LAKE_QUERY_LOGS_DOWNLOADED"
+                  | "FEDERATED_DATABASE_QUERY_LOGS_DOWNLOADED"
+                  | "ONLINE_ARCHIVE_QUERY_LOGS_DOWNLOADED"
+                  | "MONGODB_LOGS_DOWNLOADED"
+                  | "MONGOSQLD_LOGS_DOWNLOADED"
+                  | "MONGOT_LOGS_DOWNLOADED"
+                  | "MONGODB_USER_ADDED"
+                  | "MONGODB_USER_DELETED"
+                  | "MONGODB_USER_X509_CERT_CREATED"
+                  | "MONGODB_USER_X509_CERT_REVOKED"
+                  | "MONGODB_USER_UPDATED"
+                  | "MONGODB_USER_PASSWORD_UPDATED"
+                  | "MONGODB_ROLE_ADDED"
+                  | "MONGODB_ROLE_DELETED"
+                  | "MONGODB_ROLE_UPDATED"
+                  | "NETWORK_PERMISSION_ENTRY_ADDED"
+                  | "NETWORK_PERMISSION_ENTRY_REMOVED"
+                  | "NETWORK_PERMISSION_ENTRY_UPDATED"
+                  | "PRIVATE_NETWORK_ENDPOINT_ENTRY_ADDED"
+                  | "PRIVATE_NETWORK_ENDPOINT_ENTRY_REMOVED"
+                  | "PRIVATE_NETWORK_ENDPOINT_ENTRY_UPDATED"
+                  | "PLAN_STARTED"
+                  | "PLAN_COMPLETED"
+                  | "PLAN_ABANDONED"
+                  | "PLAN_DECLINED"
+                  | "PLAN_FAILURE_COUNT_RESET"
+                  | "CAPACITY_RETRY_OVERRIDE_SET"
+                  | "CAPACITY_RETRY_OVERRIDE_REMOVED"
+                  | "PLAN_ASAP_REQUESTED"
+                  | "INDEPENDENT_SHARD_AUTO_SCALING_AVAILABLE"
+                  | "INDEPENDENT_SHARD_SCALING_CLUSTER_MIGRATED"
+                  | "INDEPENDENT_SHARD_SCALING_CLUSTER_ROLLED_BACK"
+                  | "MOVE_SKIPPED"
+                  | "STEP_SKIPPED"
+                  | "PROXY_RESTARTED"
+                  | "PROXY_PANICKED"
+                  | "ATLAS_MAINTENANCE_PROTECTED_HOURS_CREATED"
+                  | "ATLAS_MAINTENANCE_PROTECTED_HOURS_MODIFIED"
+                  | "ATLAS_MAINTENANCE_PROTECTED_HOURS_REMOVED"
+                  | "ATLAS_MAINTENANCE_WINDOW_ADDED"
+                  | "ATLAS_MAINTENANCE_WINDOW_MODIFIED"
+                  | "ATLAS_MAINTENANCE_WINDOW_REMOVED"
+                  | "ATLAS_MAINTENANCE_START_ASAP"
+                  | "ATLAS_MAINTENANCE_SCHEDULED_FOR_NEXT_WINDOW"
+                  | "ATLAS_MAINTENANCE_DEFERRED"
+                  | "ATLAS_MAINTENANCE_AUTO_DEFER_ENABLED"
+                  | "ATLAS_MAINTENANCE_AUTO_DEFER_DISABLED"
+                  | "ATLAS_MAINTENANCE_RESET_BY_ADMIN"
+                  | "ATLAS_MAINTENANCE_DEFERRED_BY_ADMIN"
+                  | "SCHEDULED_MAINTENANCE"
+                  | "PROJECT_SCHEDULED_MAINTENANCE"
+                  | "PROJECT_LIMIT_UPDATED"
+                  | "PROJECT_ENABLE_EXTENDED_STORAGE_SIZES_UPDATED"
+                  | "PROJECT_ENABLE_DATA_VALIDATION_UPDATED"
+                  | "PROJECT_COLLECT_DATABASE_STATISTICS_UPDATED"
+                  | "OS_MAINTENANCE"
+                  | "OS_MAINTENANCE_RESTART"
+                  | "OS_MAINTENANCE_REPLACEMENT"
+                  | "FREE_UPGRADE_STARTED"
+                  | "FLEX_UPGRADE_STARTED"
+                  | "SERVERLESS_UPGRADE_STARTED"
+                  | "TEST_FAILOVER_REQUESTED"
+                  | "USER_SECURITY_SETTINGS_UPDATED"
+                  | "AUDIT_LOG_CONFIGURATION_UPDATED"
+                  | "STREAMS_AUDIT_LOG_CONFIGURATION_UPDATED"
+                  | "ENCRYPTION_AT_REST_CONFIGURATION_UPDATED"
+                  | "ENCRYPTION_AT_REST_CONFIGURATION_VALIDATION_FAILED"
+                  | "ENCRYPTION_AT_REST_CONFIGURATION_VALIDATION_SUCCEEDED"
+                  | "ENCRYPTION_AT_REST_KEY_ROTATION_STARTED"
+                  | "ENCRYPTION_AT_REST_PRIVATE_ENDPOINT_CREATED"
+                  | "ENCRYPTION_AT_REST_PRIVATE_ENDPOINT_DELETED"
+                  | "NDS_SET_IMAGE_OVERRIDES"
+                  | "NDS_SET_CHEF_TARBALL_URI"
+                  | "RESTRICTED_EMPLOYEE_ACCESS_BYPASS"
+                  | "REVOKED_EMPLOYEE_ACCESS_BYPASS"
+                  | "DEVICE_SYNC_DEBUG_ACCESS_GRANTED"
+                  | "DEVICE_SYNC_DEBUG_ACCESS_REVOKED"
+                  | "DEVICE_SYNC_DEBUG_X509_CERT_CREATED"
+                  | "EMPLOYEE_ACCESS_GRANTED"
+                  | "EMPLOYEE_ACCESS_REVOKED"
+                  | "QUERY_ENGINE_TENANT_CREATED"
+                  | "QUERY_ENGINE_TENANT_UPDATED"
+                  | "QUERY_ENGINE_TENANT_REMOVED"
+                  | "FEDERATED_DATABASE_CREATED"
+                  | "FEDERATED_DATABASE_UPDATED"
+                  | "FEDERATED_DATABASE_REMOVED"
+                  | "TENANT_SNAPSHOT_FAILED"
+                  | "TENANT_RESTORE_FAILED"
+                  | "SAMPLE_DATASET_LOAD_REQUESTED"
+                  | "CUSTOMER_X509_CRL_UPDATED"
+                  | "CONTAINER_SUBNETS_UPDATE_REQUESTED"
+                  | "ONLINE_ARCHIVE_CREATED"
+                  | "ONLINE_ARCHIVE_DELETED"
+                  | "ONLINE_ARCHIVE_UPDATED"
+                  | "ONLINE_ARCHIVE_PAUSE_REQUESTED"
+                  | "ONLINE_ARCHIVE_PAUSED"
+                  | "ONLINE_ARCHIVE_ACTIVE"
+                  | "ONLINE_ARCHIVE_ORPHANED"
+                  | "ONLINE_ARCHIVE_DATA_EXPIRATION_RULE_ENABLED"
+                  | "ONLINE_ARCHIVE_DATA_EXPIRATION_RULE_UPDATED"
+                  | "ONLINE_ARCHIVE_DATA_EXPIRATION_RULE_DISABLED"
+                  | "ONLINE_ARCHIVE_DELETE_AFTER_DATE_UPDATED"
+                  | "CLOUD_PROVIDER_ACCESS_AWS_IAM_ROLE_ADDED"
+                  | "CLOUD_PROVIDER_ACCESS_AWS_IAM_ROLE_DELETED"
+                  | "CLOUD_PROVIDER_ACCESS_AWS_IAM_ROLE_UPDATED"
+                  | "CLOUD_PROVIDER_ACCESS_AZURE_SERVICE_PRINCIPAL_ADDED"
+                  | "CLOUD_PROVIDER_ACCESS_AZURE_SERVICE_PRINCIPAL_DELETED"
+                  | "CLOUD_PROVIDER_ACCESS_AZURE_SERVICE_PRINCIPAL_UPDATED"
+                  | "CLOUD_PROVIDER_ACCESS_GCP_SERVICE_ACCOUNT_ADDED"
+                  | "CLOUD_PROVIDER_ACCESS_GCP_SERVICE_ACCOUNT_DELETED"
+                  | "CLOUD_PROVIDER_ACCESS_GCP_SERVICE_ACCOUNT_UPDATED"
+                  | "PENDING_INDEXES_DELETED"
+                  | "PENDING_INDEXES_CANCELED"
+                  | "PROCESS_RESTART_REQUESTED"
+                  | "AUTO_HEALING_ACTION"
+                  | "AUTO_HEALING_REQUESTED_CRITICAL_INSTANCE_POWER_CYCLE"
+                  | "AUTO_HEALING_REQUESTED_INSTANCE_REPLACEMENT"
+                  | "AUTO_HEALING_REQUESTED_NODE_RESYNC"
+                  | "EXTRA_MAINTENANCE_DEFERRAL_GRANTED"
+                  | "GROUP_AUTOMATION_CONFIG_PUBLISHED"
+                  | "CLUSTER_AUTOMATION_CONFIG_PUBLISHED"
+                  | "SET_ENSURE_CLUSTER_CONNECTIVITY_AFTER_FOR_CLUSTER"
+                  | "CLUSTER_LINKED_TO_VERCEL"
+                  | "CLUSTER_UNLINKED_FROM_VERCEL"
+                  | "INGESTION_PIPELINE_DELETED"
+                  | "INGESTION_PIPELINE_DESTROYED"
+                  | "INGESTION_PIPELINE_CREATED"
+                  | "INGESTION_PIPELINE_UPDATED"
+                  | "OS_TUNE_FILE_OVERRIDES"
+                  | "MONITORING_AGENT_OVERRIDES"
+                  | "MONITORING_AGENT_REBALANCE_FLAG"
+                  | "MONITORING_AGENT_REBALANCE_TRIGGERED"
+                  | "CLUSTER_PREFERRED_CPU_ARCHITECTURE_MODIFIED"
+                  | "CLUSTER_FORCE_PLANNED"
+                  | "CLUSTER_REGIONAL_OUTAGE_SIMULATION_STARTED"
+                  | "CLUSTER_REGIONAL_OUTAGE_SIMULATION_FAILED_TO_START"
+                  | "CLUSTER_REGIONAL_OUTAGE_SIMULATION_END_REQUESTED"
+                  | "CLUSTER_REGIONAL_OUTAGE_SIMULATION_COMPLETED"
+                  | "CLUSTER_REGIONAL_OUTAGE_SIMULATION_CANCELLED_CLUSTER_PAUSE"
+                  | "UIS_PANICKED"
+                  | "TENANT_UPGRADE_TO_SERVERLESS_SUCCESSFUL"
+                  | "TENANT_UPGRADE_TO_SERVERLESS_FAILED"
+                  | "SERVERLESS_UPGRADE_TO_DEDICATED_SUCCESSFUL"
+                  | "SERVERLESS_UPGRADE_TO_DEDICATED_FAILED"
+                  | "CLUSTER_FORCE_RECONFIG_REQUESTED"
+                  | "SLS_LOG_AND_MONGOD_NODES_RECREATION_REQUESTED"
+                  | "AGENT_FORCE_RESTART_REQUESTED"
+                  | "CLUSTER_RESET_FORCE_RECONFIG_REQUESTED"
+                  | "CLUSTER_FORCE_PAUSE_REQUESTED"
+                  | "PROJECT_BYPASSED_MAINTENANCE"
+                  | "FEATURE_FLAG_MAINTENANCE"
+                  | "DATA_FEDERATION_QUERY_LIMIT_CONFIGURED"
+                  | "DATA_FEDERATION_QUERY_LIMIT_DELETED"
+                  | "DATA_API_SETUP_FOR_VERCEL"
+                  | "ADMIN_CLUSTER_LOCK_UPDATED"
+                  | "CLUSTER_ROLLING_RESYNC_STARTED"
+                  | "CLUSTER_ROLLING_RESYNC_COMPLETED"
+                  | "CLUSTER_ROLLING_RESYNC_FAILED"
+                  | "NODE_ROLLING_RESYNC_SCHEDULED"
+                  | "CLUSTER_ROLLING_RESYNC_CANCELED"
+                  | "CLUSTER_OS_UPDATED"
+                  | "CLUSTER_INSTANCE_FAMILY_UPDATED"
+                  | "PUSH_BASED_LOG_EXPORT_ENABLED"
+                  | "PUSH_BASED_LOG_EXPORT_CONFIGURATION_UPDATED"
+                  | "PUSH_BASED_LOG_EXPORT_DISABLED"
+                  | "LOG_STREAMING_ENABLED"
+                  | "LOG_STREAMING_CONFIGURATION_UPDATED"
+                  | "LOG_STREAMING_DISABLED"
+                  | "DATADOG_LOG_STREAMING_ENABLED"
+                  | "DATADOG_LOG_STREAMING_CONFIGURATION_UPDATED"
+                  | "DATADOG_LOG_STREAMING_DISABLED"
+                  | "SPLUNK_LOG_STREAMING_ENABLED"
+                  | "SPLUNK_LOG_STREAMING_CONFIGURATION_UPDATED"
+                  | "SPLUNK_LOG_STREAMING_DISABLED"
+                  | "S3_LOG_STREAMING_ENABLED"
+                  | "S3_LOG_STREAMING_CONFIGURATION_UPDATED"
+                  | "S3_LOG_STREAMING_DISABLED"
+                  | "AZURE_LOG_STREAMING_ENABLED"
+                  | "AZURE_LOG_STREAMING_CONFIGURATION_UPDATED"
+                  | "AZURE_LOG_STREAMING_DISABLED"
+                  | "GCP_LOG_STREAMING_ENABLED"
+                  | "GCP_LOG_STREAMING_CONFIGURATION_UPDATED"
+                  | "GCP_LOG_STREAMING_DISABLED"
+                  | "OTEL_LOG_STREAMING_ENABLED"
+                  | "OTEL_LOG_STREAMING_CONFIGURATION_UPDATED"
+                  | "OTEL_LOG_STREAMING_DISABLED"
+                  | "LOG_STREAMING_EXPORT_FAILED_NONRETRYABLE"
+                  | "LOG_STREAMING_EXPORT_FAILED_RETRIES_EXHAUSTED"
+                  | "LOG_STREAMING_EXPORT_RECOVERED"
+                  | "LOG_STREAMING_REPLAY_STARTED"
+                  | "LOG_STREAMING_REPLAY_COMPLETE"
+                  | "LOG_STREAMING_REPLAY_FAILED"
+                  | "LOG_STREAMING_EVENT_BACKFILL_STARTED"
+                  | "LOG_STREAMING_EVENT_BACKFILL_SUCCEEDED"
+                  | "LOG_STREAMING_EVENT_BACKFILL_FAILED"
+                  | "OTEL_METRIC_INTEGRATION_ENABLED"
+                  | "OTEL_METRIC_INTEGRATION_CONFIGURATION_UPDATED"
+                  | "OTEL_METRIC_INTEGRATION_DISABLED"
+                  | "AZURE_CLUSTER_PREFERRED_STORAGE_TYPE_UPDATED"
+                  | "CONTAINER_DELETED"
+                  | "REGIONALIZED_PRIVATE_ENDPOINT_MODE_ENABLED"
+                  | "REGIONALIZED_PRIVATE_ENDPOINT_MODE_DISABLED"
+                  | "STREAM_TENANT_CREATED"
+                  | "STREAM_TENANT_UPDATED"
+                  | "STREAM_TENANT_DELETED"
+                  | "STREAM_TENANT_CONNECTIONS_LISTED"
+                  | "STREAM_TENANT_CONNECTION_UPDATED"
+                  | "STREAM_TENANT_CONNECTION_DELETED"
+                  | "STREAM_TENANT_CONNECTION_CREATED"
+                  | "STREAM_TENANT_CONNECTION_VIEWED"
+                  | "STREAM_TENANT_OPERATIONAL_LOGS"
+                  | "STREAM_TENANT_AUDIT_LOGS"
+                  | "STREAM_TENANT_AUDIT_LOGS_DELETED"
+                  | "STREAM_WORKSPACE_PRIVATE_ENDPOINT_CREATED"
+                  | "STREAM_WORKSPACE_PRIVATE_ENDPOINT_DELETED"
+                  | "QUEUED_ADMIN_ACTION_CREATED"
+                  | "QUEUED_ADMIN_ACTION_COMPLETED"
+                  | "QUEUED_ADMIN_ACTION_CANCELLED"
+                  | "ATLAS_SQL_SCHEDULED_UPDATE_CREATED"
+                  | "ATLAS_SQL_SCHEDULED_UPDATE_MODIFIED"
+                  | "ATLAS_SQL_SCHEDULED_UPDATE_REMOVED"
+                  | "CLUSTER_INSTANCE_DISABLED"
+                  | "CLUSTER_INSTANCE_ENABLED"
+                  | "SEARCH_HOST_PAUSE_ALL_INITIAL_SYNCS"
+                  | "SEARCH_HOST_DISABLE_FTS"
+                  | "SEARCH_HOST_PAUSE_INITIAL_SYNC_ON_INDEX_IDS"
+                  | "SEARCH_AUTOSCALING_ADMIN_OVERRIDES_UPDATED"
+                  | "SEARCH_AUTOSCALING_EVALUATION_UPDATED"
+                  | "SEARCH_CLUSTER_MONGOT_VERSION_OVERRIDE_UPDATED"
+                  | "HOST_SEARCH_CONFIG_OVERRIDES_UPDATED"
+                  | "CLUSTER_BLOCK_WRITE"
+                  | "CLUSTER_UNBLOCK_WRITE"
+                  | "KMIP_KEY_ROTATION_SCHEDULED"
+                  | "SSL_CERTIFICATE_ISSUED"
+                  | "PROJECT_SCHEDULED_MAINTENANCE_OUTSIDE_OF_PROTECTED_HOURS"
+                  | "CLUSTER_CANCELING_SHARD_DRAIN_REQUESTED"
+                  | "CLUSTER_CANCELING_CONFIG_SERVER_TRANSITION_REQUESTED"
+                  | "CLUSTER_MIGRATE_BACK_TO_AWS_MANAGED_IP_REQUESTED"
+                  | "CLUSTER_IP_MIGRATED_FIRST_ROUND"
+                  | "CLUSTER_IP_MIGRATED_SECOND_ROUND"
+                  | "CLUSTER_IP_MIGRATED_FINAL_ROUND"
+                  | "CLUSTER_IP_ROLLED_BACK"
+                  | "AZ_BALANCING_OVERRIDE_MODIFIED"
+                  | "FTDC_SETTINGS_UPDATED"
+                  | "PROXY_PROTOCOL_FOR_PRIVATE_LINK_MODE_UPDATED"
+                  | "MONGOTUNE_WRITE_BLOCK_POLICY_ELIGIBLE"
+                  | "MONGOTUNE_WRITE_BLOCK_POLICY_INELIGIBLE"
+                  | "PREDICTIVE_AUTOSCALING_ENABLED"
+                  | "PREDICTIVE_AUTOSCALING_DISABLED"
+                  | "ADAPTIVE_SETTINGS_LOAD_SHEDDING_UPDATED"
+                  | "SHADOW_CLUSTER_CREATE_EXPOSURE"
+                  | "SHADOW_CLUSTER_DELETE_EXPOSURE"
+                  | "SHADOW_CLUSTER_RECORDING_STATUS_UPDATE"
+                  | "SHADOW_CLUSTER_REPLAY_STATUS_UPDATE"
+                  | "NODE_HIDDEN_BY_ADMIN"
+                  | "NODE_UNHIDDEN_BY_ADMIN"
+                  | "DISK_WARMING_PROCESS_NODE_HIDDEN_BY_ADMIN"
+                  | "DISK_WARMING_PROCESS_NODE_UNHIDDEN_BY_ADMIN"
+                  | "DISK_WARMING_PROCESS_INSTANCE_CANCELLED_BY_ADMIN"
+                  | "DISK_WARMING_PROCESS_DISK_TAG_READY_BY_ADMIN"
+                  | "NODE_FROZEN_BY_ADMIN"
+                  | "NODE_UNFROZEN_BY_ADMIN"
+                  | "CLUSTER_CREATED_VIA_ANIS"
+                  | "MAINTENANCE_WAVE_ASSIGNMENT_ADDED"
+                  | "MAINTENANCE_WAVE_ASSIGNMENT_MODIFIED"
+                  | "MAINTENANCE_WAVE_ASSIGNMENT_REMOVED"
+                  | "CLUSTER_MONGUARD_ENABLED"
+                  | "CLUSTER_MONGUARD_DISABLED"
+                  | "CLUSTER_MONGODB_VERSION_UPDATED"
+                  | "VOLUME_IMPAIRED"
+                  | "VOLUME_IMPAIRED_RESOLVED"
+                  | "SQL_INTERFACE_ENABLED"
+                  | "SQL_INTERFACE_DISABLED"
+                  | "AUTO_EMBEDDING_INFERENCE_SCOPE_UPDATED"
+                  | "CLUSTER_OVERLOAD_PROTECTION_SIMULATION_REQUESTED"
+                  | "CLUSTER_OVERLOAD_PROTECTION_SIMULATION_STARTED"
+                  | "CLUSTER_OVERLOAD_PROTECTION_SIMULATION_FAILED_TO_START"
+                  | "CLUSTER_OVERLOAD_PROTECTION_SIMULATION_END_REQUESTED"
+                  | "CLUSTER_OVERLOAD_PROTECTION_SIMULATION_ENDED"
+                  | "MONGOS_TOPOLOGY_STAGED"
+                  | "STAGED_MONGOS_TOPOLOGY_REMOVED"
+              )
+            | (
+                  | "DB_CHECK_UPDATED"
+                  | "CLUSTER_SAMPLED_FOR_DB_CHECK"
+                  | "DB_CHECK_SCHEDULED_FOR_CLUSTER"
+                  | "DB_CHECK_DEFERRED_FOR_CLUSTER"
+                  | "CLUSTER_OPTED_OUT_OF_DB_CHECK"
+              )
+            | (
+                  | "CLUSTER_SAMPLED_FOR_DATA_VALIDATION"
+                  | "DATA_VALIDATION_SUBMITTED_FOR_CLUSTER"
+                  | "CLUSTER_OPTED_OUT_OF_DATA_VALIDATION"
+                  | "REPLICA_SET_SAMPLED_FOR_INTER_NODE_DATA_VALIDATION"
+                  | "REPLICA_SET_OPTED_OUT_OF_INTER_NODE_DATA_VALIDATION"
+                  | "INTER_NODE_DATA_VALIDATION_SUBMITTED_FOR_REPLICA_SET"
+              )
+            | (
+                  | "COMPUTE_AUTO_SCALE_INITIATED"
+                  | "DISK_AUTO_SCALE_INITIATED"
+                  | "COMPUTE_AUTO_SCALE_INITIATED_BASE"
+                  | "COMPUTE_AUTO_SCALE_INITIATED_ANALYTICS"
+                  | "COMPUTE_AUTO_SCALE_SCALE_DOWN_FAIL_BASE"
+                  | "COMPUTE_AUTO_SCALE_SCALE_DOWN_FAIL_ANALYTICS"
+                  | "COMPUTE_AUTO_SCALE_DOWNSCALE_SKIPPED_FALLBACK_BASE"
+                  | "COMPUTE_AUTO_SCALE_DOWNSCALE_SKIPPED_FALLBACK_ANALYTICS"
+                  | "COMPUTE_AUTO_SCALE_MAX_INSTANCE_SIZE_FAIL_BASE"
+                  | "COMPUTE_AUTO_SCALE_MAX_INSTANCE_SIZE_FAIL_ANALYTICS"
+                  | "COMPUTE_AUTO_SCALE_OPLOG_FAIL_BASE"
+                  | "COMPUTE_AUTO_SCALE_OPLOG_FAIL_ANALYTICS"
+                  | "COMPUTE_AUTO_SCALE_CAPACITY_CONSTRAINT_FAIL_BASE"
+                  | "COMPUTE_AUTO_SCALE_CAPACITY_CONSTRAINT_FAIL_ANALYTICS"
+                  | "DISK_AUTO_SCALE_MAX_DISK_SIZE_FAIL"
+                  | "DISK_AUTO_SCALE_OPLOG_FAIL"
+                  | "CLUSTER_AUTO_SHARDING_INITIATED"
+                  | "CLUSTER_RESHARDING_COMPLETED"
+                  | "PREDICTIVE_COMPUTE_AUTO_SCALE_INITIATED_BASE"
+                  | "PREDICTIVE_COMPUTE_AUTO_SCALE_MAX_INSTANCE_SIZE_FAIL_BASE"
+                  | "PREDICTIVE_COMPUTE_AUTO_SCALE_OPLOG_FAIL_BASE"
+                  | "PREDICTIVE_COMPUTE_AUTO_SCALE_CAPACITY_CONSTRAINT_FAIL_BASE"
+              )
+            | (
+                  | "MAINTENANCE_IN_ADVANCED"
+                  | "MAINTENANCE_AUTO_DEFERRED"
+                  | "MAINTENANCE_STARTED"
+                  | "MAINTENANCE_COMPLETED"
+                  | "MAINTENANCE_NO_LONGER_NEEDED"
+              )
+            | (
+                  | "SERVERLESS_AUTO_SCALING_INITIATED"
+                  | "SERVERLESS_VERTICAL_SCALING_INITIATED"
+                  | "SERVERLESS_HORIZONTAL_SCALING_INITIATED"
+                  | "SERVERLESS_MTM_DRAIN_REQUESTED"
+                  | "SERVERLESS_MTM_DRAIN_INITIATED"
+                  | "SERVERLESS_MTM_DRAIN_COMPLETED"
+                  | "SERVERLESS_MTM_DRAIN_STOPPED"
+              )
+            | (
+                  | "SERVERLESS_INSTANCE_CREATED"
+                  | "SERVERLESS_INSTANCE_READY"
+                  | "SERVERLESS_INSTANCE_UPDATE_SUBMITTED"
+                  | "SERVERLESS_INSTANCE_UPDATE_STARTED"
+                  | "SERVERLESS_INSTANCE_UPDATE_COMPLETED"
+                  | "SERVERLESS_INSTANCE_DELETE_SUBMITTED"
+                  | "SERVERLESS_INSTANCE_DELETED"
+                  | "SERVERLESS_INSTANCE_UNBLOCKED"
+              )
+            | (
+                  | "TENANT_ENDPOINT_CREATED"
+                  | "TENANT_ENDPOINT_RESERVED"
+                  | "TENANT_ENDPOINT_RESERVATION_FAILED"
+                  | "TENANT_ENDPOINT_UPDATED"
+                  | "TENANT_ENDPOINT_INITIATING"
+                  | "TENANT_ENDPOINT_AVAILABLE"
+                  | "TENANT_ENDPOINT_FAILED"
+                  | "TENANT_ENDPOINT_DELETING"
+                  | "TENANT_ENDPOINT_DELETED"
+                  | "TENANT_ENDPOINT_EXPIRED"
+              )
+            | (
+                  | "TENANT_ENDPOINT_SERVICE_DEPLOYMENT_CREATED"
+                  | "TENANT_ENDPOINT_SERVICE_CREATED"
+                  | "TENANT_ENDPOINT_SERVICE_AVAILABLE"
+                  | "TENANT_ENDPOINT_SERVICE_DEPLOYMENT_DELETE_REQUESTED"
+                  | "TENANT_ENDPOINT_SERVICE_DELETED"
+                  | "TENANT_ENDPOINT_SERVICE_DEPLOYMENT_DELETED"
+                  | "TENANT_ENDPOINT_SERVICE_DEPLOYMENT_NUM_DESIRED_ENDPOINT_SERVICES_INCREASED"
+              )
+            | (
+                  | "NDS_X509_USER_AUTHENTICATION_CUSTOMER_CA_EXPIRATION_RESOLVED"
+                  | "NDS_X509_USER_AUTHENTICATION_CUSTOMER_CA_EXPIRATION_CHECK"
+                  | "NDS_X509_USER_AUTHENTICATION_CUSTOMER_CRL_EXPIRATION_RESOLVED"
+                  | "NDS_X509_USER_AUTHENTICATION_CUSTOMER_CRL_EXPIRATION_CHECK"
+                  | "NDS_X509_USER_AUTHENTICATION_MANAGED_USER_CERTS_EXPIRATION_RESOLVED"
+                  | "NDS_X509_USER_AUTHENTICATION_MANAGED_USER_CERTS_EXPIRATION_CHECK"
+              )
+            | (
+                  | "ONLINE_ARCHIVE_INSUFFICIENT_INDEXES_CHECK"
+                  | "ONLINE_ARCHIVE_INSUFFICIENT_INDEXES_RESOLVED"
+                  | "ONLINE_ARCHIVE_UP_TO_DATE"
+                  | "ONLINE_ARCHIVE_DATA_EXPIRATION_RESOLVED"
+                  | "ONLINE_ARCHIVE_MAX_CONSECUTIVE_OFFLOAD_WINDOWS_CHECK"
+              )
+            | (
+                  | "PRIVATE_ENDPOINT_CONNECTION_STRING_AVAILABLE"
+                  | "PRIVATE_ENDPOINT_CONNECTION_STRING_CREATED"
+                  | "PRIVATE_ENDPOINT_CONNECTION_STRING_DELETED"
+                  | "PRIVATE_ENDPOINT_CONNECTION_STRING_MISCONFIGURED"
+                  | "PRIVATE_ENDPOINT_CONNECTION_STRING_OPT_IN"
+                  | "PRIVATE_ENDPOINT_CONNECTION_STRING_OPT_OUT"
+                  | "PRIVATE_ENDPOINT_CONNECTION_STRING_UPDATED"
+              )
+            | (
+                  | "CROSS_REGION_SUPPORTED_REGION_MODIFIED"
+                  | "ENDPOINT_SERVICE_CREATED"
+                  | "ENDPOINT_SERVICE_CREATION_RETRIED"
+                  | "ENDPOINT_SERVICE_DELETED"
+                  | "INTERFACE_ENDPOINT_CREATED"
+                  | "INTERFACE_ENDPOINT_DELETED"
+                  | "INTERFACE_ENDPOINT_PATCHED"
+                  | "INTERFACE_ENDPOINT_RETRIED"
+              )
+            | "PROACTIVE_OPERATION_EVENT_LOGGED"
+            | (
+                  | "PRIMARY_ELECTED"
+                  | "REPLICATION_OPLOG_WINDOW_HEALTHY"
+                  | "REPLICATION_OPLOG_WINDOW_RUNNING_OUT"
+                  | "ONE_PRIMARY"
+                  | "NO_PRIMARY"
+                  | "TOO_MANY_ELECTIONS"
+                  | "TOO_FEW_HEALTHY_MEMBERS"
+                  | "TOO_MANY_UNHEALTHY_MEMBERS"
+              )
+            | ("SEARCH_DEPLOYMENT_CREATED" | "SEARCH_DEPLOYMENT_UPDATED" | "SEARCH_DEPLOYMENT_DELETED")
+            | (
+                  | "SERVERLESS_DEPLOYMENT_CREATED"
+                  | "SERVERLESS_DEPLOYMENT_DELETED"
+                  | "SERVERLESS_DEPLOYMENT_UPDATED"
+                  | "SERVERLESS_DEPLOYMENT_INSTANCE_REPLACED"
+                  | "SERVERLESS_DEPLOYMENT_INSTANCE_REBOOTED"
+                  | "SERVERLESS_DEPLOYMENT_ENDPOINT_SERVICE_LINKED"
+                  | "SERVERLESS_DEPLOYMENT_ENDPOINT_SERVICE_UNLINKED"
+                  | "SERVERLESS_DEPLOYMENT_ENVOY_INSTANCE_UIS_KEYS_ROTATED"
+              )
+            | ("INSIDE_SERVERLESS_METRIC_THRESHOLD" | "OUTSIDE_SERVERLESS_METRIC_THRESHOLD")
+            | ("INSIDE_FLEX_METRIC_THRESHOLD" | "OUTSIDE_FLEX_METRIC_THRESHOLD")
+            | "SETUP_SERVERLESS_INITIATED"
+            | "MAX_PROCESSOR_COUNT_REACHED"
+            | (
+                  | "STREAM_PROCESSOR_STATE_IS_FAILED"
+                  | "STREAM_PROCESSOR_STARTED"
+                  | "STREAM_PROCESSOR_AUTOSCALE_INITIATED"
+                  | "STREAM_PROCESSOR_CREATED"
+                  | "STREAM_PROCESSOR_STOPPED"
+                  | "STREAM_PROCESSOR_DROPPED"
+                  | "STREAM_PROCESSOR_MODIFIED"
+                  | "INSIDE_STREAM_PROCESSOR_METRIC_THRESHOLD"
+                  | "OUTSIDE_STREAM_PROCESSOR_METRIC_THRESHOLD"
+              )
+            | "CASE_CREATED"
+            | ("SUPPORT_EMAILS_SENT_SUCCESSFULLY" | "SUPPORT_EMAILS_SENT_FAILURE")
+            | ("TEAM_ADDED_TO_GROUP" | "TEAM_REMOVED_FROM_GROUP" | "TEAM_ROLES_MODIFIED")
+            | (
+                  | "TENANT_SNAPSHOT_STARTED_AUDIT"
+                  | "TENANT_SNAPSHOT_COMPLETED_AUDIT"
+                  | "TENANT_SNAPSHOT_DELETED_AUDIT"
+                  | "TENANT_RESTORE_REQUESTED_AUDIT"
+                  | "TENANT_RESTORE_COMPLETED_AUDIT"
+                  | "TENANT_SNAPSHOT_DOWNLOAD_REQUESTED_AUDIT"
+                  | "M0_BACKUP_SUBSCRIPTION_ENABLED"
+                  | "M0_BACKUP_SUBSCRIPTION_CANCELLED"
+                  | "M0_BACKUP_SUBSCRIPTION_PAUSED"
+                  | "M0_BACKUP_SUBSCRIPTION_RESUMED"
+              )
+            | (
+                  | "JOINED_GROUP"
+                  | "REMOVED_FROM_GROUP"
+                  | "INVITED_TO_GROUP"
+                  | "REQUESTED_TO_JOIN_GROUP"
+                  | "GROUP_INVITATION_DELETED"
+                  | "USER_ROLES_CHANGED_AUDIT"
+                  | "JOIN_GROUP_REQUEST_DENIED_AUDIT"
+                  | "JOIN_GROUP_REQUEST_APPROVED_AUDIT"
+              )
+            | (
+                  | "CLUSTER_FCV_FIXED"
+                  | "CLUSTER_FCV_UNFIXED"
+                  | "CLUSTER_FCV_EXPIRATION_DATE_UPDATED"
+                  | "CLUSTER_FCV_DOWNGRADED"
+                  | "CLUSTER_BINARY_VERSION_DOWNGRADED"
+                  | "CLUSTER_BINARY_VERSION_UPGRADED"
+                  | "CLUSTER_OS_FIXED"
+                  | "CLUSTER_OS_UNFIXED"
+              )
+            | ("TAGS_MODIFIED" | "CLUSTER_TAGS_MODIFIED" | "GROUP_TAGS_MODIFIED")
+            | "EMPLOYEE_DOWNLOADED_CLUSTER_LOGS"
+            | (
+                  | "CHARTS_API_SUCCESS"
+                  | "CHARTS_API_FAILURE"
+                  | "CHARTS_DASHBOARD_EXPORTED"
+                  | "CHARTS_DASHBOARD_EXPORT_FAILED"
+                  | "CHARTS_DASHBOARD_IMPORTED"
+                  | "CHARTS_DASHBOARD_IMPORT_FAILED"
+              )
+            | "RESOURCE_POLICY_VIOLATED"
+            | ("QUERY_SHAPE_BLOCKED" | "QUERY_SHAPE_UNBLOCKED")
+            | (
+                  | "SHARD_KEY_ANALYSIS_STARTED"
+                  | "SHARD_KEY_ANALYSIS_FINISHED"
+                  | "QUERY_SAMPLING_STARTED"
+                  | "QUERY_SAMPLING_STOPPED"
+              )
+            | (
+                  | "AI_MODELS_APIS_API_KEY_CREATED"
+                  | "AI_MODELS_APIS_API_KEY_DELETED"
+                  | "AI_MODELS_APIS_API_KEY_UPDATED"
+                  | "AI_MODELS_APIS_RATE_LIMIT_UPDATED"
+                  | "AI_MODELS_APIS_RATE_LIMIT_RESET"
+                  | "AI_MODELS_APIS_RATE_LIMIT_ADMIN_OVERRIDE"
+              )
+            | ("ENCRYPTION_KEY_TRANSITION_STARTED" | "ENCRYPTION_KEY_TRANSITION_COMPLETED")
+            | "PROACTIVE_REMEDIATION_NEEDED"
+            | (
+                  | "STREAMS_PRIVATE_LINK_ENDPOINT_UNUSED_FIRST_WARNING"
+                  | "STREAMS_PRIVATE_LINK_ENDPOINT_UNUSED_SECOND_WARNING"
+                  | "STREAMS_PRIVATE_LINK_ENDPOINT_UNUSED_DELETED"
+              )
+            | ("SEARCH_AUTO_MIGRATION_ADVISORY" | "SEARCH_AUTO_MIGRATION_STARTED" | "SEARCH_AUTO_MIGRATION_FAILED")
+            | (
+                  | "SEARCH_COMPUTE_AUTO_SCALE_INITIATED"
+                  | "SEARCH_COMPUTE_AUTO_SCALE_COMPLETED"
+                  | "SEARCH_COMPUTE_AUTO_SCALE_MAX_TIER_FAIL"
+                  | "SEARCH_COMPUTE_AUTO_SCALE_HEAP_BLOCKED"
+              );
+        EventViewForNdsGroup:
+            | components["schemas"]["DefaultEventViewForNdsGroup"]
+            | components["schemas"]["AlertAudit"]
+            | components["schemas"]["AlertConfigAudit"]
+            | components["schemas"]["ApiUserEventViewForNdsGroup"]
+            | components["schemas"]["ServiceAccountGroupEvents"]
+            | components["schemas"]["AutomationConfigEventView"]
+            | components["schemas"]["AppServiceEventView"]
+            | components["schemas"]["BillingEventViewForNdsGroup"]
+            | components["schemas"]["ClusterEventViewForNdsGroup"]
+            | components["schemas"]["DataExplorerAccessedEventView"]
+            | components["schemas"]["DataExplorerEvent"]
+            | components["schemas"]["FTSIndexAuditView"]
+            | components["schemas"]["HostEventViewForNdsGroup"]
+            | components["schemas"]["HostMetricEvent"]
+            | components["schemas"]["NDSAuditViewForNdsGroup"]
+            | components["schemas"]["NDSAutoScalingAuditViewForNdsGroup"]
+            | components["schemas"]["NDSServerlessInstanceAuditView"]
+            | components["schemas"]["NDSTenantEndpointAuditView"]
+            | components["schemas"]["ForNdsGroup"]
+            | components["schemas"]["SearchDeploymentAuditView"]
+            | components["schemas"]["TeamEventViewForNdsGroup"]
+            | components["schemas"]["UserEventViewForNdsGroup"]
+            | components["schemas"]["ResourceEventViewForNdsGroup"]
+            | components["schemas"]["StreamsEventViewForNdsGroup"]
+            | components["schemas"]["StreamProcessorEventViewForNdsGroup"]
+            | components["schemas"]["ChartsAudit"]
+            | components["schemas"]["AtlasResourcePolicyAuditForNdsGroup"];
+        /**
+         * FTS Index Audit Types
+         * @description Unique identifier of event type.
+         * @example FTS_INDEX_CREATED
+         * @enum {string}
+         */
+        FTSIndexAuditTypeView:
+            | "FTS_INDEX_DELETION_FAILED"
+            | "FTS_INDEX_BUILD_COMPLETE"
+            | "FTS_INDEX_BUILD_FAILED"
+            | "FTS_INDEX_CREATED"
+            | "FTS_INDEX_UPDATED"
+            | "FTS_INDEX_PARTITIONS_CHANGED"
+            | "FTS_INDEX_REBUILT"
+            | "FTS_INDEX_DEFINITION_ROLLED_BACK"
+            | "FTS_INDEX_DELETED"
+            | "FTS_INDEX_CLEANED_UP"
+            | "FTS_INDEX_STALE"
+            | "FTS_INDEXES_RESTORED"
+            | "FTS_INDEXES_RESTORE_FAILED"
+            | "FTS_INDEXES_SYNONYM_MAPPING_INVALID";
+        /**
+         * FTS Index Audits
+         * @description FTS index audit indicates any activities about search index.
+         */
+        FTSIndexAuditView: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["FTSIndexAuditTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
         };
         FieldViolation: {
             /** @description A description of why the request element is bad. */
@@ -6164,6 +8805,57 @@ export interface components {
             regionName: string;
         };
         /**
+         * ReplicaSet Events
+         * @description Replica Set Event identifies different activities about replica set of mongod instances.
+         */
+        ForNdsGroup: {
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            eventTypeName: components["schemas"]["ReplicaSetEventTypeViewForNdsGroup"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Fully qualified domain name (FQDN) of the host associated with the event.
+             * @example mongodb-host-1.example.com
+             */
+            readonly hostname?: string | null;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /**
+             * Format: int32
+             * @description IANA port on which the MongoDB process listens for requests.
+             * @example 27017
+             */
+            readonly port?: number;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description Human-readable label of the replica set associated with the event.
+             * @example event-replica-set
+             */
+            readonly replicaSetName?: string | null;
+            /**
+             * @description Human-readable label of the shard associated with the event.
+             * @example event-sh-01
+             */
+            readonly shardName?: string;
+        };
+        /**
          * Tenant
          * @description Collection of settings that configures how a cluster might scale its cluster tier and whether the cluster can scale down.
          */
@@ -6389,6 +9081,12 @@ export interface components {
              * @enum {string}
              */
             cloudProvider: "GCP";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "GCP";
         };
         GCPHardwareSpec20240805: {
             /**
@@ -6514,6 +9212,8 @@ export interface components {
              * @example my-gcs-log-bucket
              */
             bucketName: string;
+            /** @description Requests a one-time backfill of historical events to this integration's sink. */
+            eventBackfill?: components["schemas"]["EventBackfillRequest"] | null;
             /**
              * @description Path prefix where the log files will be stored. Atlas will add further sub-directories based on the log type.
              * @example mongodb-logs/
@@ -6695,6 +9395,17 @@ export interface components {
              * @enum {string}
              */
             orgMembershipStatus: "ACTIVE";
+        };
+        GroupPaginatedEventView: {
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /** @description List of returned documents that MongoDB Cloud provides when completing this request. */
+            readonly results: components["schemas"]["EventViewForNdsGroup"][];
+            /**
+             * Format: int32
+             * @description Total number of documents available. When `includeCount` is set to `false`, MongoDB Cloud may omit this value or return it when the count is available without additional calculation. The total number is an estimate and may not be exact.
+             */
+            readonly totalCount?: number;
         };
         GroupPendingUserResponse: Omit<
             WithRequired<
@@ -6894,6 +9605,52 @@ export interface components {
         };
         /**
          * Host Event Types
+         * @description Unique identifier of event type.
+         * @example HOST_DOWN
+         * @enum {string}
+         */
+        HostEventTypeViewForNdsGroup:
+            | "ATTEMPT_KILLOP_AUDIT"
+            | "ATTEMPT_KILLSESSION_AUDIT"
+            | "HOST_UP"
+            | "HOST_DOWN"
+            | "HOST_HAS_INDEX_SUGGESTIONS"
+            | "HOST_MONGOT_RECOVERED_OOM"
+            | "HOST_MONGOT_CRASHING_OOM"
+            | "HOST_MONGOT_RESUME_REPLICATION"
+            | "HOST_MONGOT_STOP_REPLICATION"
+            | "HOST_MONGOT_UNPAUSE_INITIAL_SYNC"
+            | "HOST_MONGOT_PAUSE_INITIAL_SYNC"
+            | "HOST_MONGOT_SUFFICIENT_DISK_SPACE"
+            | "HOST_MONGOT_APPROACHING_STOP_REPLICATION"
+            | "HOST_MONGOT_RESTARTED"
+            | "HOST_SEARCH_NODE_UNBLOCKED"
+            | "HOST_SEARCH_NODE_INDEX_FAILED"
+            | "HOST_SEARCH_PROCESS_NOT_THROTTLING"
+            | "HOST_SEARCH_PROCESS_THROTTLING"
+            | "HOST_EXTERNAL_LOG_SINK_EXPORT_DOWN"
+            | "HOST_EXTERNAL_LOG_SINK_EXPORT_RESUMED"
+            | "HOST_ENOUGH_DISK_SPACE"
+            | "HOST_NOT_ENOUGH_DISK_SPACE"
+            | "SSH_KEY_NDS_HOST_ACCESS_REQUESTED"
+            | "SSH_KEY_NDS_HOST_ACCESS_REFRESHED"
+            | "SSH_KEY_NDS_HOST_ACCESS_ATTEMPT"
+            | "SSH_KEY_NDS_HOST_ACCESS_GRANTED"
+            | "SSH_KEY_NDS_HOST_ACCESS_LEVEL_CHANGED"
+            | "ALERT_HOST_SSH_SESSION_STARTED"
+            | "HOST_SSH_SESSION_ENDED"
+            | "HOST_X509_CERTIFICATE_CERTIFICATE_GENERATED_FOR_SUPPORT_ACCESS"
+            | "PUSH_BASED_LOG_EXPORT_RESUMED"
+            | "PUSH_BASED_LOG_EXPORT_STOPPED"
+            | "PUSH_BASED_LOG_EXPORT_DROPPED_LOG"
+            | "HOST_VERSION_BEHIND"
+            | "VERSION_BEHIND"
+            | "HOST_EXPOSED"
+            | "HOST_SSL_CERTIFICATE_STALE"
+            | "HOST_SECURITY_CHECKUP_NOT_MET"
+            | "PROFILER_CONFIGURED_TOO_WIDELY";
+        /**
+         * Host Event Types
          * @description Event type that triggers an alert.
          * @example HOST_DOWN
          * @enum {string}
@@ -6920,6 +9677,81 @@ export interface components {
             | "HOST_SECURITY_CHECKUP_NOT_MET"
             | "ALERT_HOST_SSH_SESSION_STARTED"
             | "PROFILER_CONFIGURED_TOO_WIDELY";
+        /**
+         * Host Events
+         * @description Host event identifies different activities about mongod host.
+         */
+        HostEventViewForNdsGroup: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            /** @description Desk location of MongoDB employee associated with the event. */
+            readonly deskLocation?: string;
+            /** @description Identifier of MongoDB employee associated with the event. */
+            readonly employeeIdentifier?: string;
+            eventTypeName: components["schemas"]["HostEventTypeViewForNdsGroup"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /**
+             * Format: int32
+             * @description IANA port on which the MongoDB process listens for requests.
+             * @example 27017
+             */
+            readonly port?: number;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Human-readable label of the replica set associated with the event.
+             * @example event-replica-set
+             */
+            readonly replicaSetName?: string;
+            /**
+             * @description Human-readable label of the shard associated with the event.
+             * @example event-sh-01
+             */
+            readonly shardName?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
         /**
          * Host Metric Alerts
          * @description Host Metric Alert notifies about changes of measurements or metrics for mongod host.
@@ -7023,7 +9855,97 @@ export interface components {
              * @description Date and time when someone last updated this alert. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
              */
             readonly updated: string;
+        } & (
+            | components["schemas"]["RawMetricAlertView"]
+            | components["schemas"]["TimeMetricAlertView"]
+            | components["schemas"]["DataMetricAlertView"]
+            | components["schemas"]["NumberMetricAlertView"]
+        );
+        /**
+         * Host Metric Events
+         * @description Host Metric Event reflects different measurements and metrics about mongod host.
+         */
+        HostMetricEvent: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            currentValue?: components["schemas"]["HostMetricValue"];
+            delegatePrincipal?: components["schemas"]["Principal"];
+            /** @description Desk location of MongoDB employee associated with the event. */
+            readonly deskLocation?: string;
+            /** @description Identifier of MongoDB employee associated with the event. */
+            readonly employeeIdentifier?: string;
+            eventTypeName: components["schemas"]["HostMetricEventTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /** @description Human-readable label of the metric associated with the `alertId`. This field may change type of `currentValue` field. */
+            readonly metricName?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /**
+             * Format: int32
+             * @description IANA port on which the MongoDB process listens for requests.
+             * @example 27017
+             */
+            readonly port?: number;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Human-readable label of the replica set associated with the event.
+             * @example event-replica-set
+             */
+            readonly replicaSetName?: string;
+            /**
+             * @description Human-readable label of the shard associated with the event.
+             * @example event-sh-01
+             */
+            readonly shardName?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
         };
+        /**
+         * Host Metric Event Types
+         * @description Unique identifier of event type.
+         * @example OUTSIDE_METRIC_THRESHOLD
+         * @enum {string}
+         */
+        HostMetricEventTypeView: "INSIDE_METRIC_THRESHOLD" | "OUTSIDE_METRIC_THRESHOLD";
         /**
          * Host Metric Event Types
          * @description Event type that triggers an alert.
@@ -7206,9 +10128,9 @@ export interface components {
             readonly id?: string;
             /**
              * @deprecated
-             * @description Collection of key-value pairs between 1 to 255 characters in length that tag and categorize the cluster. The MongoDB Cloud console doesn't display your labels.
+             * @description Deprecated: Cluster labels will be removed in a future release. We strongly recommend that you use Resource Tags instead.
              *
-             *     Cluster labels are deprecated and will be removed in a future release. We strongly recommend that you use Resource Tags instead.
+             *     Collection of key-value pairs between 1 to 255 characters in length that tag and categorize the cluster. The MongoDB Cloud console doesn't display your labels.
              */
             labels?: components["schemas"]["ComponentLabel"][];
             /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
@@ -7267,7 +10189,7 @@ export interface components {
             /**
              * Format: int32
              * @deprecated
-             * @description Number of members that belong to the replica set. Each member retains a copy of your databases, providing high availability and data redundancy. Use `replicationSpecs` instead.
+             * @description Deprecated: Use `replicationSpecs` instead. Number of members that belong to the replica set. Each member retains a copy of your databases, providing high availability and data redundancy.
              * @default 3
              * @enum {integer}
              */
@@ -7445,9 +10367,9 @@ export interface components {
             readonly id?: string;
             /**
              * @deprecated
-             * @description Collection of key-value pairs between 1 to 255 characters in length that tag and categorize the cluster. The MongoDB Cloud console doesn't display your labels.
+             * @description Deprecated: Cluster labels will be removed in a future release. We strongly recommend that you use Resource Tags instead.
              *
-             *     Cluster labels are deprecated and will be removed in a future release. We strongly recommend that you use Resource Tags instead.
+             *     Collection of key-value pairs between 1 to 255 characters in length that tag and categorize the cluster. The MongoDB Cloud console doesn't display your labels.
              */
             labels?: components["schemas"]["ComponentLabel"][];
             /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
@@ -7506,7 +10428,7 @@ export interface components {
             /**
              * Format: int32
              * @deprecated
-             * @description Number of members that belong to the replica set. Each member retains a copy of your databases, providing high availability and data redundancy. Use `replicationSpecs` instead.
+             * @description Deprecated: Use `replicationSpecs` instead. Number of members that belong to the replica set. Each member retains a copy of your databases, providing high availability and data redundancy.
              * @default 3
              * @enum {integer}
              */
@@ -7599,6 +10521,18 @@ export interface components {
              */
             rel?: string;
         };
+        Link_Atlas: {
+            /**
+             * @description Uniform Resource Locator (URL) that points another API resource to which this response has some relationship. This URL often begins with `https://cloud.mongodb.com/api/atlas`.
+             * @example https://cloud.mongodb.com/api/atlas
+             */
+            href?: string;
+            /**
+             * @description Uniform Resource Locator (URL) that defines the semantic relationship between this resource and another API resource. This URL often begins with `https://cloud.mongodb.com/api/atlas`.
+             * @example self
+             */
+            rel?: string;
+        };
         /**
          * Log Export Integration Request
          * @description Request schema for creating or updating a log integration.
@@ -7668,6 +10602,181 @@ export interface components {
             | components["schemas"]["SplunkLogIntegrationResponse"]
             | components["schemas"]["AzureLogIntegrationResponse"]
         );
+        MeasurementDiskPartition: {
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /** @description Human-readable label of the disk or partition to which the measurements apply. */
+            readonly partitionName?: string;
+        };
+        MeasurementsCollStatsLatencyCluster: {
+            /** @description Unique identifier for Clusters. */
+            readonly clusterId?: string;
+            /** @description Cluster topology view. */
+            readonly clusterView?: string;
+            /** @description Human-readable label that identifies the collection. */
+            readonly collectionName?: string;
+            /** @description Human-readable label that identifies the database that the specified MongoDB process serves. */
+            readonly databaseName?: string;
+            /**
+             * Format: date-time
+             * @description Date and time that specifies when to stop retrieving measurements. If you set **end**, you must set **start**. You can't set this parameter and **period** in the same request. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly end?: string;
+            /**
+             * @description Duration that specifies the interval between measurement data points. The parameter expresses its value in ISO 8601 timestamp format in UTC. If you set this parameter, you must set either **period** or **start** and **end**.
+             * @enum {string}
+             */
+            readonly granularity?: "PT1M" | "PT5M" | "PT1H" | "P1D";
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project. The project contains MongoDB processes that you want to return. The MongoDB process can be either the `mongod` or `mongos`.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /** @description List that contains measurements and their data points. */
+            readonly measurements?: components["schemas"]["MetricsMeasurement"][];
+            /**
+             * @description Combination of hostname and Internet Assigned Numbers Authority (IANA) port that serves the MongoDB process. The host must be the hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (`mongod` or `mongos`). The port must be the IANA port on which the MongoDB process listens for requests.
+             * @example mongodb.example.com:27017
+             */
+            readonly processId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time that specifies when to start retrieving measurements. If you set **start**, you must set **end**. You can't set this parameter and **period** in the same request. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly start?: string;
+        };
+        MeasurementsIndexes: {
+            /** @description Human-readable label that identifies the collection. */
+            readonly collectionName?: string;
+            /** @description Human-readable label that identifies the database that the specified MongoDB process serves. */
+            readonly databaseName?: string;
+            /**
+             * Format: date-time
+             * @description Date and time that specifies when to stop retrieving measurements. If you set **end**, you must set **start**. You can't set this parameter and **period** in the same request. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly end?: string;
+            /**
+             * @description Duration that specifies the interval between measurement data points. The parameter expresses its value in ISO 8601 timestamp format in UTC. If you set this parameter, you must set either **period** or **start** and **end**.
+             * @enum {string}
+             */
+            readonly granularity?: "PT1M" | "PT5M" | "PT1H" | "P1D";
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project. The project contains MongoDB processes that you want to return. The MongoDB process can be either the `mongod` or `mongos`.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /** @description List that contains the MongoDB Search index identifiers. */
+            readonly indexIds?: (string | null)[];
+            /** @description List that contains the MongoDB Search index stats measurements. */
+            readonly indexStatsMeasurements?: components["schemas"]["MetricsMeasurement"][];
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Combination of hostname and Internet Assigned Numbers Authority (IANA) port that serves the MongoDB process. The host must be the hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (`mongod` or `mongos`). The port must be the IANA port on which the MongoDB process listens for requests.
+             * @example mongodb.example.com:27017
+             */
+            readonly processId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time that specifies when to start retrieving measurements. If you set **start**, you must set **end**. You can't set this parameter and **period** in the same request. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly start?: string;
+        };
+        MesurementsDatabase: {
+            /** @description Human-readable label that identifies the database that the specified MongoDB process serves. */
+            databaseName?: string;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+        };
+        /** @description Value of, and metadata provided for, one data point generated at a particular moment in time. If no data point exists for a particular moment in time, the `value` parameter returns `null`. */
+        MetricDataPoint: {
+            /**
+             * Format: date-time
+             * @description Date and time when this data point occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly timestamp?: string;
+            /** @description Value that comprises this data point. */
+            readonly value?: number;
+        };
+        /** @description Value of, and metadata provided for, one data point generated at a particular moment in time. If no data point exists for a particular moment in time, the `value` parameter returns `null`. */
+        MetricDataPoint_Atlas: {
+            /**
+             * Format: date-time
+             * @description Date and time when this data point occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly timestamp?: string;
+            /** @description Value that comprises this data point. */
+            readonly value?: number;
+        };
+        MetricsMeasurement: {
+            /** @description List that contains the value of, and metadata provided for, one data point generated at a particular moment in time. If no data point exists for a particular moment in time, the `value` parameter returns `null`. */
+            readonly dataPoints?: components["schemas"]["MetricDataPoint"][];
+            /** @description Human-readable label of the measurement that this data point covers. */
+            readonly name?: string;
+            /**
+             * @description Element used to quantify the measurement. The resource returns units of throughput, storage, and time.
+             * @enum {string}
+             */
+            readonly units?:
+                | "BYTES"
+                | "BYTES_PER_SECOND"
+                | "GIGABYTES"
+                | "GIGABYTES_PER_HOUR"
+                | "MEGABYTES_PER_SECOND"
+                | "MICROSECONDS"
+                | "MILLISECONDS"
+                | "PERCENT"
+                | "SCALAR"
+                | "SCALAR_PER_SECOND";
+        };
+        MetricsMeasurement_Atlas: {
+            /** @description List that contains the value of, and metadata provided for, one data point generated at a particular moment in time. If no data point exists for a particular moment in time, the `value` parameter returns `null`. */
+            readonly dataPoints?: components["schemas"]["MetricDataPoint_Atlas"][];
+            /** @description Human-readable label of the measurement that this data point covers. */
+            readonly name?: string;
+            /**
+             * @description Element used to quantify the measurement. The resource returns units of throughput, storage, and time.
+             * @enum {string}
+             */
+            readonly units?:
+                | "BYTES"
+                | "BYTES_PER_SECOND"
+                | "GIGABYTES"
+                | "GIGABYTES_PER_HOUR"
+                | "MEGABYTES_PER_SECOND"
+                | "MICROSECONDS"
+                | "MILLISECONDS"
+                | "PERCENT"
+                | "SCALAR"
+                | "SCALAR_PER_SECOND";
+        };
+        /** @description Authentication attempt, one per object, made against the cluster. */
+        MongoDBAccessLogs: {
+            /** @description Flag that indicates whether the response should return successful authentication attempts only. */
+            authResult?: boolean;
+            /** @description Database against which someone attempted to authenticate. */
+            readonly authSource?: string;
+            /** @description Reason that the authentication failed. Null if authentication succeeded. */
+            readonly failureReason?: string;
+            /** @description Unique 24-hexadecimal character string that identifies the project. */
+            readonly groupId?: string;
+            /** @description Human-readable label that identifies the hostname of the target node that received the authentication attempt. */
+            readonly hostname?: string;
+            /** @description Internet Protocol address that attempted to authenticate with the database. */
+            readonly ipAddress?: string;
+            /** @description Text of the host log concerning the authentication attempt. */
+            readonly logLine?: string;
+            /** @description Date and time when someone made this authentication attempt. MongoDB Cloud represents this timestamp in ISO 8601 format in UTC. */
+            readonly timestamp?: string;
+            /** @description Username used to authenticate against the database. */
+            readonly username?: string;
+        };
+        MongoDBAccessLogsList: {
+            /** @description Authentication attempt, one per object, made against the cluster. */
+            readonly accessLogs?: components["schemas"]["MongoDBAccessLogs"][];
+        };
         MonthlyScheduleView: Omit<WithRequired<components["schemas"]["OnlineArchiveSchedule"], "type">, "type"> & {
             /**
              * Format: int32
@@ -7706,6 +10815,640 @@ export interface components {
              * @enum {string}
              */
             type: "MONTHLY";
+        };
+        /**
+         * Atlas Audit Types
+         * @description Unique identifier of event type.
+         * @example CLUSTER_CREATED
+         * @enum {string}
+         */
+        NDSAuditTypeViewForNdsGroup:
+            | "CLUSTER_CREATED"
+            | "CLUSTER_RESURRECTED"
+            | "CLUSTER_READY"
+            | "CLUSTER_UPDATE_SUBMITTED"
+            | "CLUSTER_PROCESS_ARGS_UPDATE_SUBMITTED"
+            | "CLUSTER_MONGOT_PROCESS_ARGS_UPDATE_SUBMITTED"
+            | "CLUSTER_SERVER_PARAMETERS_UPDATE_SUBMITTED"
+            | "CLUSTER_AUTOMATICALLY_PAUSED"
+            | "CLUSTER_UPDATE_STARTED"
+            | "CLUSTER_UPDATE_STARTED_INTERNAL"
+            | "CLUSTER_UPDATE_COMPLETED"
+            | "MATERIAL_CLUSTER_UPDATE_COMPLETED_INTERNAL"
+            | "CLUSTER_DELETE_SUBMITTED"
+            | "CLUSTER_DELETE_SUBMITTED_INTERNAL"
+            | "CLUSTER_DELETED"
+            | "CLUSTER_IMPORT_STARTED"
+            | "CLUSTER_IMPORT_CANCELLED"
+            | "CLUSTER_IMPORT_EXPIRED"
+            | "CLUSTER_IMPORT_CUTOVER"
+            | "CLUSTER_IMPORT_COMPLETED"
+            | "CLUSTER_IMPORT_FAILED"
+            | "CLUSTER_IMPORT_RESTART_REQUESTED"
+            | "PROJECT_LIVE_IMPORT_OVERRIDES_ADDED"
+            | "PROJECT_LIVE_IMPORT_OVERRIDES_UPDATED"
+            | "PROJECT_LIVE_IMPORT_OVERRIDES_DELETED"
+            | "CLUSTER_OPLOG_RESIZED"
+            | "CLUSTER_INSTANCE_RESTARTED"
+            | "CLUSTER_INSTANCE_STOP_START"
+            | "CLUSTER_INSTANCE_RESYNC_REQUESTED"
+            | "CLUSTER_INSTANCE_RESYNC_CLEARED"
+            | "CLUSTER_INSTANCE_UPDATE_REQUESTED"
+            | "CLUSTER_INSTANCE_REPLACED"
+            | "CLUSTER_INSTANCE_REPLACE_CLEARED"
+            | "CLUSTER_INSTANCE_SWAPPED"
+            | "CLUSTER_INSTANCE_SWAP_CLEARED"
+            | "CLUSTER_INSTANCE_VM_RESTART_CLEARED"
+            | "CLUSTER_INSTANCE_VM_REBOOT_CLEARED"
+            | "CLUSTER_INSTANCE_CONFIG_UPDATED"
+            | "CLUSTER_INSTANCE_AGENT_API_KEY_ROTATED"
+            | "CLUSTER_INSTANCE_SSL_ROTATED"
+            | "CLUSTER_INSTANCE_SSL_ROTATED_PER_CLUSTER"
+            | "CLUSTER_INSTANCE_SSL_REVOKED"
+            | "RELOAD_SSL_ON_PROCESSES"
+            | "RELOAD_SSL_ON_PROCESSES_REQUESTED"
+            | "CLUSTER_INSTANCE_ADMIN_BACKUP_SNAPSHOT_REQUESTED"
+            | "DATA_LAKE_QUERY_LOGS_DOWNLOADED"
+            | "FEDERATED_DATABASE_QUERY_LOGS_DOWNLOADED"
+            | "ONLINE_ARCHIVE_QUERY_LOGS_DOWNLOADED"
+            | "MONGODB_LOGS_DOWNLOADED"
+            | "MONGOSQLD_LOGS_DOWNLOADED"
+            | "MONGOT_LOGS_DOWNLOADED"
+            | "MONGODB_USER_ADDED"
+            | "MONGODB_USER_DELETED"
+            | "MONGODB_USER_X509_CERT_CREATED"
+            | "MONGODB_USER_X509_CERT_REVOKED"
+            | "MONGODB_USER_UPDATED"
+            | "MONGODB_USER_PASSWORD_UPDATED"
+            | "MONGODB_ROLE_ADDED"
+            | "MONGODB_ROLE_DELETED"
+            | "MONGODB_ROLE_UPDATED"
+            | "NETWORK_PERMISSION_ENTRY_ADDED"
+            | "NETWORK_PERMISSION_ENTRY_REMOVED"
+            | "NETWORK_PERMISSION_ENTRY_UPDATED"
+            | "PRIVATE_NETWORK_ENDPOINT_ENTRY_ADDED"
+            | "PRIVATE_NETWORK_ENDPOINT_ENTRY_REMOVED"
+            | "PRIVATE_NETWORK_ENDPOINT_ENTRY_UPDATED"
+            | "PLAN_STARTED"
+            | "PLAN_COMPLETED"
+            | "PLAN_ABANDONED"
+            | "PLAN_DECLINED"
+            | "PLAN_FAILURE_COUNT_RESET"
+            | "CAPACITY_RETRY_OVERRIDE_SET"
+            | "CAPACITY_RETRY_OVERRIDE_REMOVED"
+            | "PLAN_ASAP_REQUESTED"
+            | "INDEPENDENT_SHARD_AUTO_SCALING_AVAILABLE"
+            | "INDEPENDENT_SHARD_SCALING_CLUSTER_MIGRATED"
+            | "INDEPENDENT_SHARD_SCALING_CLUSTER_ROLLED_BACK"
+            | "MOVE_SKIPPED"
+            | "STEP_SKIPPED"
+            | "PROXY_RESTARTED"
+            | "PROXY_PANICKED"
+            | "ATLAS_MAINTENANCE_PROTECTED_HOURS_CREATED"
+            | "ATLAS_MAINTENANCE_PROTECTED_HOURS_MODIFIED"
+            | "ATLAS_MAINTENANCE_PROTECTED_HOURS_REMOVED"
+            | "ATLAS_MAINTENANCE_WINDOW_ADDED"
+            | "ATLAS_MAINTENANCE_WINDOW_MODIFIED"
+            | "ATLAS_MAINTENANCE_WINDOW_REMOVED"
+            | "ATLAS_MAINTENANCE_START_ASAP"
+            | "ATLAS_MAINTENANCE_SCHEDULED_FOR_NEXT_WINDOW"
+            | "ATLAS_MAINTENANCE_DEFERRED"
+            | "ATLAS_MAINTENANCE_AUTO_DEFER_ENABLED"
+            | "ATLAS_MAINTENANCE_AUTO_DEFER_DISABLED"
+            | "ATLAS_MAINTENANCE_RESET_BY_ADMIN"
+            | "ATLAS_MAINTENANCE_DEFERRED_BY_ADMIN"
+            | "SCHEDULED_MAINTENANCE"
+            | "PROJECT_SCHEDULED_MAINTENANCE"
+            | "PROJECT_LIMIT_UPDATED"
+            | "PROJECT_ENABLE_EXTENDED_STORAGE_SIZES_UPDATED"
+            | "PROJECT_ENABLE_DATA_VALIDATION_UPDATED"
+            | "PROJECT_COLLECT_DATABASE_STATISTICS_UPDATED"
+            | "OS_MAINTENANCE"
+            | "OS_MAINTENANCE_RESTART"
+            | "OS_MAINTENANCE_REPLACEMENT"
+            | "FREE_UPGRADE_STARTED"
+            | "FLEX_UPGRADE_STARTED"
+            | "SERVERLESS_UPGRADE_STARTED"
+            | "TEST_FAILOVER_REQUESTED"
+            | "USER_SECURITY_SETTINGS_UPDATED"
+            | "AUDIT_LOG_CONFIGURATION_UPDATED"
+            | "STREAMS_AUDIT_LOG_CONFIGURATION_UPDATED"
+            | "ENCRYPTION_AT_REST_CONFIGURATION_UPDATED"
+            | "ENCRYPTION_AT_REST_CONFIGURATION_VALIDATION_FAILED"
+            | "ENCRYPTION_AT_REST_CONFIGURATION_VALIDATION_SUCCEEDED"
+            | "ENCRYPTION_AT_REST_KEY_ROTATION_STARTED"
+            | "ENCRYPTION_AT_REST_PRIVATE_ENDPOINT_CREATED"
+            | "ENCRYPTION_AT_REST_PRIVATE_ENDPOINT_DELETED"
+            | "NDS_SET_IMAGE_OVERRIDES"
+            | "NDS_SET_CHEF_TARBALL_URI"
+            | "RESTRICTED_EMPLOYEE_ACCESS_BYPASS"
+            | "REVOKED_EMPLOYEE_ACCESS_BYPASS"
+            | "DEVICE_SYNC_DEBUG_ACCESS_GRANTED"
+            | "DEVICE_SYNC_DEBUG_ACCESS_REVOKED"
+            | "DEVICE_SYNC_DEBUG_X509_CERT_CREATED"
+            | "EMPLOYEE_ACCESS_GRANTED"
+            | "EMPLOYEE_ACCESS_REVOKED"
+            | "QUERY_ENGINE_TENANT_CREATED"
+            | "QUERY_ENGINE_TENANT_UPDATED"
+            | "QUERY_ENGINE_TENANT_REMOVED"
+            | "FEDERATED_DATABASE_CREATED"
+            | "FEDERATED_DATABASE_UPDATED"
+            | "FEDERATED_DATABASE_REMOVED"
+            | "TENANT_SNAPSHOT_FAILED"
+            | "TENANT_RESTORE_FAILED"
+            | "SAMPLE_DATASET_LOAD_REQUESTED"
+            | "CUSTOMER_X509_CRL_UPDATED"
+            | "CONTAINER_SUBNETS_UPDATE_REQUESTED"
+            | "ONLINE_ARCHIVE_CREATED"
+            | "ONLINE_ARCHIVE_DELETED"
+            | "ONLINE_ARCHIVE_UPDATED"
+            | "ONLINE_ARCHIVE_PAUSE_REQUESTED"
+            | "ONLINE_ARCHIVE_PAUSED"
+            | "ONLINE_ARCHIVE_ACTIVE"
+            | "ONLINE_ARCHIVE_ORPHANED"
+            | "ONLINE_ARCHIVE_DATA_EXPIRATION_RULE_ENABLED"
+            | "ONLINE_ARCHIVE_DATA_EXPIRATION_RULE_UPDATED"
+            | "ONLINE_ARCHIVE_DATA_EXPIRATION_RULE_DISABLED"
+            | "ONLINE_ARCHIVE_DELETE_AFTER_DATE_UPDATED"
+            | "CLOUD_PROVIDER_ACCESS_AWS_IAM_ROLE_ADDED"
+            | "CLOUD_PROVIDER_ACCESS_AWS_IAM_ROLE_DELETED"
+            | "CLOUD_PROVIDER_ACCESS_AWS_IAM_ROLE_UPDATED"
+            | "CLOUD_PROVIDER_ACCESS_AZURE_SERVICE_PRINCIPAL_ADDED"
+            | "CLOUD_PROVIDER_ACCESS_AZURE_SERVICE_PRINCIPAL_DELETED"
+            | "CLOUD_PROVIDER_ACCESS_AZURE_SERVICE_PRINCIPAL_UPDATED"
+            | "CLOUD_PROVIDER_ACCESS_GCP_SERVICE_ACCOUNT_ADDED"
+            | "CLOUD_PROVIDER_ACCESS_GCP_SERVICE_ACCOUNT_DELETED"
+            | "CLOUD_PROVIDER_ACCESS_GCP_SERVICE_ACCOUNT_UPDATED"
+            | "PENDING_INDEXES_DELETED"
+            | "PENDING_INDEXES_CANCELED"
+            | "PROCESS_RESTART_REQUESTED"
+            | "AUTO_HEALING_ACTION"
+            | "AUTO_HEALING_REQUESTED_CRITICAL_INSTANCE_POWER_CYCLE"
+            | "AUTO_HEALING_REQUESTED_INSTANCE_REPLACEMENT"
+            | "AUTO_HEALING_REQUESTED_NODE_RESYNC"
+            | "EXTRA_MAINTENANCE_DEFERRAL_GRANTED"
+            | "GROUP_AUTOMATION_CONFIG_PUBLISHED"
+            | "CLUSTER_AUTOMATION_CONFIG_PUBLISHED"
+            | "SET_ENSURE_CLUSTER_CONNECTIVITY_AFTER_FOR_CLUSTER"
+            | "CLUSTER_LINKED_TO_VERCEL"
+            | "CLUSTER_UNLINKED_FROM_VERCEL"
+            | "INGESTION_PIPELINE_DELETED"
+            | "INGESTION_PIPELINE_DESTROYED"
+            | "INGESTION_PIPELINE_CREATED"
+            | "INGESTION_PIPELINE_UPDATED"
+            | "OS_TUNE_FILE_OVERRIDES"
+            | "MONITORING_AGENT_OVERRIDES"
+            | "MONITORING_AGENT_REBALANCE_FLAG"
+            | "MONITORING_AGENT_REBALANCE_TRIGGERED"
+            | "CLUSTER_PREFERRED_CPU_ARCHITECTURE_MODIFIED"
+            | "CLUSTER_FORCE_PLANNED"
+            | "CLUSTER_REGIONAL_OUTAGE_SIMULATION_STARTED"
+            | "CLUSTER_REGIONAL_OUTAGE_SIMULATION_FAILED_TO_START"
+            | "CLUSTER_REGIONAL_OUTAGE_SIMULATION_END_REQUESTED"
+            | "CLUSTER_REGIONAL_OUTAGE_SIMULATION_COMPLETED"
+            | "CLUSTER_REGIONAL_OUTAGE_SIMULATION_CANCELLED_CLUSTER_PAUSE"
+            | "UIS_PANICKED"
+            | "TENANT_UPGRADE_TO_SERVERLESS_SUCCESSFUL"
+            | "TENANT_UPGRADE_TO_SERVERLESS_FAILED"
+            | "SERVERLESS_UPGRADE_TO_DEDICATED_SUCCESSFUL"
+            | "SERVERLESS_UPGRADE_TO_DEDICATED_FAILED"
+            | "CLUSTER_FORCE_RECONFIG_REQUESTED"
+            | "SLS_LOG_AND_MONGOD_NODES_RECREATION_REQUESTED"
+            | "AGENT_FORCE_RESTART_REQUESTED"
+            | "CLUSTER_RESET_FORCE_RECONFIG_REQUESTED"
+            | "CLUSTER_FORCE_PAUSE_REQUESTED"
+            | "PROJECT_BYPASSED_MAINTENANCE"
+            | "FEATURE_FLAG_MAINTENANCE"
+            | "DATA_FEDERATION_QUERY_LIMIT_CONFIGURED"
+            | "DATA_FEDERATION_QUERY_LIMIT_DELETED"
+            | "DATA_API_SETUP_FOR_VERCEL"
+            | "ADMIN_CLUSTER_LOCK_UPDATED"
+            | "CLUSTER_ROLLING_RESYNC_STARTED"
+            | "CLUSTER_ROLLING_RESYNC_COMPLETED"
+            | "CLUSTER_ROLLING_RESYNC_FAILED"
+            | "NODE_ROLLING_RESYNC_SCHEDULED"
+            | "CLUSTER_ROLLING_RESYNC_CANCELED"
+            | "CLUSTER_OS_UPDATED"
+            | "CLUSTER_INSTANCE_FAMILY_UPDATED"
+            | "PUSH_BASED_LOG_EXPORT_ENABLED"
+            | "PUSH_BASED_LOG_EXPORT_CONFIGURATION_UPDATED"
+            | "PUSH_BASED_LOG_EXPORT_DISABLED"
+            | "LOG_STREAMING_ENABLED"
+            | "LOG_STREAMING_CONFIGURATION_UPDATED"
+            | "LOG_STREAMING_DISABLED"
+            | "DATADOG_LOG_STREAMING_ENABLED"
+            | "DATADOG_LOG_STREAMING_CONFIGURATION_UPDATED"
+            | "DATADOG_LOG_STREAMING_DISABLED"
+            | "SPLUNK_LOG_STREAMING_ENABLED"
+            | "SPLUNK_LOG_STREAMING_CONFIGURATION_UPDATED"
+            | "SPLUNK_LOG_STREAMING_DISABLED"
+            | "S3_LOG_STREAMING_ENABLED"
+            | "S3_LOG_STREAMING_CONFIGURATION_UPDATED"
+            | "S3_LOG_STREAMING_DISABLED"
+            | "AZURE_LOG_STREAMING_ENABLED"
+            | "AZURE_LOG_STREAMING_CONFIGURATION_UPDATED"
+            | "AZURE_LOG_STREAMING_DISABLED"
+            | "GCP_LOG_STREAMING_ENABLED"
+            | "GCP_LOG_STREAMING_CONFIGURATION_UPDATED"
+            | "GCP_LOG_STREAMING_DISABLED"
+            | "OTEL_LOG_STREAMING_ENABLED"
+            | "OTEL_LOG_STREAMING_CONFIGURATION_UPDATED"
+            | "OTEL_LOG_STREAMING_DISABLED"
+            | "LOG_STREAMING_EXPORT_FAILED_NONRETRYABLE"
+            | "LOG_STREAMING_EXPORT_FAILED_RETRIES_EXHAUSTED"
+            | "LOG_STREAMING_EXPORT_RECOVERED"
+            | "LOG_STREAMING_REPLAY_STARTED"
+            | "LOG_STREAMING_REPLAY_COMPLETE"
+            | "LOG_STREAMING_REPLAY_FAILED"
+            | "LOG_STREAMING_EVENT_BACKFILL_STARTED"
+            | "LOG_STREAMING_EVENT_BACKFILL_SUCCEEDED"
+            | "LOG_STREAMING_EVENT_BACKFILL_FAILED"
+            | "OTEL_METRIC_INTEGRATION_ENABLED"
+            | "OTEL_METRIC_INTEGRATION_CONFIGURATION_UPDATED"
+            | "OTEL_METRIC_INTEGRATION_DISABLED"
+            | "AZURE_CLUSTER_PREFERRED_STORAGE_TYPE_UPDATED"
+            | "CONTAINER_DELETED"
+            | "REGIONALIZED_PRIVATE_ENDPOINT_MODE_ENABLED"
+            | "REGIONALIZED_PRIVATE_ENDPOINT_MODE_DISABLED"
+            | "STREAM_TENANT_CREATED"
+            | "STREAM_TENANT_UPDATED"
+            | "STREAM_TENANT_DELETED"
+            | "STREAM_TENANT_CONNECTIONS_LISTED"
+            | "STREAM_TENANT_CONNECTION_UPDATED"
+            | "STREAM_TENANT_CONNECTION_DELETED"
+            | "STREAM_TENANT_CONNECTION_CREATED"
+            | "STREAM_TENANT_CONNECTION_VIEWED"
+            | "STREAM_TENANT_OPERATIONAL_LOGS"
+            | "STREAM_TENANT_AUDIT_LOGS"
+            | "STREAM_TENANT_AUDIT_LOGS_DELETED"
+            | "STREAM_WORKSPACE_PRIVATE_ENDPOINT_CREATED"
+            | "STREAM_WORKSPACE_PRIVATE_ENDPOINT_DELETED"
+            | "QUEUED_ADMIN_ACTION_CREATED"
+            | "QUEUED_ADMIN_ACTION_COMPLETED"
+            | "QUEUED_ADMIN_ACTION_CANCELLED"
+            | "ATLAS_SQL_SCHEDULED_UPDATE_CREATED"
+            | "ATLAS_SQL_SCHEDULED_UPDATE_MODIFIED"
+            | "ATLAS_SQL_SCHEDULED_UPDATE_REMOVED"
+            | "CLUSTER_INSTANCE_DISABLED"
+            | "CLUSTER_INSTANCE_ENABLED"
+            | "SEARCH_HOST_PAUSE_ALL_INITIAL_SYNCS"
+            | "SEARCH_HOST_DISABLE_FTS"
+            | "SEARCH_HOST_PAUSE_INITIAL_SYNC_ON_INDEX_IDS"
+            | "SEARCH_AUTOSCALING_ADMIN_OVERRIDES_UPDATED"
+            | "SEARCH_AUTOSCALING_EVALUATION_UPDATED"
+            | "SEARCH_CLUSTER_MONGOT_VERSION_OVERRIDE_UPDATED"
+            | "HOST_SEARCH_CONFIG_OVERRIDES_UPDATED"
+            | "CLUSTER_BLOCK_WRITE"
+            | "CLUSTER_UNBLOCK_WRITE"
+            | "KMIP_KEY_ROTATION_SCHEDULED"
+            | "SSL_CERTIFICATE_ISSUED"
+            | "PROJECT_SCHEDULED_MAINTENANCE_OUTSIDE_OF_PROTECTED_HOURS"
+            | "CLUSTER_CANCELING_SHARD_DRAIN_REQUESTED"
+            | "CLUSTER_CANCELING_CONFIG_SERVER_TRANSITION_REQUESTED"
+            | "CLUSTER_MIGRATE_BACK_TO_AWS_MANAGED_IP_REQUESTED"
+            | "CLUSTER_IP_MIGRATED_FIRST_ROUND"
+            | "CLUSTER_IP_MIGRATED_SECOND_ROUND"
+            | "CLUSTER_IP_MIGRATED_FINAL_ROUND"
+            | "CLUSTER_IP_ROLLED_BACK"
+            | "AZ_BALANCING_OVERRIDE_MODIFIED"
+            | "FTDC_SETTINGS_UPDATED"
+            | "PROXY_PROTOCOL_FOR_PRIVATE_LINK_MODE_UPDATED"
+            | "MONGOTUNE_WRITE_BLOCK_POLICY_ELIGIBLE"
+            | "MONGOTUNE_WRITE_BLOCK_POLICY_INELIGIBLE"
+            | "PREDICTIVE_AUTOSCALING_ENABLED"
+            | "PREDICTIVE_AUTOSCALING_DISABLED"
+            | "ADAPTIVE_SETTINGS_LOAD_SHEDDING_UPDATED"
+            | "SHADOW_CLUSTER_CREATE_EXPOSURE"
+            | "SHADOW_CLUSTER_DELETE_EXPOSURE"
+            | "SHADOW_CLUSTER_RECORDING_STATUS_UPDATE"
+            | "SHADOW_CLUSTER_REPLAY_STATUS_UPDATE"
+            | "NODE_HIDDEN_BY_ADMIN"
+            | "NODE_UNHIDDEN_BY_ADMIN"
+            | "DISK_WARMING_PROCESS_NODE_HIDDEN_BY_ADMIN"
+            | "DISK_WARMING_PROCESS_NODE_UNHIDDEN_BY_ADMIN"
+            | "DISK_WARMING_PROCESS_INSTANCE_CANCELLED_BY_ADMIN"
+            | "DISK_WARMING_PROCESS_DISK_TAG_READY_BY_ADMIN"
+            | "NODE_FROZEN_BY_ADMIN"
+            | "NODE_UNFROZEN_BY_ADMIN"
+            | "CLUSTER_CREATED_VIA_ANIS"
+            | "MAINTENANCE_WAVE_ASSIGNMENT_ADDED"
+            | "MAINTENANCE_WAVE_ASSIGNMENT_MODIFIED"
+            | "MAINTENANCE_WAVE_ASSIGNMENT_REMOVED"
+            | "CLUSTER_MONGUARD_ENABLED"
+            | "CLUSTER_MONGUARD_DISABLED"
+            | "CLUSTER_MONGODB_VERSION_UPDATED"
+            | "VOLUME_IMPAIRED"
+            | "VOLUME_IMPAIRED_RESOLVED"
+            | "SQL_INTERFACE_ENABLED"
+            | "SQL_INTERFACE_DISABLED"
+            | "AUTO_EMBEDDING_INFERENCE_SCOPE_UPDATED"
+            | "CLUSTER_OVERLOAD_PROTECTION_SIMULATION_REQUESTED"
+            | "CLUSTER_OVERLOAD_PROTECTION_SIMULATION_STARTED"
+            | "CLUSTER_OVERLOAD_PROTECTION_SIMULATION_FAILED_TO_START"
+            | "CLUSTER_OVERLOAD_PROTECTION_SIMULATION_END_REQUESTED"
+            | "CLUSTER_OVERLOAD_PROTECTION_SIMULATION_ENDED"
+            | "MONGOS_TOPOLOGY_STAGED"
+            | "STAGED_MONGOS_TOPOLOGY_REMOVED";
+        /**
+         * Atlas Project Audits
+         * @description Audit saving information about Atlas cloud provider and other Atlas related details.
+         */
+        NDSAuditViewForNdsGroup: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            /**
+             * @description The username of the MongoDB User that was created, deleted, or edited.
+             * @example user1
+             */
+            readonly dbUserUsername?: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["NDSAuditTypeViewForNdsGroup"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+            /**
+             * @description Entry in the list of source host addresses that the API key accepts and this event targets.
+             * @example 0.0.0.0
+             */
+            readonly whitelistEntry?: string;
+        };
+        /**
+         * Auto Scaling Audit Types
+         * @description Unique identifier of event type.
+         * @example COMPUTE_AUTO_SCALE_INITIATED
+         * @enum {string}
+         */
+        NDSAutoScalingAuditTypeViewForNdsGroup:
+            | "COMPUTE_AUTO_SCALE_INITIATED"
+            | "DISK_AUTO_SCALE_INITIATED"
+            | "COMPUTE_AUTO_SCALE_INITIATED_BASE"
+            | "COMPUTE_AUTO_SCALE_INITIATED_ANALYTICS"
+            | "COMPUTE_AUTO_SCALE_SCALE_DOWN_FAIL_BASE"
+            | "COMPUTE_AUTO_SCALE_SCALE_DOWN_FAIL_ANALYTICS"
+            | "COMPUTE_AUTO_SCALE_DOWNSCALE_SKIPPED_FALLBACK_BASE"
+            | "COMPUTE_AUTO_SCALE_DOWNSCALE_SKIPPED_FALLBACK_ANALYTICS"
+            | "COMPUTE_AUTO_SCALE_MAX_INSTANCE_SIZE_FAIL_BASE"
+            | "COMPUTE_AUTO_SCALE_MAX_INSTANCE_SIZE_FAIL_ANALYTICS"
+            | "COMPUTE_AUTO_SCALE_OPLOG_FAIL_BASE"
+            | "COMPUTE_AUTO_SCALE_OPLOG_FAIL_ANALYTICS"
+            | "COMPUTE_AUTO_SCALE_CAPACITY_CONSTRAINT_FAIL_BASE"
+            | "COMPUTE_AUTO_SCALE_CAPACITY_CONSTRAINT_FAIL_ANALYTICS"
+            | "DISK_AUTO_SCALE_MAX_DISK_SIZE_FAIL"
+            | "DISK_AUTO_SCALE_OPLOG_FAIL"
+            | "CLUSTER_AUTO_SHARDING_INITIATED"
+            | "CLUSTER_RESHARDING_COMPLETED"
+            | "PREDICTIVE_COMPUTE_AUTO_SCALE_INITIATED_BASE"
+            | "PREDICTIVE_COMPUTE_AUTO_SCALE_MAX_INSTANCE_SIZE_FAIL_BASE"
+            | "PREDICTIVE_COMPUTE_AUTO_SCALE_OPLOG_FAIL_BASE"
+            | "PREDICTIVE_COMPUTE_AUTO_SCALE_CAPACITY_CONSTRAINT_FAIL_BASE";
+        /**
+         * Auto Scaling Audits
+         * @description Auto scaling audit indicates when Atlas auto-scaling cluster tier up or down.
+         */
+        NDSAutoScalingAuditViewForNdsGroup: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["NDSAutoScalingAuditTypeViewForNdsGroup"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
+        /**
+         * Serverless Instance Audit Types
+         * @description Unique identifier of event type.
+         * @example SERVERLESS_INSTANCE_CREATED
+         * @enum {string}
+         */
+        NDSServerlessInstanceAuditTypeView:
+            | "SERVERLESS_INSTANCE_CREATED"
+            | "SERVERLESS_INSTANCE_READY"
+            | "SERVERLESS_INSTANCE_UPDATE_SUBMITTED"
+            | "SERVERLESS_INSTANCE_UPDATE_STARTED"
+            | "SERVERLESS_INSTANCE_UPDATE_COMPLETED"
+            | "SERVERLESS_INSTANCE_DELETE_SUBMITTED"
+            | "SERVERLESS_INSTANCE_DELETED"
+            | "SERVERLESS_INSTANCE_UNBLOCKED";
+        /**
+         * Serverless Instance Audits
+         * @description Serverless instance audit identifies any activities around serverless instance.
+         */
+        NDSServerlessInstanceAuditView: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["NDSServerlessInstanceAuditTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
+        /**
+         * Auto Scaling Audit Types
+         * @description Unique identifier of event type.
+         * @example TENANT_ENDPOINT_CREATED
+         * @enum {string}
+         */
+        NDSTenantEndpointAuditTypeView:
+            | "TENANT_ENDPOINT_CREATED"
+            | "TENANT_ENDPOINT_RESERVED"
+            | "TENANT_ENDPOINT_RESERVATION_FAILED"
+            | "TENANT_ENDPOINT_UPDATED"
+            | "TENANT_ENDPOINT_INITIATING"
+            | "TENANT_ENDPOINT_AVAILABLE"
+            | "TENANT_ENDPOINT_FAILED"
+            | "TENANT_ENDPOINT_DELETING"
+            | "TENANT_ENDPOINT_DELETED"
+            | "TENANT_ENDPOINT_EXPIRED";
+        /**
+         * Tenant Endpoint Audits
+         * @description Tenant endpoint audit indicates when Atlas auto-scaling cluster tier up or down.
+         */
+        NDSTenantEndpointAuditView: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the endpoint associated with this event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly endpointId?: string;
+            eventTypeName: components["schemas"]["NDSTenantEndpointAuditTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /**
+             * @description Unique identification string that the cloud provider uses to identify the private endpoint.
+             * @example vpce-0d6c248dedef65a25
+             */
+            readonly providerEndpointId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
         };
         NetworkPermissionEntry: {
             /** @description Unique string of the Amazon Web Services (AWS) security group that you want to add to the project's IP access list. Your IP access list entry can be one `awsSecurityGroup`, one `cidrBlock`, or one `ipAddress`. You must configure Virtual Private Connection (VPC) peering for your project before you can add an AWS security group to an IP access list. You cannot set AWS security groups as temporary access list entries. Don't set this parameter if you set `cidrBlock` or `ipAddress`. */
@@ -7793,10 +11536,10 @@ export interface components {
              *
              *     To learn more about the available metrics, see <a href="https://www.mongodb.com/docs/atlas/reference/alert-host-metrics/#std-label-measurement-types" target="_blank">Host Metrics</a>.
              *
-             *     **NOTE**: If you set `eventTypeName` to `OUTSIDE_SERVERLESS_METRIC_THRESHOLD`, you can specify only metrics available for serverless. To learn more, see <a href="https://dochub.mongodb.org/core/alert-config-serverless-measurements" target="_blank">Serverless Measurements</a>.
-             * @example ASSERT_USER
+             *     **NOTE**: If you set `eventTypeName` to `OUTSIDE_SERVERLESS_METRIC_THRESHOLD`, you can specify only metrics available for serverless. To learn more, see <a href="https://dochub.mongodb.org/core/alert-config-serverless-measurements" target="_blank">Serverless Measurements</a>. (enum property replaced by openapi-typescript)
+             * @enum {string}
              */
-            readonly metricName?: string;
+            metricName: "SEARCH_MAX_NUMBER_OF_LUCENE_DOCS";
             /**
              * @description Unique 24-hexadecimal character string that identifies the organization that owns the project to which this alert applies.
              * @example 32b6e34b3d91647abb20e7b8
@@ -7829,6 +11572,80 @@ export interface components {
              */
             readonly updated: string;
         };
+        NumberMetricEventView: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            currentValue?: components["schemas"]["NumberMetricValueView"];
+            delegatePrincipal?: components["schemas"]["Principal"];
+            /** @description Desk location of MongoDB employee associated with the event. */
+            readonly deskLocation?: string;
+            /** @description Identifier of MongoDB employee associated with the event. */
+            readonly employeeIdentifier?: string;
+            eventTypeName: components["schemas"]["HostMetricEventTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /** @description Human-readable label of the metric associated with the `alertId`. This field may change type of `currentValue` field. */
+            readonly metricName?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /**
+             * Format: int32
+             * @description IANA port on which the MongoDB process listens for requests.
+             * @example 27017
+             */
+            readonly port?: number;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Human-readable label of the replica set associated with the event.
+             * @example event-replica-set
+             */
+            readonly replicaSetName?: string;
+            /**
+             * @description Human-readable label of the shard associated with the event.
+             * @example event-sh-01
+             */
+            readonly shardName?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
         /**
          * Number Metric Units
          * @description Element used to express the quantity. This can be an element of time, storage capacity, and the like.
@@ -7848,6 +11665,378 @@ export interface components {
             readonly number?: number;
             units?: components["schemas"]["NumberMetricUnits"];
         };
+        ObjectStoragePrivateEndpointAWSRequest: Omit<
+            components["schemas"]["ObjectStoragePrivateEndpointRequest"],
+            "cloudProvider"
+        > & {
+            /** @description Cloud provider region of the S3 bucket that the Object Storage private endpoint accesses. For same-region endpoints, this is also the region where the VPC interface endpoint is deployed. */
+            regionName:
+                | "US_GOV_WEST_1"
+                | "US_GOV_EAST_1"
+                | "US_EAST_1"
+                | "US_EAST_2"
+                | "US_WEST_1"
+                | "US_WEST_2"
+                | "CA_CENTRAL_1"
+                | "EU_NORTH_1"
+                | "EU_WEST_1"
+                | "EU_WEST_2"
+                | "EU_WEST_3"
+                | "EU_CENTRAL_1"
+                | "AP_EAST_1"
+                | "AP_NORTHEAST_1"
+                | "AP_NORTHEAST_2"
+                | "AP_NORTHEAST_3"
+                | "AP_SOUTHEAST_1"
+                | "AP_SOUTHEAST_2"
+                | "AP_SOUTHEAST_3"
+                | "AP_SOUTH_1"
+                | "SA_EAST_1"
+                | "CN_NORTH_1"
+                | "CN_NORTHWEST_1"
+                | "ME_SOUTH_1"
+                | "AF_SOUTH_1"
+                | "EU_SOUTH_1"
+                | "GLOBAL";
+            /** @description Cloud provider region in which the private endpoint is deployed. Omit to deploy the endpoint in the same region as the S3 bucket (same-region endpoint). Set to a region different from the S3 bucket region to create a cross-region endpoint. The private endpoint serves exports only from clusters in the region it is deployed in; for an S3 bucket in a different region from your clusters, set `vpcRegionName` to a cluster region. */
+            vpcRegionName?:
+                | "US_GOV_WEST_1"
+                | "US_GOV_EAST_1"
+                | "US_EAST_1"
+                | "US_EAST_2"
+                | "US_WEST_1"
+                | "US_WEST_2"
+                | "CA_CENTRAL_1"
+                | "EU_NORTH_1"
+                | "EU_WEST_1"
+                | "EU_WEST_2"
+                | "EU_WEST_3"
+                | "EU_CENTRAL_1"
+                | "AP_EAST_1"
+                | "AP_NORTHEAST_1"
+                | "AP_NORTHEAST_2"
+                | "AP_NORTHEAST_3"
+                | "AP_SOUTHEAST_1"
+                | "AP_SOUTHEAST_2"
+                | "AP_SOUTHEAST_3"
+                | "AP_SOUTH_1"
+                | "SA_EAST_1"
+                | "CN_NORTH_1"
+                | "CN_NORTHWEST_1"
+                | "ME_SOUTH_1"
+                | "AF_SOUTH_1"
+                | "EU_SOUTH_1"
+                | "GLOBAL";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AWS";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AWS";
+        };
+        ObjectStoragePrivateEndpointAWSResponse: Omit<
+            components["schemas"]["ObjectStoragePrivateEndpointResponse"],
+            "cloudProvider"
+        > & {
+            /** @description Connection name of the Private Endpoint. */
+            readonly privateEndpointConnectionName?: string;
+            /** @description For AWS, the region of the object storage the private endpoint accesses. For AWS cross-region endpoints, this differs from `vpcRegionName`, which is the region in which the interface endpoint is deployed. */
+            regionName?:
+                | "US_GOV_WEST_1"
+                | "US_GOV_EAST_1"
+                | "US_EAST_1"
+                | "US_EAST_2"
+                | "US_WEST_1"
+                | "US_WEST_2"
+                | "CA_CENTRAL_1"
+                | "EU_NORTH_1"
+                | "EU_WEST_1"
+                | "EU_WEST_2"
+                | "EU_WEST_3"
+                | "EU_CENTRAL_1"
+                | "AP_EAST_1"
+                | "AP_NORTHEAST_1"
+                | "AP_NORTHEAST_2"
+                | "AP_NORTHEAST_3"
+                | "AP_SOUTHEAST_1"
+                | "AP_SOUTHEAST_2"
+                | "AP_SOUTHEAST_3"
+                | "AP_SOUTH_1"
+                | "SA_EAST_1"
+                | "CN_NORTH_1"
+                | "CN_NORTHWEST_1"
+                | "ME_SOUTH_1"
+                | "AF_SOUTH_1"
+                | "EU_SOUTH_1"
+                | "GLOBAL";
+            /** @description Region of the VPC that contains the private endpoint. For AWS same-region endpoints, this is the same value as `regionName`. */
+            vpcRegionName?:
+                | "US_GOV_WEST_1"
+                | "US_GOV_EAST_1"
+                | "US_EAST_1"
+                | "US_EAST_2"
+                | "US_WEST_1"
+                | "US_WEST_2"
+                | "CA_CENTRAL_1"
+                | "EU_NORTH_1"
+                | "EU_WEST_1"
+                | "EU_WEST_2"
+                | "EU_WEST_3"
+                | "EU_CENTRAL_1"
+                | "AP_EAST_1"
+                | "AP_NORTHEAST_1"
+                | "AP_NORTHEAST_2"
+                | "AP_NORTHEAST_3"
+                | "AP_SOUTHEAST_1"
+                | "AP_SOUTHEAST_2"
+                | "AP_SOUTHEAST_3"
+                | "AP_SOUTH_1"
+                | "SA_EAST_1"
+                | "CN_NORTH_1"
+                | "CN_NORTHWEST_1"
+                | "ME_SOUTH_1"
+                | "AF_SOUTH_1"
+                | "EU_SOUTH_1"
+                | "GLOBAL";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AWS";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AWS";
+        };
+        ObjectStoragePrivateEndpointAzureRequest: Omit<
+            components["schemas"]["ObjectStoragePrivateEndpointRequest"],
+            "cloudProvider"
+        > & {
+            /** @description Unique 24-hexadecimal digit string that identifies the Azure Cloud Provider Access Service Principal that MongoDB Cloud uses to access the Azure Storage Account. This is a Cloud Provider Access role ID from your project's Cloud Provider Access configuration (returned by the Cloud Provider Access roles API). Enabled per project via a feature flag; see the Azure PrivateLink exports documentation for early access. Contact MongoDB to become an early adopter. */
+            roleId: string;
+            /**
+             * @description URL of the Azure Storage Account for the private endpoint. For example: `https://examplestorageaccount.blob.core.windows.net/exportcontainer`. Only standard endpoints (with `blob.core.windows.net`) are supported. Enabled per project via a feature flag; see the Azure PrivateLink exports documentation for early access. Contact MongoDB to become an early adopter.
+             * @example https://examplestorageaccount.blob.core.windows.net/exportcontainer
+             */
+            serviceUrl: string;
+            /** @description ARM resource ID of the Azure Storage Account that the private endpoint connects to. Optional: provide it when the Cloud Provider Access service principal is scoped to the storage account, so MongoDB Cloud reads the account directly by resource ID instead of enumerating subscriptions. Must reference the same storage account as `serviceUrl`. Enabled per project via a feature flag; see the Azure PrivateLink exports documentation for early access. Contact MongoDB to become an early adopter. */
+            storageAccountResourceId?: string;
+            /** @description Cloud provider region in which the private endpoint is deployed. Omit to deploy the endpoint in the same region as the storage account resolved from `serviceUrl` (same-region endpoint). Set to a region different from the storage account region to create a cross-region endpoint. The private endpoint serves exports only from clusters in the region it is deployed in; for a storage account in a different region from your clusters, set `vpcRegionName` to a cluster region. */
+            vpcRegionName?:
+                | "US_CENTRAL"
+                | "US_EAST"
+                | "US_EAST_2"
+                | "US_NORTH_CENTRAL"
+                | "US_WEST"
+                | "US_SOUTH_CENTRAL"
+                | "EUROPE_NORTH"
+                | "EUROPE_WEST"
+                | "US_WEST_CENTRAL"
+                | "US_WEST_2"
+                | "US_WEST_3"
+                | "CANADA_EAST"
+                | "CANADA_CENTRAL"
+                | "BRAZIL_SOUTH"
+                | "BRAZIL_SOUTHEAST"
+                | "AUSTRALIA_CENTRAL"
+                | "AUSTRALIA_CENTRAL_2"
+                | "AUSTRALIA_EAST"
+                | "AUSTRALIA_SOUTH_EAST"
+                | "GERMANY_WEST_CENTRAL"
+                | "GERMANY_NORTH"
+                | "SWEDEN_CENTRAL"
+                | "SWEDEN_SOUTH"
+                | "SWITZERLAND_NORTH"
+                | "SWITZERLAND_WEST"
+                | "UK_SOUTH"
+                | "UK_WEST"
+                | "NORWAY_EAST"
+                | "NORWAY_WEST"
+                | "INDIA_CENTRAL"
+                | "INDIA_SOUTH"
+                | "INDIA_WEST"
+                | "CHINA_EAST"
+                | "CHINA_NORTH"
+                | "ASIA_EAST"
+                | "JAPAN_EAST"
+                | "JAPAN_WEST"
+                | "ASIA_SOUTH_EAST"
+                | "KOREA_CENTRAL"
+                | "KOREA_SOUTH"
+                | "FRANCE_CENTRAL"
+                | "FRANCE_SOUTH"
+                | "SOUTH_AFRICA_NORTH"
+                | "SOUTH_AFRICA_WEST"
+                | "UAE_CENTRAL"
+                | "UAE_NORTH"
+                | "QATAR_CENTRAL"
+                | "POLAND_CENTRAL"
+                | "ISRAEL_CENTRAL"
+                | "ITALY_NORTH"
+                | "SPAIN_CENTRAL"
+                | "MEXICO_CENTRAL"
+                | "NEW_ZEALAND_NORTH"
+                | "INDONESIA_CENTRAL"
+                | "MALAYSIA_WEST"
+                | "CHILE_CENTRAL"
+                | "US_GOV_VIRGINIA"
+                | "US_GOV_ARIZONA"
+                | "US_GOV_TEXAS";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AZURE";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AZURE";
+        };
+        ObjectStoragePrivateEndpointAzureResponse: Omit<
+            components["schemas"]["ObjectStoragePrivateEndpointResponse"],
+            "cloudProvider"
+        > & {
+            /** @description Connection name of the Private Endpoint. */
+            readonly privateEndpointConnectionName?: string;
+            /** @description Cloud provider resource ID of the private endpoint. Returned for Azure private endpoints once the endpoint has been provisioned. */
+            readonly privateEndpointResourceId?: string;
+            /** @description Unique 24-hexadecimal digit string that identifies the Cloud Provider Access role used to provision the private endpoint and re-validate storage account access. Returned for Azure private endpoints only. */
+            roleId?: string;
+            /**
+             * @description URL of the Azure Storage Account for the private endpoint, exactly as supplied at creation. Returned for Azure private endpoints only.
+             * @example https://examplestorageaccount.blob.core.windows.net/exportcontainer
+             */
+            serviceUrl?: string;
+            /** @description Name of the Azure Storage Account the private endpoint is attached to. Returned for Azure private endpoints only. */
+            readonly storageAccountName?: string;
+            /** @description ARM resource ID of the Azure Storage Account that the private endpoint connects to. Returned for Azure private endpoints only. */
+            storageAccountResourceId?: string;
+            /** @description Region of the VPC that contains the private endpoint. For Azure endpoints, this is the private endpoint deployment region and the only region field returned; the storage account's own region is not returned. */
+            vpcRegionName?:
+                | "US_CENTRAL"
+                | "US_EAST"
+                | "US_EAST_2"
+                | "US_NORTH_CENTRAL"
+                | "US_WEST"
+                | "US_SOUTH_CENTRAL"
+                | "EUROPE_NORTH"
+                | "EUROPE_WEST"
+                | "US_WEST_CENTRAL"
+                | "US_WEST_2"
+                | "US_WEST_3"
+                | "CANADA_EAST"
+                | "CANADA_CENTRAL"
+                | "BRAZIL_SOUTH"
+                | "BRAZIL_SOUTHEAST"
+                | "AUSTRALIA_CENTRAL"
+                | "AUSTRALIA_CENTRAL_2"
+                | "AUSTRALIA_EAST"
+                | "AUSTRALIA_SOUTH_EAST"
+                | "GERMANY_WEST_CENTRAL"
+                | "GERMANY_NORTH"
+                | "SWEDEN_CENTRAL"
+                | "SWEDEN_SOUTH"
+                | "SWITZERLAND_NORTH"
+                | "SWITZERLAND_WEST"
+                | "UK_SOUTH"
+                | "UK_WEST"
+                | "NORWAY_EAST"
+                | "NORWAY_WEST"
+                | "INDIA_CENTRAL"
+                | "INDIA_SOUTH"
+                | "INDIA_WEST"
+                | "CHINA_EAST"
+                | "CHINA_NORTH"
+                | "ASIA_EAST"
+                | "JAPAN_EAST"
+                | "JAPAN_WEST"
+                | "ASIA_SOUTH_EAST"
+                | "KOREA_CENTRAL"
+                | "KOREA_SOUTH"
+                | "FRANCE_CENTRAL"
+                | "FRANCE_SOUTH"
+                | "SOUTH_AFRICA_NORTH"
+                | "SOUTH_AFRICA_WEST"
+                | "UAE_CENTRAL"
+                | "UAE_NORTH"
+                | "QATAR_CENTRAL"
+                | "POLAND_CENTRAL"
+                | "ISRAEL_CENTRAL"
+                | "ITALY_NORTH"
+                | "SPAIN_CENTRAL"
+                | "MEXICO_CENTRAL"
+                | "NEW_ZEALAND_NORTH"
+                | "INDONESIA_CENTRAL"
+                | "MALAYSIA_WEST"
+                | "CHILE_CENTRAL"
+                | "US_GOV_VIRGINIA"
+                | "US_GOV_ARIZONA"
+                | "US_GOV_TEXAS";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AZURE";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            cloudProvider: "AZURE";
+        };
+        /** @description Object Storage Private Endpoint Request. */
+        ObjectStoragePrivateEndpointRequest: {
+            /**
+             * @description Human-readable label that identifies the cloud provider.
+             * @enum {string}
+             */
+            cloudProvider?: "AWS" | "AZURE";
+        } & (
+            | components["schemas"]["ObjectStoragePrivateEndpointAWSRequest"]
+            | components["schemas"]["ObjectStoragePrivateEndpointAzureRequest"]
+        );
+        /** @description Object Storage Private Endpoint Response. */
+        ObjectStoragePrivateEndpointResponse: {
+            /**
+             * @description Human-readable label that identifies the cloud provider.
+             * @enum {string}
+             */
+            cloudProvider?: "AWS" | "AZURE";
+            /** @description Error message for failures associated with the Object Storage private endpoint. */
+            readonly errorMessage?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the Private Endpoint Service.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id?: string;
+            /**
+             * @description State of the Object Storage private endpoint.
+             * @enum {string}
+             */
+            readonly status?:
+                | "INITIATING"
+                | "PENDING_ACCEPTANCE"
+                | "ACTIVE"
+                | "FAILED"
+                | "PENDING_RECREATION"
+                | "DELETING";
+        } & (
+            | components["schemas"]["ObjectStoragePrivateEndpointAWSResponse"]
+            | components["schemas"]["ObjectStoragePrivateEndpointAzureResponse"]
+        );
         /**
          * Online Archive Schedule
          * @description Regular frequency and duration when archiving process occurs.
@@ -8005,6 +12194,8 @@ export interface components {
             WithRequired<components["schemas"]["OrgLogIntegrationRequest"], "logTypes" | "type">,
             "type"
         > & {
+            /** @description Requests a one-time backfill of historical events to this integration's sink. */
+            eventBackfill?: components["schemas"]["EventBackfillRequest"] | null;
             /**
              * @description OpenTelemetry collector endpoint URL. Must be HTTPS and not exceed 2048 characters.
              * @example https://otel-collector.example.com:4318/v1/logs
@@ -8071,6 +12262,8 @@ export interface components {
             WithRequired<components["schemas"]["OrgLogIntegrationUpdateRequest"], "logTypes" | "type">,
             "type"
         > & {
+            /** @description Requests a one-time backfill of historical events to this integration's sink. */
+            eventBackfill?: components["schemas"]["EventBackfillRequest"] | null;
             /**
              * @description OpenTelemetry collector endpoint URL. Must be HTTPS and not exceed 2048 characters.
              * @example https://otel-collector.example.com:4318/v1/logs
@@ -8171,6 +12364,8 @@ export interface components {
             WithRequired<components["schemas"]["LogIntegrationRequest"], "logTypes" | "type">,
             "type"
         > & {
+            /** @description Requests a one-time backfill of historical events to this integration's sink. */
+            eventBackfill?: components["schemas"]["EventBackfillRequest"] | null;
             /**
              * @description OpenTelemetry collector endpoint URL. Must be HTTPS and not exceed 2048 characters.
              * @example https://otel-collector.example.com:4318/v1/logs
@@ -8318,11 +12513,44 @@ export interface components {
              */
             readonly totalCount?: number;
         };
+        PaginatedDatabaseView: {
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /** @description List of returned documents that MongoDB Cloud provides when completing this request. */
+            readonly results: components["schemas"]["MesurementsDatabase"][];
+            /**
+             * Format: int32
+             * @description Total number of documents available. When `includeCount` is set to `false`, MongoDB Cloud may omit this value or return it when the count is available without additional calculation. The total number is an estimate and may not be exact.
+             */
+            readonly totalCount?: number;
+        };
+        PaginatedDiskPartitionView: {
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /** @description List of returned documents that MongoDB Cloud provides when completing this request. */
+            readonly results: components["schemas"]["MeasurementDiskPartition"][];
+            /**
+             * Format: int32
+             * @description Total number of documents available. When `includeCount` is set to `false`, MongoDB Cloud may omit this value or return it when the count is available without additional calculation. The total number is an estimate and may not be exact.
+             */
+            readonly totalCount?: number;
+        };
         PaginatedFlexClusters20241113: {
             /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
             readonly links?: components["schemas"]["Link"][];
             /** @description List of returned documents that MongoDB Cloud provides when completing this request. */
             readonly results: components["schemas"]["FlexClusterDescription20241113"][];
+            /**
+             * Format: int32
+             * @description Total number of documents available. When `includeCount` is set to `false`, MongoDB Cloud may omit this value or return it when the count is available without additional calculation. The total number is an estimate and may not be exact.
+             */
+            readonly totalCount?: number;
+        };
+        PaginatedHostView_Atlas: {
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link_Atlas"][];
+            /** @description List of returned documents that MongoDB Cloud provides when completing this request. */
+            readonly results: components["schemas"]["ApiHostView_Atlas"][];
             /**
              * Format: int32
              * @description Total number of documents available. When `includeCount` is set to `false`, MongoDB Cloud may omit this value or return it when the count is available without additional calculation. The total number is an estimate and may not be exact.
@@ -8535,6 +12763,14 @@ export interface components {
              */
             readonly tokensUsed?: number;
         };
+        /** @description Information about a principal, such as an OAuth application, that triggered the event through delegated access. */
+        Principal: {
+            /** @description The identifier of this principal. */
+            id?: string;
+            /** @description The human-readable name of this principal. */
+            name?: string;
+            onBehalfOf?: components["schemas"]["Principal"];
+        };
         /** @description Entries were collected by rate-limiting read queries. */
         QueryStatsCollectionRateLimitedResponse: Omit<
             WithRequired<components["schemas"]["QueryStatsCollectionResponse"], "mode">,
@@ -8593,6 +12829,148 @@ export interface components {
              * @enum {string}
              */
             mode: "SAMPLED";
+        };
+        /** @description A summary of execution statistics for a given query shape. */
+        QueryStatsSummary: {
+            /**
+             * Format: double
+             * @description Average time in microseconds from the beginning of query processing to the first server response, per execution of queries with the given query shape. Calculated as `totalTimeToResponseMicros` divided by `execCount` over the requested time range. As a duration it can be longer or shorter than `avgWorkingMillis` (reported in milliseconds, so convert before comparing): longer when executions spent time blocked on locks or flow control rather than working, shorter when they kept working after the first batch to return later `getMore` batches.
+             */
+            avgTimeToResponseMicros?: number;
+            /**
+             * Format: double
+             * @description Average active execution time in milliseconds per execution of queries with the given query shape, calculated as `totalWorkingMillis` divided by `execCount` over the requested time range. Excludes intentional pauses such as time waiting on locks or flow control.
+             */
+            avgWorkingMillis?: number;
+            /**
+             * Format: double
+             * @description The number of bytes read by the given query shape from the disk to the cache.
+             */
+            bytesRead?: number;
+            /**
+             * @description The MongoDB command issued for this query shape. The insert, update, and delete commands appear only for clusters running MongoDB 9.0 or later.
+             * @enum {string}
+             */
+            command?: "find" | "distinct" | "aggregate" | "count" | "insert" | "update" | "delete";
+            /**
+             * Format: double
+             * @description Total CPU time in nanoseconds consumed by queries with the given query shape. Available for MDB 8.2 and higher.
+             */
+            cpuTime?: number | null;
+            /**
+             * Format: double
+             * @description Total number of documents examined by queries with the given query shape.
+             */
+            docsExamined?: number;
+            /**
+             * Format: double
+             * @description Ratio of documents examined to documents returned by queries with the given query shape.
+             */
+            docsExaminedRatio?: number;
+            /**
+             * Format: double
+             * @description Total number of documents returned by queries with the given query shape.
+             */
+            docsReturned?: number;
+            /**
+             * Format: double
+             * @description Total number of times that queries with the given query shape have been executed.
+             */
+            execCount?: number;
+            /**
+             * Format: double
+             * @description Total number of index keys deleted by queries with the given query shape. Available for MongoDB 9.0+ write commands.
+             */
+            keysDeleted?: number | null;
+            /**
+             * Format: double
+             * @description Total number of in-bounds and out-of-bounds index keys examined by queries with the given query shape.
+             */
+            keysExamined?: number;
+            /**
+             * Format: double
+             * @description Ratio of in-bounds and out-of-bounds index keys examined to indexes containing documents returned by queries with the given query shape.
+             */
+            keysExaminedRatio?: number;
+            /**
+             * Format: double
+             * @description Total number of index keys inserted by queries with the given query shape. Available for MongoDB 9.0+ write commands.
+             */
+            keysInserted?: number | null;
+            /**
+             * Format: double
+             * @description Execution runtime in microseconds for the most recent query with the given query shape.
+             */
+            lastExecMicros?: number;
+            /**
+             * Format: double
+             * @description Total number of documents deleted by queries with the given query shape. Available for MongoDB 9.0+ write commands.
+             */
+            nDeleted?: number | null;
+            /**
+             * Format: double
+             * @description Total number of documents inserted by queries with the given query shape. Available for MongoDB 9.0+ write commands.
+             */
+            nInserted?: number | null;
+            /**
+             * Format: double
+             * @description Total number of documents matched by queries with the given query shape. Available for MongoDB 9.0+ write commands.
+             */
+            nMatched?: number | null;
+            /**
+             * Format: double
+             * @description Total number of documents modified by queries with the given query shape. Available for MongoDB 9.0+ write commands.
+             */
+            nModified?: number | null;
+            /**
+             * Format: double
+             * @description Total number of documents upserted by queries with the given query shape. Available for MongoDB 9.0+ write commands.
+             */
+            nUpserted?: number | null;
+            /** @description Human-readable label that identifies the namespace on the specified host. The resource expresses this parameter value as `<database>.<collection>`. */
+            namespace?: string;
+            /**
+             * Format: double
+             * @deprecated
+             * @description Deprecated: The values it reports may be inaccurate. It will be removed in a future release. The 50th percentile value of execution time in microseconds.
+             */
+            p50ExecMicros?: number;
+            /**
+             * Format: double
+             * @deprecated
+             * @description Deprecated: The values it reports may be inaccurate. It will be removed in a future release. The 90th percentile value of execution time in microseconds.
+             */
+            p90ExecMicros?: number;
+            /**
+             * Format: double
+             * @deprecated
+             * @description Deprecated: The values it reports may be inaccurate. It will be removed in a future release. The 99th percentile value of execution time in microseconds.
+             */
+            p99ExecMicros?: number;
+            /** @description A query shape is a set of specifications that group similar queries together. Specifications can include filters, sorts, projections, aggregation pipeline stages, a namespace, and others. Queries that have similar specifications have the same query shape. */
+            queryShape?: string;
+            /** @description A hexadecimal string that represents the hash of a MongoDB query shape. */
+            queryShapeHash?: string;
+            /** @description Indicates whether this query shape represents a system-initiated query. */
+            systemQuery?: boolean;
+            /**
+             * Format: double
+             * @description Total time in microseconds from the beginning of query processing to the first server response, summed across executions of queries with the given query shape. Includes time spent waiting on locks or flow control. Stops at the first batch of results, so time spent serving later `getMore` batches is not counted.
+             */
+            totalTimeToResponseMicros?: number;
+            /**
+             * Format: double
+             * @description Total time in milliseconds that queries with the given query shape spent actively executing, summed across executions, including time spent processing `getMore` requests. Excludes intentional pauses such as time waiting on locks or flow control, and time spent waiting for the client.
+             */
+            totalWorkingMillis?: number;
+        };
+        QueryStatsSummaryListResponse: {
+            /** @description Explanation of query shape insights availability limitations on the current tier. */
+            readonly message?: string;
+            queryStatsCollection?: components["schemas"]["QueryStatsCollectionResponse"];
+            scale?: components["schemas"]["ApiClusterScaleView"];
+            /** @description List of query shape statistic summaries from Query Shape Insights. */
+            summaries?: components["schemas"]["QueryStatsSummary"][];
         };
         RawMetricAlertView: {
             /**
@@ -8658,10 +13036,119 @@ export interface components {
              *
              *     To learn more about the available metrics, see <a href="https://www.mongodb.com/docs/atlas/reference/alert-host-metrics/#std-label-measurement-types" target="_blank">Host Metrics</a>.
              *
-             *     **NOTE**: If you set `eventTypeName` to `OUTSIDE_SERVERLESS_METRIC_THRESHOLD`, you can specify only metrics available for serverless. To learn more, see <a href="https://dochub.mongodb.org/core/alert-config-serverless-measurements" target="_blank">Serverless Measurements</a>.
-             * @example ASSERT_USER
+             *     **NOTE**: If you set `eventTypeName` to `OUTSIDE_SERVERLESS_METRIC_THRESHOLD`, you can specify only metrics available for serverless. To learn more, see <a href="https://dochub.mongodb.org/core/alert-config-serverless-measurements" target="_blank">Serverless Measurements</a>. (enum property replaced by openapi-typescript)
+             * @enum {string}
              */
-            readonly metricName?: string;
+            metricName:
+                | "ASSERT_MSG"
+                | "ASSERT_REGULAR"
+                | "ASSERT_USER"
+                | "ASSERT_WARNING"
+                | "CONNECTIONS"
+                | "CONNECTIONS_ESTABLISHMENT_RATE_LIMIT_REJECTED"
+                | "CONNECTIONS_MAX"
+                | "CONNECTIONS_PERCENT"
+                | "CURSORS_TOTAL_CLIENT_CURSORS_SIZE"
+                | "CURSORS_TOTAL_OPEN"
+                | "CURSORS_TOTAL_TIMED_OUT"
+                | "DISK_PARTITION_QUEUE_DEPTH_DATA"
+                | "DISK_PARTITION_QUEUE_DEPTH_INDEX"
+                | "DISK_PARTITION_QUEUE_DEPTH_JOURNAL"
+                | "DISK_PARTITION_READ_IOPS_DATA"
+                | "DISK_PARTITION_READ_IOPS_INDEX"
+                | "DISK_PARTITION_READ_IOPS_JOURNAL"
+                | "DISK_PARTITION_SPACE_USED_DATA"
+                | "DISK_PARTITION_SPACE_USED_INDEX"
+                | "DISK_PARTITION_SPACE_USED_JOURNAL"
+                | "DISK_PARTITION_UTILIZATION_DATA"
+                | "DISK_PARTITION_UTILIZATION_INDEX"
+                | "DISK_PARTITION_UTILIZATION_JOURNAL"
+                | "DISK_PARTITION_WRITE_IOPS_DATA"
+                | "DISK_PARTITION_WRITE_IOPS_INDEX"
+                | "DISK_PARTITION_WRITE_IOPS_JOURNAL"
+                | "DOCUMENT_DELETED"
+                | "DOCUMENT_INSERTED"
+                | "DOCUMENT_RETURNED"
+                | "DOCUMENT_UPDATED"
+                | "EXTRA_INFO_PAGE_FAULTS"
+                | "FTS_PROCESS_CPU_KERNEL"
+                | "FTS_PROCESS_CPU_USER"
+                | "GLOBAL_ACCESSES_NOT_IN_MEMORY"
+                | "GLOBAL_LOCK_CURRENT_QUEUE_READERS"
+                | "GLOBAL_LOCK_CURRENT_QUEUE_TOTAL"
+                | "GLOBAL_LOCK_CURRENT_QUEUE_WRITERS"
+                | "GLOBAL_LOCK_PERCENTAGE"
+                | "GLOBAL_PAGE_FAULT_EXCEPTIONS_THROWN"
+                | "INDEX_COUNTERS_BTREE_ACCESSES"
+                | "INDEX_COUNTERS_BTREE_HITS"
+                | "INDEX_COUNTERS_BTREE_MISSES"
+                | "INDEX_COUNTERS_BTREE_MISS_RATIO"
+                | "JOURNALING_COMMITS_IN_WRITE_LOCK"
+                | "MAX_DISK_PARTITION_QUEUE_DEPTH_DATA"
+                | "MAX_DISK_PARTITION_QUEUE_DEPTH_INDEX"
+                | "MAX_DISK_PARTITION_QUEUE_DEPTH_JOURNAL"
+                | "MAX_DISK_PARTITION_READ_IOPS_DATA"
+                | "MAX_DISK_PARTITION_READ_IOPS_INDEX"
+                | "MAX_DISK_PARTITION_READ_IOPS_JOURNAL"
+                | "MAX_DISK_PARTITION_SPACE_USED_DATA"
+                | "MAX_DISK_PARTITION_SPACE_USED_INDEX"
+                | "MAX_DISK_PARTITION_SPACE_USED_JOURNAL"
+                | "MAX_DISK_PARTITION_UTILIZATION_DATA"
+                | "MAX_DISK_PARTITION_UTILIZATION_INDEX"
+                | "MAX_DISK_PARTITION_UTILIZATION_JOURNAL"
+                | "MAX_DISK_PARTITION_WRITE_IOPS_DATA"
+                | "MAX_DISK_PARTITION_WRITE_IOPS_INDEX"
+                | "MAX_DISK_PARTITION_WRITE_IOPS_JOURNAL"
+                | "MAX_NORMALIZED_SYSTEM_CPU_STEAL"
+                | "MAX_NORMALIZED_SYSTEM_CPU_USER"
+                | "MAX_SYSTEM_MEMORY_PERCENT_USED"
+                | "MUNIN_CPU_IOWAIT"
+                | "MUNIN_CPU_IRQ"
+                | "MUNIN_CPU_NICE"
+                | "MUNIN_CPU_SOFTIRQ"
+                | "MUNIN_CPU_STEAL"
+                | "MUNIN_CPU_SYSTEM"
+                | "MUNIN_CPU_USER"
+                | "NETWORK_NUM_REQUESTS"
+                | "NORMALIZED_FTS_PROCESS_CPU_KERNEL"
+                | "NORMALIZED_FTS_PROCESS_CPU_USER"
+                | "NORMALIZED_SYSTEM_CPU_STEAL"
+                | "NORMALIZED_SYSTEM_CPU_USER"
+                | "NORMALIZED_SYSTEM_CPU_USER_SEARCH_PRIMARY_CONTRIBUTOR"
+                | "OPCOUNTER_CMD"
+                | "OPCOUNTER_DELETE"
+                | "OPCOUNTER_GETMORE"
+                | "OPCOUNTER_INSERT"
+                | "OPCOUNTER_QUERY"
+                | "OPCOUNTER_REPL_CMD"
+                | "OPCOUNTER_REPL_DELETE"
+                | "OPCOUNTER_REPL_INSERT"
+                | "OPCOUNTER_REPL_UPDATE"
+                | "OPCOUNTER_TTL_DELETED"
+                | "OPCOUNTER_UPDATE"
+                | "OPERATIONS_QUERIES_KILLED"
+                | "OPERATIONS_SCAN_AND_ORDER"
+                | "OPERATION_THROTTLING_REJECTED_OPERATIONS"
+                | "QUERY_EXECUTOR_SCANNED"
+                | "QUERY_EXECUTOR_SCANNED_OBJECTS"
+                | "QUERY_SPILL_TO_DISK_DURING_SORT"
+                | "QUERY_TARGETING_SCANNED_OBJECTS_PER_RETURNED"
+                | "QUERY_TARGETING_SCANNED_PER_RETURNED"
+                | "RESTARTS_IN_LAST_HOUR"
+                | "SEARCH_MAX_FIELDS_INDEXED"
+                | "SEARCH_MAX_NGRAM_FIELDS_INDEXED"
+                | "SEARCH_NUMBER_OF_FIELDS_IN_INDEX"
+                | "SEARCH_NUMBER_OF_QUERIES_ERROR"
+                | "SEARCH_NUMBER_OF_QUERIES_SUCCESS"
+                | "SEARCH_NUMBER_OF_QUERIES_TOTAL"
+                | "SEARCH_OPCOUNTER_DELETE"
+                | "SEARCH_OPCOUNTER_GETMORE"
+                | "SEARCH_OPCOUNTER_INSERT"
+                | "SEARCH_OPCOUNTER_UPDATE"
+                | "SEARCH_PROCESS_THROTTLING"
+                | "SYSTEM_MEMORY_PERCENT_USED"
+                | "TICKETS_AVAILABLE_READS"
+                | "TICKETS_AVAILABLE_WRITES";
             /**
              * @description Unique 24-hexadecimal character string that identifies the organization that owns the project to which this alert applies.
              * @example 32b6e34b3d91647abb20e7b8
@@ -8693,6 +13180,80 @@ export interface components {
              * @description Date and time when someone last updated this alert. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
              */
             readonly updated: string;
+        };
+        RawMetricEventView: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            currentValue?: components["schemas"]["RawMetricValueView"];
+            delegatePrincipal?: components["schemas"]["Principal"];
+            /** @description Desk location of MongoDB employee associated with the event. */
+            readonly deskLocation?: string;
+            /** @description Identifier of MongoDB employee associated with the event. */
+            readonly employeeIdentifier?: string;
+            eventTypeName: components["schemas"]["HostMetricEventTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /** @description Human-readable label of the metric associated with the `alertId`. This field may change type of `currentValue` field. */
+            readonly metricName?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /**
+             * Format: int32
+             * @description IANA port on which the MongoDB process listens for requests.
+             * @example 27017
+             */
+            readonly port?: number;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Human-readable label of the replica set associated with the event.
+             * @example event-replica-set
+             */
+            readonly replicaSetName?: string;
+            /**
+             * @description Human-readable label of the shard associated with the event.
+             * @example event-sh-01
+             */
+            readonly shardName?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
         };
         /**
          * Raw Metric Units
@@ -8843,6 +13404,21 @@ export interface components {
         };
         /**
          * ReplicaSet Event Types
+         * @description Unique identifier of event type.
+         * @example PRIMARY_ELECTED
+         * @enum {string}
+         */
+        ReplicaSetEventTypeViewForNdsGroup:
+            | "PRIMARY_ELECTED"
+            | "REPLICATION_OPLOG_WINDOW_HEALTHY"
+            | "REPLICATION_OPLOG_WINDOW_RUNNING_OUT"
+            | "ONE_PRIMARY"
+            | "NO_PRIMARY"
+            | "TOO_MANY_ELECTIONS"
+            | "TOO_FEW_HEALTHY_MEMBERS"
+            | "TOO_MANY_UNHEALTHY_MEMBERS";
+        /**
+         * ReplicaSet Event Types
          * @description Incident that triggered this alert.
          * @example NO_PRIMARY
          * @enum {string}
@@ -8880,6 +13456,78 @@ export interface components {
             /** @description Human-readable label that describes the zone this shard belongs to in a Global Cluster. Provide this value only if `clusterType` : `GEOSHARDED` but not `selfManagedSharding` : `true`. */
             zoneName?: string;
         };
+        /**
+         * Resource Event Types
+         * @description Unique identifier of event type.
+         * @example TAGS_MODIFIED
+         * @enum {string}
+         */
+        ResourceEventTypeView: "TAGS_MODIFIED" | "CLUSTER_TAGS_MODIFIED" | "GROUP_TAGS_MODIFIED";
+        /**
+         * Resource Events
+         * @description Resource event reflects different activities about resources.
+         */
+        ResourceEventViewForNdsGroup: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["ResourceEventTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the resource associated with the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly resourceId?: string;
+            /**
+             * @description Unique identifier of resource type.
+             * @example cluster
+             */
+            resourceType: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
         /** @description Atlas Resource Policy that caused the request to be denied. */
         ResourcePolicyReference: {
             /**
@@ -8913,6 +13561,8 @@ export interface components {
              * @example my-log-bucket
              */
             bucketName: string;
+            /** @description Requests a one-time backfill of historical events to this integration's sink. */
+            eventBackfill?: components["schemas"]["EventBackfillRequest"] | null;
             /**
              * @description Unique 24-character hexadecimal string that identifies the AWS IAM role that Atlas uses to access the S3 bucket.
              * @example 507f1f77bcf86cd799439011
@@ -9089,6 +13739,71 @@ export interface components {
              */
             disabled: boolean;
         };
+        /**
+         * Search Deployment Audit Types
+         * @description Unique identifier of event type.
+         * @example SEARCH_DEPLOYMENT_CREATED
+         * @enum {string}
+         */
+        SearchDeploymentAuditTypeView:
+            | "SEARCH_DEPLOYMENT_CREATED"
+            | "SEARCH_DEPLOYMENT_UPDATED"
+            | "SEARCH_DEPLOYMENT_DELETED";
+        /**
+         * Search Deployment Audits
+         * @description Indicates activities on decoupled search nodes.
+         */
+        SearchDeploymentAuditView: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["SearchDeploymentAuditTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
         /** Search Host Status Detail */
         SearchHostStatusDetail: {
             /** @description Hostname that corresponds to the status detail. */
@@ -9124,7 +13839,7 @@ export interface components {
              *     - removing common words
              *     - reducing words to their root form (stemming)
              *     - changing words to their base form (lemmatization)
-             *      MongoDB Cloud uses the selected process to build the Atlas Search index.
+             *      MongoDB Cloud uses the selected process to build the MongoDB Search index.
              * @default lucene.standard
              * @enum {string}
              */
@@ -9240,9 +13955,9 @@ export interface components {
             type: "search";
         };
         SearchIndexCreateRequest: {
-            /** @description Label that identifies the collection to create an Atlas Search index in. */
+            /** @description Label that identifies the collection to create a MongoDB Search index in. */
             collectionName: string;
-            /** @description Label that identifies the database that contains the collection to create an Atlas Search index in. */
+            /** @description Label that identifies the database that contains the collection to create a MongoDB Search index in. */
             database: string;
             /** @description Label that identifies this index. Within each namespace, names of all indexes in the namespace must be unique. */
             name: string;
@@ -9264,7 +13979,7 @@ export interface components {
              */
             numPartitions: number;
             /**
-             * @description Flag that indicates whether to store all fields (true) on Atlas Search. By default, Atlas doesn't store (false) the fields on Atlas Search.  Alternatively, you can specify an object that only contains the list of fields to store (include) or not store (exclude) on Atlas Search. Note that storing all fields (true) is not allowed for vector search indexes. To learn more, see Stored Source Fields.
+             * @description Flag that indicates whether to store all fields (true) on MongoDB Search. By default, Atlas doesn't store (false) the fields on MongoDB Search.  Alternatively, you can specify an object that only contains the list of fields to store (include) or not store (exclude) on MongoDB Search. Note that storing all fields (true) is not allowed for vector search indexes. To learn more, see Stored Source Fields.
              * @example {
              *       "include | exclude": [
              *         "field1",
@@ -9292,12 +14007,17 @@ export interface components {
         };
         /** Search Index Response */
         SearchIndexResponse: {
-            /** @description Label that identifies the collection that contains one or more Atlas Search indexes. */
+            /** @description Label that identifies the collection that contains one or more MongoDB Search indexes. */
             collectionName?: string;
-            /** @description Label that identifies the database that contains the collection with one or more Atlas Search indexes. */
+            /** @description Label that identifies the database that contains the collection with one or more MongoDB Search indexes. */
             database?: string;
             /**
-             * @description Unique 24-hexadecimal digit string that identifies this Atlas Search index.
+             * Format: int32
+             * @description Number of partitions the index is configured to use.
+             */
+            readonly effectiveNumPartitions: number;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies this MongoDB Search index.
              * @example 32b6e34b3d91647abb20e7b8
              */
             indexID?: string;
@@ -9326,7 +14046,7 @@ export interface components {
              * @enum {string}
              */
             type?: "search" | "vectorSearch";
-        };
+        } & (components["schemas"]["TextSearchIndexResponse"] | components["schemas"]["VectorSearchIndexResponse"]);
         /**
          * Search Main Index Status Detail
          * @description Contains status information about the active index.
@@ -9363,7 +14083,7 @@ export interface components {
              *     }
              */
             dynamic?: Record<string, never>;
-            /** @description One or more field specifications for the Atlas Search index. Required if `mappings.dynamic` is omitted or set to `false`. */
+            /** @description One or more field specifications for the MongoDB Search index. Required if `mappings.dynamic` is omitted or set to `false`. */
             fields?: {
                 [key: string]: components["schemas"]["Fields"];
             };
@@ -9454,7 +14174,7 @@ export interface components {
         };
         /**
          * TypeSets
-         * @description Type sets for an Atlas Search index definition.
+         * @description Type sets for a MongoDB Search index definition.
          */
         SearchTypeSets: {
             /** @description Label that identifies the type set name. Each `typeSets.name` must be unique within the same index definition. */
@@ -9507,6 +14227,79 @@ export interface components {
              * @enum {string}
              */
             providerName: "AWS" | "AZURE";
+        };
+        /**
+         * Service Account Event Types
+         * @description Unique identifier of event type.
+         * @enum {string}
+         */
+        ServiceAccountEventTypeViewForNdsGroup:
+            | "SERVICE_ACCOUNT_CREATED"
+            | "SERVICE_ACCOUNT_DELETED"
+            | "SERVICE_ACCOUNT_ROLES_CHANGED"
+            | "SERVICE_ACCOUNT_DETAILS_CHANGED"
+            | "SERVICE_ACCOUNT_ADDED_TO_GROUP"
+            | "SERVICE_ACCOUNT_REMOVED_FROM_GROUP"
+            | "SERVICE_ACCOUNT_ACCESS_LIST_ENTRY_ADDED"
+            | "SERVICE_ACCOUNT_ACCESS_LIST_ENTRY_DELETED"
+            | "SERVICE_ACCOUNT_SECRET_ADDED"
+            | "SERVICE_ACCOUNT_SECRET_DELETED"
+            | "SERVICE_ACCOUNT_UI_IP_ACCESS_LIST_INHERITANCE_ENABLED"
+            | "SERVICE_ACCOUNT_UI_IP_ACCESS_LIST_INHERITANCE_DISABLED";
+        /**
+         * ServiceAccount Events
+         * @description Service Account event identifies different activities around user API keys.
+         */
+        ServiceAccountGroupEvents: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["ServiceAccountEventTypeViewForNdsGroup"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
         };
         /** @description One sharding recommendation for the cluster or one of its collections. */
         ShardingRecommendation: {
@@ -9628,6 +14421,8 @@ export interface components {
             WithRequired<components["schemas"]["LogIntegrationRequest"], "logTypes" | "type">,
             "type"
         > & {
+            /** @description Requests a one-time backfill of historical events to this integration's sink. */
+            eventBackfill?: components["schemas"]["EventBackfillRequest"] | null;
             /**
              * Format: password
              * @description HTTP Event Collector (HEC) token for authentication.
@@ -9816,6 +14611,92 @@ export interface components {
              * @description Date and time when someone last updated this alert. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
              */
             readonly updated: string;
+        };
+        /**
+         * Stream Processor Event Types
+         * @description Unique identifier of event type.
+         * @example STREAM_PROCESSOR_STATE_IS_FAILED
+         * @enum {string}
+         */
+        StreamProcessorEventTypeViewForNdsGroup:
+            | "STREAM_PROCESSOR_STATE_IS_FAILED"
+            | "STREAM_PROCESSOR_STARTED"
+            | "STREAM_PROCESSOR_AUTOSCALE_INITIATED"
+            | "STREAM_PROCESSOR_CREATED"
+            | "STREAM_PROCESSOR_STOPPED"
+            | "STREAM_PROCESSOR_DROPPED"
+            | "STREAM_PROCESSOR_MODIFIED"
+            | "INSIDE_STREAM_PROCESSOR_METRIC_THRESHOLD"
+            | "OUTSIDE_STREAM_PROCESSOR_METRIC_THRESHOLD";
+        /**
+         * Stream Processor Events
+         * @description Stream Processor event identifies different activities about a stream processor in Atlas Streams.
+         */
+        StreamProcessorEventViewForNdsGroup: {
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            eventTypeName: components["schemas"]["StreamProcessorEventTypeViewForNdsGroup"];
+            /**
+             * @description Tier the stream processor scaled from.
+             * @example SP10
+             */
+            readonly fromTier?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /**
+             * @description Name of the stream processing workspace associated with the event.
+             * @example foobar
+             */
+            readonly instanceName?: string;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /**
+             * @description Error message linked to the stream processor associated with the event.
+             * @example invalid auth
+             */
+            readonly processorErrorMsg?: string;
+            /**
+             * @description Name of the stream processor associated with the event.
+             * @example foobar
+             */
+            readonly processorName?: string;
+            /**
+             * @description State of the stream processor associated with the event.
+             * @example FAILED
+             */
+            readonly processorState?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description Reason for the autoscale event.
+             * @example Out of memory
+             */
+            readonly reason?: string;
+            /**
+             * @description Cloud provider region in which the stream processor is running.
+             * @example US_EAST_1
+             */
+            readonly region?: string;
+            /**
+             * @description Tier the stream processor scaled to.
+             * @example SP30
+             */
+            readonly toTier?: string;
         };
         /** @description AWS configurations for AWS-based connection types. */
         StreamsAWSConnectionConfig: {
@@ -10051,6 +14932,48 @@ export interface components {
              * @enum {string}
              */
             catalogProvider: "DATABRICKS_UNITY";
+        };
+        /**
+         * Streams Event Types
+         * @description Unique identifier of event type.
+         * @example MAX_PROCESSOR_COUNT_REACHED
+         * @enum {string}
+         */
+        StreamsEventTypeViewForNdsGroup: "MAX_PROCESSOR_COUNT_REACHED";
+        /**
+         * Streams Events
+         * @description Streams event identifies different activities about Atlas Streams.
+         */
+        StreamsEventViewForNdsGroup: {
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            eventTypeName: components["schemas"]["StreamsEventTypeViewForNdsGroup"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /**
+             * @description Name of the stream processing workspace associated with the event.
+             * @example foobar
+             */
+            readonly instanceName?: string;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            raw?: components["schemas"]["raw"];
         };
         StreamsFailoverClusterConnection: Omit<components["schemas"]["StreamsFailoverConnection"], "type"> & {
             /** @description Unique 24-hexadecimal digit string that identifies the project that contains the configured cluster. Required if the ID does not match the project containing the streams workspace. You must first enable the organization setting. */
@@ -10597,7 +15520,10 @@ export interface components {
         };
         /** @description Failover options for starting a stream processor. */
         StreamsStartProcessorFailover: {
-            /** @description If true, clears the checkpoint so the failover processor does not resume from it. Applies only to FORCED failover; clearing may cause duplicate or missing records in the output. */
+            /**
+             * @deprecated
+             * @description Deprecated: use the top-level `resumeFromCheckpoint` field set to `false` instead. If true, clears the checkpoint so the failover processor does not resume from it. Applies only to FORCED failover; clearing may cause duplicate or missing records in the output. If `resumeFromCheckpoint` is also set, it takes precedence; `resumeFromCheckpoint: true` together with `clearCheckpoint: true` on a FORCED failover is rejected as a conflict.
+             */
             clearCheckpoint?: boolean;
             /** @description If true, simulates the operation without making any changes. */
             dryRun?: boolean;
@@ -10618,7 +15544,7 @@ export interface components {
             failover?: components["schemas"]["StreamsStartProcessorFailover"];
             /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
             readonly links?: components["schemas"]["Link"][];
-            /** @description When true or not specified, the stream processor resumes from its last checkpoint. When false, the stream processor starts fresh. */
+            /** @description When true or not specified, the stream processor resumes from its last checkpoint. When false, the stream processor starts fresh. If `failover.clearCheckpoint` is also set, this field takes precedence; `true` together with `failover.clearCheckpoint: true` on a FORCED failover is rejected as a conflict. */
             resumeFromCheckpoint?: boolean;
             /**
              * Format: date-time
@@ -10693,6 +15619,73 @@ export interface components {
         SynonymSource: {
             /** @description Label that identifies the MongoDB collection that stores words and their applicable synonyms. */
             collection: string;
+        };
+        /**
+         * Team Event Types
+         * @description Unique identifier of event type.
+         * @example TEAM_ADDED_TO_GROUP
+         * @enum {string}
+         */
+        TeamEventTypeViewForNdsGroup: "TEAM_ADDED_TO_GROUP" | "TEAM_REMOVED_FROM_GROUP" | "TEAM_ROLES_MODIFIED";
+        /**
+         * Team Events
+         * @description Team event identifies different activities around organization teams.
+         */
+        TeamEventViewForNdsGroup: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["TeamEventTypeViewForNdsGroup"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization team associated with this event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly teamId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
         };
         TenantHardwareSpec20240805: {
             /**
@@ -10799,7 +15792,7 @@ export interface components {
              *     - removing common words
              *     - reducing words to their root form (stemming)
              *     - changing words to their base form (lemmatization)
-             *      MongoDB Cloud uses the process you select to build the Atlas Search index.
+             *      MongoDB Cloud uses the process you select to build the MongoDB Search index.
              * @default lucene.standard
              * @enum {string}
              */
@@ -10923,7 +15916,7 @@ export interface components {
              */
             sort?: Record<string, never>;
             /**
-             * @description Flag that indicates whether to store all fields (true) on Atlas Search. By default, Atlas doesn't store (false) the fields on Atlas Search.  Alternatively, you can specify an object that only contains the list of fields to store (include) or not store (exclude) on Atlas Search. Note that storing all fields (true) is not allowed for vector search indexes. To learn more, see Stored Source Fields.
+             * @description Flag that indicates whether to store all fields (true) on MongoDB Search. By default, Atlas doesn't store (false) the fields on MongoDB Search.  Alternatively, you can specify an object that only contains the list of fields to store (include) or not store (exclude) on MongoDB Search. Note that storing all fields (true) is not allowed for vector search indexes. To learn more, see Stored Source Fields.
              * @example {
              *       "include | exclude": [
              *         "field1",
@@ -10938,7 +15931,10 @@ export interface components {
             typeSets?: components["schemas"]["SearchTypeSets"][];
         };
         /** Text Search Index Response */
-        TextSearchIndexResponse: Omit<components["schemas"]["SearchIndexResponse"], "type"> & {
+        TextSearchIndexResponse: Omit<
+            WithRequired<components["schemas"]["SearchIndexResponse"], "effectiveNumPartitions">,
+            "type"
+        > & {
             latestDefinition?: components["schemas"]["TextSearchIndexDefinition"];
             /** @description List of documents detailing index status on each host. */
             statusDetail?: components["schemas"]["TextSearchHostStatusDetail"][];
@@ -10951,6 +15947,12 @@ export interface components {
             synonymMappingStatusDetail?: {
                 [key: string]: components["schemas"]["SynonymMappingStatusDetail"];
             }[];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "search";
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -11053,10 +16055,32 @@ export interface components {
              *
              *     To learn more about the available metrics, see <a href="https://www.mongodb.com/docs/atlas/reference/alert-host-metrics/#std-label-measurement-types" target="_blank">Host Metrics</a>.
              *
-             *     **NOTE**: If you set `eventTypeName` to `OUTSIDE_SERVERLESS_METRIC_THRESHOLD`, you can specify only metrics available for serverless. To learn more, see <a href="https://dochub.mongodb.org/core/alert-config-serverless-measurements" target="_blank">Serverless Measurements</a>.
-             * @example ASSERT_USER
+             *     **NOTE**: If you set `eventTypeName` to `OUTSIDE_SERVERLESS_METRIC_THRESHOLD`, you can specify only metrics available for serverless. To learn more, see <a href="https://dochub.mongodb.org/core/alert-config-serverless-measurements" target="_blank">Serverless Measurements</a>. (enum property replaced by openapi-typescript)
+             * @enum {string}
              */
-            readonly metricName?: string;
+            metricName:
+                | "AVG_COMMAND_EXECUTION_TIME"
+                | "AVG_READ_EXECUTION_TIME"
+                | "AVG_WRITE_EXECUTION_TIME"
+                | "BACKGROUND_FLUSH_AVG"
+                | "DISK_PARTITION_READ_LATENCY_DATA"
+                | "DISK_PARTITION_READ_LATENCY_INDEX"
+                | "DISK_PARTITION_READ_LATENCY_JOURNAL"
+                | "DISK_PARTITION_WRITE_LATENCY_DATA"
+                | "DISK_PARTITION_WRITE_LATENCY_INDEX"
+                | "DISK_PARTITION_WRITE_LATENCY_JOURNAL"
+                | "MAX_DISK_PARTITION_READ_LATENCY_DATA"
+                | "MAX_DISK_PARTITION_READ_LATENCY_INDEX"
+                | "MAX_DISK_PARTITION_READ_LATENCY_JOURNAL"
+                | "MAX_DISK_PARTITION_WRITE_LATENCY_DATA"
+                | "MAX_DISK_PARTITION_WRITE_LATENCY_INDEX"
+                | "MAX_DISK_PARTITION_WRITE_LATENCY_JOURNAL"
+                | "OPLOG_MASTER_LAG_TIME_DIFF"
+                | "OPLOG_MASTER_TIME"
+                | "OPLOG_MASTER_TIME_ESTIMATED_TTL"
+                | "OPLOG_REPLICATION_LAG_TIME"
+                | "OPLOG_SLAVE_LAG_MASTER_TIME"
+                | "SEARCH_REPLICATION_LAG";
             /**
              * @description Unique 24-hexadecimal character string that identifies the organization that owns the project to which this alert applies.
              * @example 32b6e34b3d91647abb20e7b8
@@ -11088,6 +16112,80 @@ export interface components {
              * @description Date and time when someone last updated this alert. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
              */
             readonly updated: string;
+        };
+        TimeMetricEventView: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            currentValue?: components["schemas"]["TimeMetricValueView"];
+            delegatePrincipal?: components["schemas"]["Principal"];
+            /** @description Desk location of MongoDB employee associated with the event. */
+            readonly deskLocation?: string;
+            /** @description Identifier of MongoDB employee associated with the event. */
+            readonly employeeIdentifier?: string;
+            eventTypeName: components["schemas"]["HostMetricEventTypeView"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /** @description Human-readable label of the metric associated with the `alertId`. This field may change type of `currentValue` field. */
+            readonly metricName?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /**
+             * Format: int32
+             * @description IANA port on which the MongoDB process listens for requests.
+             * @example 27017
+             */
+            readonly port?: number;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * @description Human-readable label of the replica set associated with the event.
+             * @example event-replica-set
+             */
+            readonly replicaSetName?: string;
+            /**
+             * @description Human-readable label of the shard associated with the event.
+             * @example event-sh-01
+             */
+            readonly shardName?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
         };
         /**
          * Time Metric Units
@@ -11249,6 +16347,82 @@ export interface components {
             type: "kStemming";
         };
         /**
+         * User Event Types
+         * @description Unique identifier of event type.
+         * @example JOINED_GROUP
+         * @enum {string}
+         */
+        UserEventTypeViewForNdsGroup:
+            | "JOINED_GROUP"
+            | "REMOVED_FROM_GROUP"
+            | "INVITED_TO_GROUP"
+            | "REQUESTED_TO_JOIN_GROUP"
+            | "GROUP_INVITATION_DELETED"
+            | "USER_ROLES_CHANGED_AUDIT"
+            | "JOIN_GROUP_REQUEST_DENIED_AUDIT"
+            | "JOIN_GROUP_REQUEST_APPROVED_AUDIT";
+        /**
+         * User Events
+         * @description User event reflects different activities about the atlas user.
+         */
+        UserEventViewForNdsGroup: {
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the API Key that triggered the event. If this resource returns this parameter, it doesn't return the `userId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly apiKeyId?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly created: string;
+            delegatePrincipal?: components["schemas"]["Principal"];
+            eventTypeName: components["schemas"]["UserEventTypeViewForNdsGroup"];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred. The `eventId` identifies the specific event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly groupId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id: string;
+            /** @description Flag that indicates whether a MongoDB employee triggered the specified event. */
+            readonly isGlobalAdmin?: boolean;
+            /** @description List of one or more Uniform Resource Locators (URLs) that point to API sub-resources, related API resources, or both. RFC 5988 outlines these relationships. */
+            readonly links?: components["schemas"]["Link"][];
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /** @description Public part of the API key that triggered the event. If this resource returns this parameter, it doesn't return the **username** parameter. */
+            readonly publicKey?: string;
+            raw?: components["schemas"]["raw"];
+            /**
+             * @description IPv4 or IPv6 address from which the user triggered this event.
+             * @example 216.172.40.186
+             */
+            readonly remoteAddress?: string;
+            /**
+             * Format: email
+             * @description Email address for the console user that this event targets. The resource returns this parameter when `"eventTypeName" : "USER"`.
+             * @example test.user@mongodb.com
+             */
+            readonly targetUsername?: string | null;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the console user who triggered the event. If this resource returns this parameter, it doesn't return the `apiKeyId` parameter.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly userId?: string;
+            /**
+             * Format: email
+             * @description Email address for the user who triggered this event. If this resource returns this parameter, it doesn't return the `publicApiKey` parameter.
+             */
+            readonly username?: string;
+        };
+        /**
          * Database User Scope
          * @description Range of resources available to this database user.
          */
@@ -11341,7 +16515,7 @@ export interface components {
              */
             numPartitions: number;
             /**
-             * @description Flag that indicates whether to store all fields (true) on Atlas Search. By default, Atlas doesn't store (false) the fields on Atlas Search.  Alternatively, you can specify an object that only contains the list of fields to store (include) or not store (exclude) on Atlas Search. Note that storing all fields (true) is not allowed for vector search indexes. To learn more, see Stored Source Fields.
+             * @description Flag that indicates whether to store all fields (true) on MongoDB Search. By default, Atlas doesn't store (false) the fields on MongoDB Search.  Alternatively, you can specify an object that only contains the list of fields to store (include) or not store (exclude) on MongoDB Search. Note that storing all fields (true) is not allowed for vector search indexes. To learn more, see Stored Source Fields.
              * @example {
              *       "include | exclude": [
              *         "field1",
@@ -11352,10 +16526,19 @@ export interface components {
             storedSource?: Record<string, never>;
         };
         /** Vector Search Index Response */
-        VectorSearchIndexResponse: Omit<components["schemas"]["SearchIndexResponse"], "type"> & {
+        VectorSearchIndexResponse: Omit<
+            WithRequired<components["schemas"]["SearchIndexResponse"], "effectiveNumPartitions">,
+            "type"
+        > & {
             latestDefinition?: components["schemas"]["VectorSearchIndexDefinition"];
             /** @description List of documents detailing index status on each host. */
             statusDetail?: components["schemas"]["VectorSearchHostStatusDetail"][];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "vectorSearch";
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -11480,6 +16663,59 @@ export interface components {
              */
             type: "persian";
         };
+        /** @description Additional meta information captured about this event. The response returns this parameter as a JSON object when the query parameter `includeRaw=true`. The list of fields in the raw document may change. Don't rely on raw values for formal monitoring. */
+        raw: {
+            /**
+             * @description Unique identifier of event type.
+             * @example ALERT_AUDIT
+             */
+            _t?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the alert configuration related to the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly alertConfigId?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the project in which the event occurred.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly cid?: string;
+            /**
+             * Format: date-time
+             * @description Date and time when this event occurred. This parameter expresses its value in the ISO 8601 timestamp format in UTC.
+             */
+            readonly cre?: string;
+            /**
+             * @description Description of the event.
+             * @example Alert Acknowledged
+             */
+            description?: string | null;
+            /**
+             * @description Human-readable label that identifies the project.
+             * @example Test Project
+             */
+            gn?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the event.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly id?: string;
+            /**
+             * @description Unique 24-hexadecimal digit string that identifies the organization to which these events apply.
+             * @example 32b6e34b3d91647abb20e7b8
+             */
+            readonly orgId?: string;
+            /**
+             * @description Human-readable label that identifies the organization that contains the project.
+             * @example Test Organization
+             */
+            orgName?: string;
+            /**
+             * @description Severity of the event.
+             * @enum {string}
+             */
+            severity?: "INFO" | "WARNING" | "ERROR" | "CRITICAL";
+        };
         /**
          * asciiFolding
          * @description Filter that converts alphabetic, numeric, and symbolic Unicode characters that are not in the Basic Latin Unicode block to their ASCII equivalents, if available.
@@ -11508,7 +16744,7 @@ export interface components {
          *     **NOTE**: Don't use the `daitchMokotoffSoundex` token filter in:
          *
          *     -Synonym or autocomplete mapping definitions
-         *     - Operators where **fuzzy** is enabled. Atlas Search supports the **fuzzy** option only for the **autocomplete**, **term**, and **text** operators.
+         *     - Operators where **fuzzy** is enabled. MongoDB Search supports the **fuzzy** option only for the **autocomplete**, **term**, and **text** operators.
          */
         tokenFilterdaitchMokotoffSoundex: {
             /**
@@ -11750,9 +16986,9 @@ export interface components {
          * @description Tokenizer that splits input from the left side, or "edge", of a text input into n-grams of given sizes. You can't use the edgeGram tokenizer in synonym or autocomplete mapping definitions.
          */
         tokenizeredgeGram: {
-            /** @description Characters to include in the longest token that Atlas Search creates. */
+            /** @description Characters to include in the longest token that MongoDB Search creates. */
             maxGram: number;
-            /** @description Characters to include in the shortest token that Atlas Search creates. */
+            /** @description Characters to include in the shortest token that MongoDB Search creates. */
             minGram: number;
             /**
              * @description Human-readable label that identifies this tokenizer type. (enum property replaced by openapi-typescript)
@@ -11776,9 +17012,9 @@ export interface components {
          * @description Tokenizer that splits input into text chunks, or "n-grams", of into given sizes. You can't use the nGram tokenizer in synonym or autocomplete mapping definitions.
          */
         tokenizernGram: {
-            /** @description Characters to include in the longest token that Atlas Search creates. */
+            /** @description Characters to include in the longest token that MongoDB Search creates. */
             maxGram: number;
-            /** @description Characters to include in the shortest token that Atlas Search creates. */
+            /** @description Characters to include in the shortest token that MongoDB Search creates. */
             minGram: number;
             /**
              * @description Human-readable label that identifies this tokenizer type. (enum property replaced by openapi-typescript)
@@ -11975,6 +17211,23 @@ export interface components {
                 "application/json": components["schemas"]["ApiError"];
             };
         };
+        /** @description Service Unavailable. */
+        serviceUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "detail": "(This is just an example, the exception may not be related to this endpoint)",
+                 *       "error": 503,
+                 *       "errorCode": "SERVICE_UNAVAILABLE",
+                 *       "reason": "Service Unavailable"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
         /** @description Too Many Requests. */
         tooManyRequests: {
             headers: {
@@ -12014,8 +17267,16 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Human-readable label that identifies the collection. */
+        collectionName: string;
+        /** @description Human-readable label that identifies the database. */
+        databaseName: string;
+        /** @description Date and time when MongoDB Cloud stops reporting the metrics. This parameter expresses its value in the ISO 8601 timestamp format in UTC. Include this parameter when you do not set **period**. */
+        end: string;
         /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
         envelope: boolean;
+        /** @description Duration that specifies the interval at which Atlas reports the metrics. This parameter expresses its value in the ISO 8601 duration format in UTC. */
+        granularity: string;
         /**
          * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
          *
@@ -12024,14 +17285,22 @@ export interface components {
         groupId: string;
         /** @description Flag that indicates whether MongoDB Cloud calculates the total number of items for the response. When set to `false`, MongoDB Cloud may skip an additional count operation. The response may still include `totalCount` when the count is available without additional calculation. */
         includeCount: boolean;
+        /** @description Human-readable label that identifies the index. */
+        indexName: string;
         /** @description Number of items that the response returns per page. */
         itemsPerPage: number;
         /** @description Unique 24-hexadecimal digit string that identifies the organization that contains your projects. Use the [`/orgs`](#tag/Organizations/operation/listOrganizations) endpoint to retrieve all organizations to which the authenticated user has access. */
         orgId: string;
         /** @description Number of the page that displays the current set of the total objects that the response returns. */
         pageNum: number;
+        /** @description Duration over which Atlas reports the metrics. This parameter expresses its value in the ISO 8601 duration format in UTC. Include this parameter when you do not set **start** and **end**. */
+        period: string;
         /** @description Flag that indicates whether the response body should be in the prettyprint format. */
         pretty: boolean;
+        /** @description Combination of hostname and IANA port that serves the MongoDB process. The host must be the hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (mongod or mongos). The port must be the IANA port on which the MongoDB process listens for requests. */
+        processId: string;
+        /** @description Date and time when MongoDB Cloud begins reporting the metrics. This parameter expresses its value in the ISO 8601 timestamp format in UTC. Include this parameter when you do not set **period**. */
+        start: string;
     };
     requestBodies: never;
     headers: {
@@ -12056,6 +17325,10 @@ export type AwsRegionConfig20240805 = components["schemas"]["AWSRegionConfig2024
 export type AccountDetails = components["schemas"]["AccountDetails"];
 export type AdvancedAutoScalingSettings = components["schemas"]["AdvancedAutoScalingSettings"];
 export type AdvancedComputeAutoScaling = components["schemas"]["AdvancedComputeAutoScaling"];
+export type AlertAudit = components["schemas"]["AlertAudit"];
+export type AlertAuditTypeView = components["schemas"]["AlertAuditTypeView"];
+export type AlertConfigAudit = components["schemas"]["AlertConfigAudit"];
+export type AlertConfigAuditTypeView = components["schemas"]["AlertConfigAuditTypeView"];
 export type AlertViewForNdsGroup = components["schemas"]["AlertViewForNdsGroup"];
 export type ApiAtlasCloudProviderAccessFeatureUsageFeatureIdView =
     components["schemas"]["ApiAtlasCloudProviderAccessFeatureUsageFeatureIdView"];
@@ -12064,16 +17337,26 @@ export type ApiAtlasClusterAdvancedConfigurationView =
 export type ApiAtlasFtsAnalyzersViewManual = components["schemas"]["ApiAtlasFTSAnalyzersViewManual"];
 export type ApiAtlasFtsMappingsViewManual = components["schemas"]["ApiAtlasFTSMappingsViewManual"];
 export type ApiClusterScaleView = components["schemas"]["ApiClusterScaleView"];
+export type ApiClusterScaleViewAtlas = components["schemas"]["ApiClusterScaleView_Atlas"];
 export type ApiError = components["schemas"]["ApiError"];
+export type ApiHostViewAtlas = components["schemas"]["ApiHostView_Atlas"];
+export type ApiMeasurementsGeneralViewAtlas = components["schemas"]["ApiMeasurementsGeneralView_Atlas"];
 export type ApiStreamsAwsRegionView = components["schemas"]["ApiStreamsAWSRegionView"];
 export type ApiStreamsAzureRegionView = components["schemas"]["ApiStreamsAzureRegionView"];
 export type ApiStreamsGcpRegionView = components["schemas"]["ApiStreamsGCPRegionView"];
+export type ApiUserEventTypeViewForNdsGroup = components["schemas"]["ApiUserEventTypeViewForNdsGroup"];
+export type ApiUserEventViewForNdsGroup = components["schemas"]["ApiUserEventViewForNdsGroup"];
 export type AppServiceAlertView = components["schemas"]["AppServiceAlertView"];
+export type AppServiceEventTypeView = components["schemas"]["AppServiceEventTypeView"];
 export type AppServiceEventTypeViewAlertable = components["schemas"]["AppServiceEventTypeViewAlertable"];
+export type AppServiceEventView = components["schemas"]["AppServiceEventView"];
 export type AtlasOrganization = components["schemas"]["AtlasOrganization"];
+export type AtlasResourcePolicyAuditForNdsGroup = components["schemas"]["AtlasResourcePolicyAuditForNdsGroup"];
 export type AtlasSearchAnalyzer = components["schemas"]["AtlasSearchAnalyzer"];
 export type AtlasTenantClusterUpgradeRequest20240805 =
     components["schemas"]["AtlasTenantClusterUpgradeRequest20240805"];
+export type AutomationConfigEventTypeView = components["schemas"]["AutomationConfigEventTypeView"];
+export type AutomationConfigEventView = components["schemas"]["AutomationConfigEventView"];
 export type AzureAccountDetails = components["schemas"]["AzureAccountDetails"];
 export type AzureCloudProviderContainer = components["schemas"]["AzureCloudProviderContainer"];
 export type AzureCloudProviderSettings = components["schemas"]["AzureCloudProviderSettings"];
@@ -12091,6 +17374,10 @@ export type BaseCloudProviderInstanceSize = components["schemas"]["BaseCloudProv
 export type BaseStreamsRegion = components["schemas"]["BaseStreamsRegion"];
 export type BasicDbObject = components["schemas"]["BasicDBObject"];
 export type BiConnector = components["schemas"]["BiConnector"];
+export type BillingEventTypeViewForNdsGroup = components["schemas"]["BillingEventTypeViewForNdsGroup"];
+export type BillingEventViewForNdsGroup = components["schemas"]["BillingEventViewForNdsGroup"];
+export type ChartsAudit = components["schemas"]["ChartsAudit"];
+export type ChartsAuditTypeView = components["schemas"]["ChartsAuditTypeView"];
 export type CloudCluster = components["schemas"]["CloudCluster"];
 export type CloudDatabaseUser = components["schemas"]["CloudDatabaseUser"];
 export type CloudGcpProviderSettings = components["schemas"]["CloudGCPProviderSettings"];
@@ -12119,6 +17406,8 @@ export type CloudProviderAccessFeatureUsageDataLakeFeatureId =
     components["schemas"]["CloudProviderAccessFeatureUsageDataLakeFeatureId"];
 export type CloudProviderAccessFeatureUsageExportSnapshotFeatureId =
     components["schemas"]["CloudProviderAccessFeatureUsageExportSnapshotFeatureId"];
+export type CloudProviderAccessFeatureUsageObjectStoragePrivateEndpointFeatureId =
+    components["schemas"]["CloudProviderAccessFeatureUsageObjectStoragePrivateEndpointFeatureId"];
 export type CloudProviderAccessFeatureUsagePushBasedLogExportFeatureId =
     components["schemas"]["CloudProviderAccessFeatureUsagePushBasedLogExportFeatureId"];
 export type CloudProviderAccessGcpServiceAccount = components["schemas"]["CloudProviderAccessGCPServiceAccount"];
@@ -12126,6 +17415,8 @@ export type CloudProviderAccessGcpServiceAccountRequest =
     components["schemas"]["CloudProviderAccessGCPServiceAccountRequest"];
 export type CloudProviderAccessGcpServiceAccountRequestUpdate =
     components["schemas"]["CloudProviderAccessGCPServiceAccountRequestUpdate"];
+export type CloudProviderAccessObjectStoragePrivateEndpointFeatureUsage =
+    components["schemas"]["CloudProviderAccessObjectStoragePrivateEndpointFeatureUsage"];
 export type CloudProviderAccessPushBasedLogExportFeatureUsage =
     components["schemas"]["CloudProviderAccessPushBasedLogExportFeatureUsage"];
 export type CloudProviderAccessRole = components["schemas"]["CloudProviderAccessRole"];
@@ -12144,8 +17435,10 @@ export type ClusterDescriptionConnectionStringsPrivateEndpoint =
     components["schemas"]["ClusterDescriptionConnectionStringsPrivateEndpoint"];
 export type ClusterDescriptionConnectionStringsPrivateEndpointEndpoint =
     components["schemas"]["ClusterDescriptionConnectionStringsPrivateEndpointEndpoint"];
+export type ClusterEventTypeViewForNdsGroup = components["schemas"]["ClusterEventTypeViewForNdsGroup"];
 export type ClusterEventTypeViewForNdsGroupAlertable =
     components["schemas"]["ClusterEventTypeViewForNdsGroupAlertable"];
+export type ClusterEventViewForNdsGroup = components["schemas"]["ClusterEventViewForNdsGroup"];
 export type ClusterFlexProviderSettings = components["schemas"]["ClusterFlexProviderSettings"];
 export type ClusterFreeAutoScaling = components["schemas"]["ClusterFreeAutoScaling"];
 export type ClusterFreeProviderSettings = components["schemas"]["ClusterFreeProviderSettings"];
@@ -12164,6 +17457,10 @@ export type CriteriaView = components["schemas"]["CriteriaView"];
 export type CustomCriteriaView = components["schemas"]["CustomCriteriaView"];
 export type DbRoleToExecute = components["schemas"]["DBRoleToExecute"];
 export type DailyScheduleView = components["schemas"]["DailyScheduleView"];
+export type DataExplorerAccessedEventTypeView = components["schemas"]["DataExplorerAccessedEventTypeView"];
+export type DataExplorerAccessedEventView = components["schemas"]["DataExplorerAccessedEventView"];
+export type DataExplorerEvent = components["schemas"]["DataExplorerEvent"];
+export type DataExplorerEventTypeView = components["schemas"]["DataExplorerEventTypeView"];
 export type DataLakeAtlasStoreInstance = components["schemas"]["DataLakeAtlasStoreInstance"];
 export type DataLakeAtlasStoreReadConcern = components["schemas"]["DataLakeAtlasStoreReadConcern"];
 export type DataLakeAtlasStoreReadPreference = components["schemas"]["DataLakeAtlasStoreReadPreference"];
@@ -12177,6 +17474,7 @@ export type DataLakeHttpStore = components["schemas"]["DataLakeHTTPStore"];
 export type DataLakeS3StoreSettings = components["schemas"]["DataLakeS3StoreSettings"];
 export type DataLakeStoreSettings = components["schemas"]["DataLakeStoreSettings"];
 export type DataMetricAlertView = components["schemas"]["DataMetricAlertView"];
+export type DataMetricEventView = components["schemas"]["DataMetricEventView"];
 export type DataMetricUnits = components["schemas"]["DataMetricUnits"];
 export type DataMetricValueView = components["schemas"]["DataMetricValueView"];
 export type DataProcessRegionView = components["schemas"]["DataProcessRegionView"];
@@ -12186,6 +17484,7 @@ export type DatadogLogIntegrationResponse = components["schemas"]["DatadogLogInt
 export type DateCriteriaView = components["schemas"]["DateCriteriaView"];
 export type DedicatedHardwareSpec20240805 = components["schemas"]["DedicatedHardwareSpec20240805"];
 export type DefaultAlertViewForNdsGroup = components["schemas"]["DefaultAlertViewForNdsGroup"];
+export type DefaultEventViewForNdsGroup = components["schemas"]["DefaultEventViewForNdsGroup"];
 export type DefaultScheduleView = components["schemas"]["DefaultScheduleView"];
 export type DiskBackupCopyPolicyItem = components["schemas"]["DiskBackupCopyPolicyItem"];
 export type DiskBackupOnDemandCopyPolicyItem = components["schemas"]["DiskBackupOnDemandCopyPolicyItem"];
@@ -12213,6 +17512,11 @@ export type EncryptionAtRest = components["schemas"]["EncryptionAtRest"];
 export type EnvelopedDropIndexSuggestionsResponse = components["schemas"]["EnvelopedDropIndexSuggestionsResponse"];
 export type EnvelopedPerformanceAdvisorResponse = components["schemas"]["EnvelopedPerformanceAdvisorResponse"];
 export type EnvelopedSchemaAdvisorResponse = components["schemas"]["EnvelopedSchemaAdvisorResponse"];
+export type EventBackfillRequest = components["schemas"]["EventBackfillRequest"];
+export type EventTypeForNdsGroup = components["schemas"]["EventTypeForNdsGroup"];
+export type EventViewForNdsGroup = components["schemas"]["EventViewForNdsGroup"];
+export type FtsIndexAuditTypeView = components["schemas"]["FTSIndexAuditTypeView"];
+export type FtsIndexAuditView = components["schemas"]["FTSIndexAuditView"];
 export type FieldViolation = components["schemas"]["FieldViolation"];
 export type Fields = components["schemas"]["Fields"];
 export type FlexBackupSettings20241113 = components["schemas"]["FlexBackupSettings20241113"];
@@ -12223,6 +17527,7 @@ export type FlexMetricAlert = components["schemas"]["FlexMetricAlert"];
 export type FlexMetricEventTypeViewAlertable = components["schemas"]["FlexMetricEventTypeViewAlertable"];
 export type FlexProviderSettings20241113 = components["schemas"]["FlexProviderSettings20241113"];
 export type FlexProviderSettingsCreate20241113 = components["schemas"]["FlexProviderSettingsCreate20241113"];
+export type ForNdsGroup = components["schemas"]["ForNdsGroup"];
 export type FreeComputeAutoScalingRules = components["schemas"]["FreeComputeAutoScalingRules"];
 export type GcpAccountDetails = components["schemas"]["GCPAccountDetails"];
 export type GcpCloudProviderContainer = components["schemas"]["GCPCloudProviderContainer"];
@@ -12236,14 +17541,19 @@ export type GcsLogIntegrationResponse = components["schemas"]["GcsLogIntegration
 export type GoogleCloudKms = components["schemas"]["GoogleCloudKMS"];
 export type Group = components["schemas"]["Group"];
 export type GroupActiveUserResponse = components["schemas"]["GroupActiveUserResponse"];
+export type GroupPaginatedEventView = components["schemas"]["GroupPaginatedEventView"];
 export type GroupPendingUserResponse = components["schemas"]["GroupPendingUserResponse"];
 export type GroupRoleAssignment = components["schemas"]["GroupRoleAssignment"];
 export type GroupUserResponse = components["schemas"]["GroupUserResponse"];
 export type HardwareSpec20240805 = components["schemas"]["HardwareSpec20240805"];
 export type Header = components["schemas"]["Header"];
 export type HostAlertViewForNdsGroup = components["schemas"]["HostAlertViewForNdsGroup"];
+export type HostEventTypeViewForNdsGroup = components["schemas"]["HostEventTypeViewForNdsGroup"];
 export type HostEventTypeViewForNdsGroupAlertable = components["schemas"]["HostEventTypeViewForNdsGroupAlertable"];
+export type HostEventViewForNdsGroup = components["schemas"]["HostEventViewForNdsGroup"];
 export type HostMetricAlert = components["schemas"]["HostMetricAlert"];
+export type HostMetricEvent = components["schemas"]["HostMetricEvent"];
+export type HostMetricEventTypeView = components["schemas"]["HostMetricEventTypeView"];
 export type HostMetricEventTypeViewAlertable = components["schemas"]["HostMetricEventTypeViewAlertable"];
 export type HostMetricValue = components["schemas"]["HostMetricValue"];
 export type LegacyAtlasCluster = components["schemas"]["LegacyAtlasCluster"];
@@ -12251,13 +17561,41 @@ export type LegacyAtlasTenantClusterUpgradeRequest = components["schemas"]["Lega
 export type LegacyRegionsConfig = components["schemas"]["LegacyRegionsConfig"];
 export type LegacyReplicationSpec = components["schemas"]["LegacyReplicationSpec"];
 export type Link = components["schemas"]["Link"];
+export type LinkAtlas = components["schemas"]["Link_Atlas"];
 export type LogIntegrationRequest = components["schemas"]["LogIntegrationRequest"];
 export type LogIntegrationResponse = components["schemas"]["LogIntegrationResponse"];
+export type MeasurementDiskPartition = components["schemas"]["MeasurementDiskPartition"];
+export type MeasurementsCollStatsLatencyCluster = components["schemas"]["MeasurementsCollStatsLatencyCluster"];
+export type MeasurementsIndexes = components["schemas"]["MeasurementsIndexes"];
+export type MesurementsDatabase = components["schemas"]["MesurementsDatabase"];
+export type MetricDataPoint = components["schemas"]["MetricDataPoint"];
+export type MetricDataPointAtlas = components["schemas"]["MetricDataPoint_Atlas"];
+export type MetricsMeasurement = components["schemas"]["MetricsMeasurement"];
+export type MetricsMeasurementAtlas = components["schemas"]["MetricsMeasurement_Atlas"];
+export type MongoDbAccessLogs = components["schemas"]["MongoDBAccessLogs"];
+export type MongoDbAccessLogsList = components["schemas"]["MongoDBAccessLogsList"];
 export type MonthlyScheduleView = components["schemas"]["MonthlyScheduleView"];
+export type NdsAuditTypeViewForNdsGroup = components["schemas"]["NDSAuditTypeViewForNdsGroup"];
+export type NdsAuditViewForNdsGroup = components["schemas"]["NDSAuditViewForNdsGroup"];
+export type NdsAutoScalingAuditTypeViewForNdsGroup = components["schemas"]["NDSAutoScalingAuditTypeViewForNdsGroup"];
+export type NdsAutoScalingAuditViewForNdsGroup = components["schemas"]["NDSAutoScalingAuditViewForNdsGroup"];
+export type NdsServerlessInstanceAuditTypeView = components["schemas"]["NDSServerlessInstanceAuditTypeView"];
+export type NdsServerlessInstanceAuditView = components["schemas"]["NDSServerlessInstanceAuditView"];
+export type NdsTenantEndpointAuditTypeView = components["schemas"]["NDSTenantEndpointAuditTypeView"];
+export type NdsTenantEndpointAuditView = components["schemas"]["NDSTenantEndpointAuditView"];
 export type NetworkPermissionEntry = components["schemas"]["NetworkPermissionEntry"];
 export type NumberMetricAlertView = components["schemas"]["NumberMetricAlertView"];
+export type NumberMetricEventView = components["schemas"]["NumberMetricEventView"];
 export type NumberMetricUnits = components["schemas"]["NumberMetricUnits"];
 export type NumberMetricValueView = components["schemas"]["NumberMetricValueView"];
+export type ObjectStoragePrivateEndpointAwsRequest = components["schemas"]["ObjectStoragePrivateEndpointAWSRequest"];
+export type ObjectStoragePrivateEndpointAwsResponse = components["schemas"]["ObjectStoragePrivateEndpointAWSResponse"];
+export type ObjectStoragePrivateEndpointAzureRequest =
+    components["schemas"]["ObjectStoragePrivateEndpointAzureRequest"];
+export type ObjectStoragePrivateEndpointAzureResponse =
+    components["schemas"]["ObjectStoragePrivateEndpointAzureResponse"];
+export type ObjectStoragePrivateEndpointRequest = components["schemas"]["ObjectStoragePrivateEndpointRequest"];
+export type ObjectStoragePrivateEndpointResponse = components["schemas"]["ObjectStoragePrivateEndpointResponse"];
 export type OnlineArchiveSchedule = components["schemas"]["OnlineArchiveSchedule"];
 export type OrgActiveUserResponse = components["schemas"]["OrgActiveUserResponse"];
 export type OrgGroup = components["schemas"]["OrgGroup"];
@@ -12282,7 +17620,10 @@ export type PaginatedApiStreamsStreamProcessorWithStatsView =
 export type PaginatedApiStreamsTenantView = components["schemas"]["PaginatedApiStreamsTenantView"];
 export type PaginatedAtlasGroupView = components["schemas"]["PaginatedAtlasGroupView"];
 export type PaginatedClusterDescription20240805 = components["schemas"]["PaginatedClusterDescription20240805"];
+export type PaginatedDatabaseView = components["schemas"]["PaginatedDatabaseView"];
+export type PaginatedDiskPartitionView = components["schemas"]["PaginatedDiskPartitionView"];
 export type PaginatedFlexClusters20241113 = components["schemas"]["PaginatedFlexClusters20241113"];
+export type PaginatedHostViewAtlas = components["schemas"]["PaginatedHostView_Atlas"];
 export type PaginatedNetworkAccessView = components["schemas"]["PaginatedNetworkAccessView"];
 export type PaginatedOrgGroupView = components["schemas"]["PaginatedOrgGroupView"];
 export type PaginatedOrganizationView = components["schemas"]["PaginatedOrganizationView"];
@@ -12294,17 +17635,24 @@ export type PerformanceAdvisorShape = components["schemas"]["PerformanceAdvisorS
 export type PerformanceAdvisorSlowQuery = components["schemas"]["PerformanceAdvisorSlowQuery"];
 export type PerformanceAdvisorSlowQueryList = components["schemas"]["PerformanceAdvisorSlowQueryList"];
 export type PerformanceAdvisorSlowQueryMetrics = components["schemas"]["PerformanceAdvisorSlowQueryMetrics"];
+export type Principal = components["schemas"]["Principal"];
 export type QueryStatsCollectionRateLimitedResponse = components["schemas"]["QueryStatsCollectionRateLimitedResponse"];
 export type QueryStatsCollectionResponse = components["schemas"]["QueryStatsCollectionResponse"];
 export type QueryStatsCollectionSampledResponse = components["schemas"]["QueryStatsCollectionSampledResponse"];
+export type QueryStatsSummary = components["schemas"]["QueryStatsSummary"];
+export type QueryStatsSummaryListResponse = components["schemas"]["QueryStatsSummaryListResponse"];
 export type RawMetricAlertView = components["schemas"]["RawMetricAlertView"];
+export type RawMetricEventView = components["schemas"]["RawMetricEventView"];
 export type RawMetricUnits = components["schemas"]["RawMetricUnits"];
 export type RawMetricValueView = components["schemas"]["RawMetricValueView"];
 export type RegionSpec = components["schemas"]["RegionSpec"];
 export type ReplicaSetAlertViewForNdsGroup = components["schemas"]["ReplicaSetAlertViewForNdsGroup"];
+export type ReplicaSetEventTypeViewForNdsGroup = components["schemas"]["ReplicaSetEventTypeViewForNdsGroup"];
 export type ReplicaSetEventTypeViewForNdsGroupAlertable =
     components["schemas"]["ReplicaSetEventTypeViewForNdsGroupAlertable"];
 export type ReplicationSpec20240805 = components["schemas"]["ReplicationSpec20240805"];
+export type ResourceEventTypeView = components["schemas"]["ResourceEventTypeView"];
+export type ResourceEventViewForNdsGroup = components["schemas"]["ResourceEventViewForNdsGroup"];
 export type ResourcePolicyReference = components["schemas"]["ResourcePolicyReference"];
 export type ResourceTag = components["schemas"]["ResourceTag"];
 export type S3LogIntegrationRequest = components["schemas"]["S3LogIntegrationRequest"];
@@ -12316,6 +17664,8 @@ export type SchemaAdvisorResponse = components["schemas"]["SchemaAdvisorResponse
 export type SchemaAdvisorTriggerDetails = components["schemas"]["SchemaAdvisorTriggerDetails"];
 export type SchemaRegistryAuthentication = components["schemas"]["SchemaRegistryAuthentication"];
 export type SearchAutoMigration = components["schemas"]["SearchAutoMigration"];
+export type SearchDeploymentAuditTypeView = components["schemas"]["SearchDeploymentAuditTypeView"];
+export type SearchDeploymentAuditView = components["schemas"]["SearchDeploymentAuditView"];
 export type SearchHostStatusDetail = components["schemas"]["SearchHostStatusDetail"];
 export type SearchIndex = components["schemas"]["SearchIndex"];
 export type SearchIndexCreateRequest = components["schemas"]["SearchIndexCreateRequest"];
@@ -12330,6 +17680,8 @@ export type SearchTypeSets = components["schemas"]["SearchTypeSets"];
 export type ServerlessAwsTenantEndpointUpdate = components["schemas"]["ServerlessAWSTenantEndpointUpdate"];
 export type ServerlessAzureTenantEndpointUpdate = components["schemas"]["ServerlessAzureTenantEndpointUpdate"];
 export type ServerlessTenantEndpointUpdate = components["schemas"]["ServerlessTenantEndpointUpdate"];
+export type ServiceAccountEventTypeViewForNdsGroup = components["schemas"]["ServiceAccountEventTypeViewForNdsGroup"];
+export type ServiceAccountGroupEvents = components["schemas"]["ServiceAccountGroupEvents"];
 export type ShardingRecommendation = components["schemas"]["ShardingRecommendation"];
 export type ShardingRecommendationAddShards = components["schemas"]["ShardingRecommendationAddShards"];
 export type ShardingRecommendationShardCluster = components["schemas"]["ShardingRecommendationShardCluster"];
@@ -12340,6 +17692,8 @@ export type SplunkLogIntegrationResponse = components["schemas"]["SplunkLogInteg
 export type StorageConfig = components["schemas"]["StorageConfig"];
 export type StreamConfig = components["schemas"]["StreamConfig"];
 export type StreamProcessorAlertViewForNdsGroup = components["schemas"]["StreamProcessorAlertViewForNdsGroup"];
+export type StreamProcessorEventTypeViewForNdsGroup = components["schemas"]["StreamProcessorEventTypeViewForNdsGroup"];
+export type StreamProcessorEventViewForNdsGroup = components["schemas"]["StreamProcessorEventViewForNdsGroup"];
 export type StreamsAwsConnectionConfig = components["schemas"]["StreamsAWSConnectionConfig"];
 export type StreamsAwsKinesisDataStreamsConnection = components["schemas"]["StreamsAWSKinesisDataStreamsConnection"];
 export type StreamsAwsLambdaConnection = components["schemas"]["StreamsAWSLambdaConnection"];
@@ -12353,6 +17707,8 @@ export type StreamsDataProcessRegion = components["schemas"]["StreamsDataProcess
 export type StreamsDatabricksAuthentication = components["schemas"]["StreamsDatabricksAuthentication"];
 export type StreamsDatabricksConnectionConfig = components["schemas"]["StreamsDatabricksConnectionConfig"];
 export type StreamsDatabricksUnityCatalogConnection = components["schemas"]["StreamsDatabricksUnityCatalogConnection"];
+export type StreamsEventTypeViewForNdsGroup = components["schemas"]["StreamsEventTypeViewForNdsGroup"];
+export type StreamsEventViewForNdsGroup = components["schemas"]["StreamsEventViewForNdsGroup"];
 export type StreamsFailoverClusterConnection = components["schemas"]["StreamsFailoverClusterConnection"];
 export type StreamsFailoverConnection = components["schemas"]["StreamsFailoverConnection"];
 export type StreamsFailoverKafkaConnection = components["schemas"]["StreamsFailoverKafkaConnection"];
@@ -12390,6 +17746,8 @@ export type StreamsTenantUpdateRequest = components["schemas"]["StreamsTenantUpd
 export type SynonymMappingStatusDetail = components["schemas"]["SynonymMappingStatusDetail"];
 export type SynonymMappingStatusDetailMap = components["schemas"]["SynonymMappingStatusDetailMap"];
 export type SynonymSource = components["schemas"]["SynonymSource"];
+export type TeamEventTypeViewForNdsGroup = components["schemas"]["TeamEventTypeViewForNdsGroup"];
+export type TeamEventViewForNdsGroup = components["schemas"]["TeamEventViewForNdsGroup"];
 export type TenantHardwareSpec20240805 = components["schemas"]["TenantHardwareSpec20240805"];
 export type TenantRegionConfig20240805 = components["schemas"]["TenantRegionConfig20240805"];
 export type TenantWithSampleConnections = components["schemas"]["TenantWithSampleConnections"];
@@ -12399,6 +17757,7 @@ export type TextSearchIndexDefinition = components["schemas"]["TextSearchIndexDe
 export type TextSearchIndexResponse = components["schemas"]["TextSearchIndexResponse"];
 export type TextSearchIndexStatusDetail = components["schemas"]["TextSearchIndexStatusDetail"];
 export type TimeMetricAlertView = components["schemas"]["TimeMetricAlertView"];
+export type TimeMetricEventView = components["schemas"]["TimeMetricEventView"];
 export type TimeMetricUnits = components["schemas"]["TimeMetricUnits"];
 export type TimeMetricValueView = components["schemas"]["TimeMetricValueView"];
 export type TokenFilterEnglishPossessive = components["schemas"]["TokenFilterEnglishPossessive"];
@@ -12408,6 +17767,8 @@ export type TokenFilterSpanishPluralStemming = components["schemas"]["TokenFilte
 export type TokenFilterStempel = components["schemas"]["TokenFilterStempel"];
 export type TokenFilterWordDelimiterGraph = components["schemas"]["TokenFilterWordDelimiterGraph"];
 export type TokenFilterkStemming = components["schemas"]["TokenFilterkStemming"];
+export type UserEventTypeViewForNdsGroup = components["schemas"]["UserEventTypeViewForNdsGroup"];
+export type UserEventViewForNdsGroup = components["schemas"]["UserEventViewForNdsGroup"];
 export type UserScope = components["schemas"]["UserScope"];
 export type VpcPeeringActionChallenge = components["schemas"]["VPCPeeringActionChallenge"];
 export type VectorSearchHostStatusDetail = components["schemas"]["VectorSearchHostStatusDetail"];
@@ -12421,6 +17782,7 @@ export type CharFilterhtmlStrip = components["schemas"]["charFilterhtmlStrip"];
 export type CharFiltericuNormalize = components["schemas"]["charFiltericuNormalize"];
 export type CharFiltermapping = components["schemas"]["charFiltermapping"];
 export type CharFilterpersian = components["schemas"]["charFilterpersian"];
+export type Raw = components["schemas"]["raw"];
 export type TokenFilterasciiFolding = components["schemas"]["tokenFilterasciiFolding"];
 export type TokenFilterdaitchMokotoffSoundex = components["schemas"]["tokenFilterdaitchMokotoffSoundex"];
 export type TokenFilteredgeGram = components["schemas"]["tokenFilteredgeGram"];
@@ -12450,15 +17812,24 @@ export type ResponseForbiddenOrResourcePolicyViolation = components["responses"]
 export type ResponseInternalServerError = components["responses"]["internalServerError"];
 export type ResponseNotFound = components["responses"]["notFound"];
 export type ResponsePaymentRequired = components["responses"]["paymentRequired"];
+export type ResponseServiceUnavailable = components["responses"]["serviceUnavailable"];
 export type ResponseTooManyRequests = components["responses"]["tooManyRequests"];
 export type ResponseUnauthorized = components["responses"]["unauthorized"];
+export type ParameterCollectionName = components["parameters"]["collectionName"];
+export type ParameterDatabaseName = components["parameters"]["databaseName"];
+export type ParameterEnd = components["parameters"]["end"];
 export type ParameterEnvelope = components["parameters"]["envelope"];
+export type ParameterGranularity = components["parameters"]["granularity"];
 export type ParameterGroupId = components["parameters"]["groupId"];
 export type ParameterIncludeCount = components["parameters"]["includeCount"];
+export type ParameterIndexName = components["parameters"]["indexName"];
 export type ParameterItemsPerPage = components["parameters"]["itemsPerPage"];
 export type ParameterOrgId = components["parameters"]["orgId"];
 export type ParameterPageNum = components["parameters"]["pageNum"];
+export type ParameterPeriod = components["parameters"]["period"];
 export type ParameterPretty = components["parameters"]["pretty"];
+export type ParameterProcessId = components["parameters"]["processId"];
+export type ParameterStart = components["parameters"]["start"];
 export type HeaderHeaderRateLimitLimit = components["headers"]["HeaderRateLimitLimit"];
 export type HeaderHeaderRateLimitRemaining = components["headers"]["HeaderRateLimitRemaining"];
 export type HeaderHeaderRetryAfter = components["headers"]["HeaderRetryAfter"];
@@ -13041,7 +18412,7 @@ export interface operations {
             400: components["responses"]["badRequest"];
             401: components["responses"]["unauthorized"];
             402: components["responses"]["paymentRequired"];
-            403: components["responses"]["forbidden"];
+            403: components["responses"]["forbiddenOrResourcePolicyViolation"];
             404: components["responses"]["notFound"];
             409: components["responses"]["conflict"];
             429: components["responses"]["tooManyRequests"];
@@ -13088,7 +18459,7 @@ export interface operations {
             400: components["responses"]["badRequest"];
             401: components["responses"]["unauthorized"];
             402: components["responses"]["paymentRequired"];
-            403: components["responses"]["forbidden"];
+            403: components["responses"]["forbiddenOrResourcePolicyViolation"];
             404: components["responses"]["notFound"];
             409: components["responses"]["conflict"];
             429: components["responses"]["tooManyRequests"];
@@ -13278,6 +18649,7 @@ export interface operations {
             404: components["responses"]["notFound"];
             429: components["responses"]["tooManyRequests"];
             500: components["responses"]["internalServerError"];
+            503: components["responses"]["serviceUnavailable"];
         };
     };
     listGroupClusterPerformanceAdvisorSchemaAdvice: {
@@ -13374,6 +18746,224 @@ export interface operations {
             401: components["responses"]["unauthorized"];
             403: components["responses"]["forbidden"];
             404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    listGroupClusterQueryShapeInsightSummaries: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Date and time from which to retrieve query shape statistics. This parameter expresses its value in the number of milliseconds that have elapsed since the [UNIX epoch](https://en.wikipedia.org/wiki/Unix_time).
+                 *
+                 *     - If you don't specify the **until** parameter, the endpoint returns data covering from the **since** value and the current time.
+                 *     - If you specify neither the **since** nor the **until** parameters, the endpoint returns data from the previous 24 hours.
+                 */
+                since?: number;
+                /**
+                 * @description Date and time up until which to retrieve query shape statistics. This parameter expresses its value in the number of milliseconds that have elapsed since the [UNIX epoch](https://en.wikipedia.org/wiki/Unix_time).
+                 *
+                 *     - If you specify the **until** parameter, you must specify the **since** parameter.
+                 *     - If you specify neither the **since** nor the **until** parameters, the endpoint returns data from the previous 24 hours.
+                 */
+                until?: number;
+                /** @description Process IDs from which to retrieve query shape statistics. A `processId` is a combination of host and port that serves the MongoDB process. The host must be the hostname, FQDN, IPv4 address, or IPv6 address of the host that runs the MongoDB process (`mongod` or `mongos`). The port must be the IANA port on which the MongoDB process listens for requests. To include multiple `processId`, pass the parameter multiple times delimited with an ampersand (`&`) between each `processId`. */
+                processIds?: string[];
+                /** @description Namespaces from which to retrieve query shape statistics. A namespace consists of one database and one collection resource written as `.`: `<database>.<collection>`. To include multiple namespaces, pass the parameter multiple times delimited with an ampersand (`&`) between each namespace. Omit this parameter to return results for all namespaces. */
+                namespaces?: string[];
+                /** @description Retrieve query shape statistics matching specified MongoDB commands. To include multiple commands, pass the parameter multiple times delimited with an ampersand (`&`) between each command. The currently supported parameters are: find, distinct, aggregate, count, insert, update, and delete. The insert, update, and delete commands return results only for clusters running MongoDB 9.0 or later with write query shape statistics enabled for the project. Omit this parameter to return results for all supported commands. */
+                commands?: ("find" | "distinct" | "aggregate" | "count" | "insert" | "update" | "delete")[];
+                /** @description Maximum number of query statistic summaries to return. */
+                nSummaries?: number;
+                /** @description Query shape statistics data series to retrieve. A series represents a specific metric about query execution. To include multiple series, pass the parameter multiple times delimited with an ampersand (`&`) between each series. Omit this parameter to return results for all available series. The `P50_EXECUTION_TIME`, `P90_EXECUTION_TIME`, and `P99_EXECUTION_TIME` series are deprecated as the values they report may be inaccurate. They will be removed in a future release. */
+                series?: (
+                    | "TOTAL_EXECUTION_TIME"
+                    | "AVG_EXECUTION_TIME"
+                    | "EXECUTION_COUNT"
+                    | "KEYS_EXAMINED"
+                    | "DOCS_EXAMINED"
+                    | "DOCS_RETURNED"
+                    | "TOTAL_TIME_TO_RESPONSE"
+                    | "AVG_TIME_TO_RESPONSE"
+                    | "BYTES_READ"
+                    | "CPU_TIME"
+                    | "KEYS_EXAMINED_RETURNED"
+                    | "DOCS_EXAMINED_RETURNED"
+                    | "LAST_EXECUTION_TIME"
+                    | "P50_EXECUTION_TIME"
+                    | "P90_EXECUTION_TIME"
+                    | "P99_EXECUTION_TIME"
+                    | "DOCS_MATCHED"
+                    | "DOCS_MODIFIED"
+                    | "DOCS_UPSERTED"
+                    | "DOCS_DELETED"
+                    | "DOCS_INSERTED"
+                    | "KEYS_INSERTED"
+                    | "KEYS_DELETED"
+                )[];
+                /** @description A list of SHA256 hashes of desired query shapes, output by MongoDB commands like `$queryStats` and $explain or slow query logs. To include multiple series, pass the parameter multiple times delimited with an ampersand (`&`) between each series. Omit this parameter to return results for all available series. */
+                queryShapeHashes?: string[];
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Human-readable label that identifies the cluster. */
+                clusterName: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2025-03-12+json": components["schemas"]["QueryStatsSummaryListResponse"];
+                };
+            };
+            400: components["responses"]["badRequest"];
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    listGroupClusterCollStatMeasurements: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description List that contains the metrics that you want to retrieve for the associated data series. If you don't set this parameter, this resource returns data series for all Coll Stats Latency metrics. */
+                metrics?: (
+                    | "READS_OPS"
+                    | "READS_LATENCY"
+                    | "AVERAGE_READS_LATENCY"
+                    | "READS_P50_VALUE"
+                    | "READS_P95_VALUE"
+                    | "READS_P99_VALUE"
+                    | "WRITES_OPS"
+                    | "WRITES_LATENCY"
+                    | "AVERAGE_WRITES_LATENCY"
+                    | "WRITES_P50_VALUE"
+                    | "WRITES_P95_VALUE"
+                    | "WRITES_P99_VALUE"
+                    | "COMMANDS_OPS"
+                    | "COMMANDS_LATENCY"
+                    | "AVERAGE_COMMANDS_LATENCY"
+                    | "COMMANDS_P50_VALUE"
+                    | "COMMANDS_P95_VALUE"
+                    | "COMMANDS_P99_VALUE"
+                    | "TOTAL_OPS"
+                    | "TOTAL_LATENCY"
+                    | "AVERAGE_TOTAL_OPS_LATENCY"
+                    | "TOTAL_OPS_P50_VALUE"
+                    | "TOTAL_OPS_P95_VALUE"
+                    | "TOTAL_OPS_P99_VALUE"
+                )[];
+                /** @description Date and time when MongoDB Cloud begins reporting the metrics. This parameter expresses its value in the ISO 8601 timestamp format in UTC. Include this parameter when you do not set **period**. */
+                start?: components["parameters"]["start"];
+                /** @description Date and time when MongoDB Cloud stops reporting the metrics. This parameter expresses its value in the ISO 8601 timestamp format in UTC. Include this parameter when you do not set **period**. */
+                end?: components["parameters"]["end"];
+                /** @description Duration over which Atlas reports the metrics. This parameter expresses its value in the ISO 8601 duration format in UTC. Include this parameter when you do not set **start** and **end**. */
+                period?: components["parameters"]["period"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Human-readable label that identifies the cluster to retrieve metrics for. */
+                clusterName: string;
+                /** @description Human-readable label that identifies the cluster topology to retrieve metrics for. */
+                clusterView: "PRIMARY" | "SECONDARY" | "INDIVIDUAL_PROCESS";
+                /** @description Human-readable label that identifies the database. */
+                databaseName: components["parameters"]["databaseName"];
+                /** @description Human-readable label that identifies the collection. */
+                collectionName: components["parameters"]["collectionName"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-11-15+json": components["schemas"]["MeasurementsCollStatsLatencyCluster"];
+                };
+            };
+            400: components["responses"]["badRequest"];
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    downloadGroupClusterLog: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Specifies the date and time for the ending point of the range of log messages to retrieve, in the number of seconds that have elapsed since the UNIX epoch. This value will default to 24 hours after the start date. If the start date is also unspecified, the value will default to the time of the request. */
+                endDate?: number;
+                /** @description Specifies the date and time for the starting point of the range of log messages to retrieve, in the number of seconds that have elapsed since the UNIX epoch. This value will default to 24 hours prior to the end date. If the end date is also unspecified, the value will default to 24 hours prior to the time of the request. */
+                startDate?: number;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Human-readable label that identifies the host that stores the log files that you want to download. */
+                hostName: string;
+                /** @description Human-readable label that identifies the log file that you want to return. To return audit logs, enable *Database Auditing* for the specified project. */
+                logName: "mongodb" | "mongos" | "mongodb-audit-log" | "mongos-audit-log";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-02-01+gzip": string;
+                };
+            };
+            400: components["responses"]["badRequest"];
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            409: components["responses"]["conflict"];
             429: components["responses"]["tooManyRequests"];
             500: components["responses"]["internalServerError"];
         };
@@ -13498,8 +19088,8 @@ export interface operations {
                  *     | x.509 | `x509Type` | `MANAGED` | [RFC 2253](https://tools.ietf.org/html/2253) Distinguished Name |
                  *     | LDAP | `ldapAuthType` | `USER` | [RFC 2253](https://tools.ietf.org/html/2253) Distinguished Name |
                  *     | LDAP | `ldapAuthType` | `GROUP` | [RFC 2253](https://tools.ietf.org/html/2253) Distinguished Name |
-                 *     | OIDC Workforce | `oidcAuthType` | `IDP_GROUP` | Atlas OIDC IdP ID (found in federation settings), followed by a '/', followed by the IdP group name |
-                 *     | OIDC Workload | `oidcAuthType` | `USER` | Atlas OIDC IdP ID (found in federation settings), followed by a '/', followed by the IdP user name |
+                 *     | OIDC Workforce or Workload | `oidcAuthType` | `IDP_GROUP` | Atlas OIDC IdP ID (found in federation settings), followed by a '/', followed by a group identifier from the IdP's configured `groupsClaim`. Use when the IdP's `authorizationType` is `GROUP`. The groups claim can be a custom claim, such as `roles`. |
+                 *     | OIDC Workforce or Workload | `oidcAuthType` | `USER` | Atlas OIDC IdP ID (found in federation settings), followed by a '/', followed by a user identifier from the IdP's configured `userClaim`. Use when the IdP's `authorizationType` is `USER`. |
                  *     | SCRAM-SHA | `awsIAMType`, `x509Type`, `ldapAuthType`, `oidcAuthType` | `NONE` | Alphanumeric string |
                  */
                 username: string;
@@ -13517,6 +19107,109 @@ export interface operations {
                 };
                 content: {
                     "application/vnd.atlas.2023-01-01+json": unknown;
+                };
+            };
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    getGroupDbAccessHistoryCluster: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+                /** @description Flag that indicates whether the response returns the successful authentication attempts only. */
+                authResult?: boolean;
+                /** @description Date and time when to stop retrieving database history. If you specify **end**, you must also specify **start**. This parameter uses UNIX epoch time in milliseconds. */
+                end?: number;
+                /** @description One Internet Protocol address that attempted to authenticate with the database. */
+                ipAddress?: string;
+                /** @description Maximum number of lines from the log to return. */
+                nLogs?: number;
+                /** @description Date and time when MongoDB Cloud begins retrieving database history. If you specify **start**, you must also specify **end**. This parameter uses UNIX epoch time in milliseconds. */
+                start?: number;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Human-readable label that identifies the cluster. */
+                clusterName: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["MongoDBAccessLogsList"];
+                };
+            };
+            400: components["responses"]["badRequest"];
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    getGroupDbAccessHistoryProcess: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+                /** @description Flag that indicates whether the response returns the successful authentication attempts only. */
+                authResult?: boolean;
+                /** @description Date and time when to stop retrieving database history. If you specify **end**, you must also specify **start**. This parameter uses UNIX epoch time in milliseconds. */
+                end?: number;
+                /** @description One Internet Protocol address that attempted to authenticate with the database. */
+                ipAddress?: string;
+                /** @description Maximum number of lines from the log to return. */
+                nLogs?: number;
+                /** @description Date and time when MongoDB Cloud begins retrieving database history. If you specify **start**, you must also specify **end**. This parameter uses UNIX epoch time in milliseconds. */
+                start?: number;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Fully qualified domain name or IP address of the MongoDB host that stores the log files that you want to download. */
+                hostname: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["MongoDBAccessLogsList"];
                 };
             };
             401: components["responses"]["unauthorized"];
@@ -13617,6 +19310,72 @@ export interface operations {
             403: components["responses"]["forbiddenOrResourcePolicyViolation"];
             404: components["responses"]["notFound"];
             409: components["responses"]["conflict"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    listGroupEvents: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether MongoDB Cloud calculates the total number of items for the response. When set to `false`, MongoDB Cloud may skip an additional count operation. The response may still include `totalCount` when the count is available without additional calculation. */
+                includeCount?: components["parameters"]["includeCount"];
+                /** @description Number of items that the response returns per page. */
+                itemsPerPage?: components["parameters"]["itemsPerPage"];
+                /** @description Number of the page that displays the current set of the total objects that the response returns. */
+                pageNum?: components["parameters"]["pageNum"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+                /** @description Human-readable label that identifies the cluster. */
+                clusterNames?: string[];
+                /**
+                 * @description Category of incident recorded at this moment in time.
+                 *
+                 *     **IMPORTANT**: The complete list of event type values changes frequently.
+                 */
+                eventType?: components["schemas"]["EventTypeForNdsGroup"][];
+                /**
+                 * @description Category of event that you would like to exclude from query results, such as `CLUSTER_CREATED`.
+                 *
+                 *     **IMPORTANT**: Event type names change frequently. Verify that you specify the event type correctly by checking the complete list of event types.
+                 */
+                excludedEventType?: components["schemas"]["EventTypeForNdsGroup"][];
+                /** @description Flag that indicates whether to include the raw document in the output. The raw document contains additional meta information about the event. */
+                includeRaw?: boolean;
+                /** @description Date and time from when MongoDB Cloud stops returning events. This parameter uses the ISO 8601 timestamp format in UTC. */
+                maxDate?: string;
+                /** @description Date and time from when MongoDB Cloud starts returning events. This parameter uses the ISO 8601 timestamp format in UTC. */
+                minDate?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["GroupPaginatedEventView"];
+                };
+            };
+            400: components["responses"]["badRequest"];
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
             429: components["responses"]["tooManyRequests"];
             500: components["responses"]["internalServerError"];
         };
@@ -13843,6 +19602,574 @@ export interface operations {
             403: components["responses"]["forbiddenOrResourcePolicyViolation"];
             404: components["responses"]["notFound"];
             409: components["responses"]["conflict"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    getGroupHostFtsMetricIndexMeasurements: {
+        parameters: {
+            query: {
+                /** @description Duration that specifies the interval at which Atlas reports the metrics. This parameter expresses its value in the ISO 8601 duration format in UTC. */
+                granularity: components["parameters"]["granularity"];
+                /** @description Duration over which Atlas reports the metrics. This parameter expresses its value in the ISO 8601 duration format in UTC. Include this parameter when you do not set **start** and **end**. */
+                period?: components["parameters"]["period"];
+                /** @description Date and time when MongoDB Cloud begins reporting the metrics. This parameter expresses its value in the ISO 8601 timestamp format in UTC. Include this parameter when you do not set **period**. */
+                start?: components["parameters"]["start"];
+                /** @description Date and time when MongoDB Cloud stops reporting the metrics. This parameter expresses its value in the ISO 8601 timestamp format in UTC. Include this parameter when you do not set **period**. */
+                end?: components["parameters"]["end"];
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description List that contains the measurements that MongoDB Atlas reports for the associated data series. */
+                metrics: (
+                    | "INDEX_SIZE_ON_DISK"
+                    | "NUMBER_OF_DELETES"
+                    | "NUMBER_OF_ERROR_QUERIES"
+                    | "NUMBER_OF_GETMORE_COMMANDS"
+                    | "NUMBER_OF_INDEX_FIELDS"
+                    | "NUMBER_OF_INSERTS"
+                    | "NUMBER_OF_SUCCESS_QUERIES"
+                    | "NUMBER_OF_UPDATES"
+                    | "REPLICATION_LAG"
+                    | "TOTAL_NUMBER_OF_QUERIES"
+                )[];
+            };
+            header?: never;
+            path: {
+                /** @description Combination of hostname and IANA port that serves the MongoDB process. The host must be the hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (mongod or mongos). The port must be the IANA port on which the MongoDB process listens for requests. */
+                processId: components["parameters"]["processId"];
+                /** @description Human-readable label that identifies the index. */
+                indexName: components["parameters"]["indexName"];
+                /** @description Human-readable label that identifies the database. */
+                databaseName: components["parameters"]["databaseName"];
+                /** @description Human-readable label that identifies the collection. */
+                collectionName: components["parameters"]["collectionName"];
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["MeasurementsIndexes"];
+                };
+            };
+            400: components["responses"]["badRequest"];
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    listGroupProcesses: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether MongoDB Cloud calculates the total number of items for the response. When set to `false`, MongoDB Cloud may skip an additional count operation. The response may still include `totalCount` when the count is available without additional calculation. */
+                includeCount?: components["parameters"]["includeCount"];
+                /** @description Number of items that the response returns per page. */
+                itemsPerPage?: components["parameters"]["itemsPerPage"];
+                /** @description Number of the page that displays the current set of the total objects that the response returns. */
+                pageNum?: components["parameters"]["pageNum"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["PaginatedHostView_Atlas"];
+                };
+            };
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    listGroupProcessDatabases: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether MongoDB Cloud calculates the total number of items for the response. When set to `false`, MongoDB Cloud may skip an additional count operation. The response may still include `totalCount` when the count is available without additional calculation. */
+                includeCount?: components["parameters"]["includeCount"];
+                /** @description Number of items that the response returns per page. */
+                itemsPerPage?: components["parameters"]["itemsPerPage"];
+                /** @description Number of the page that displays the current set of the total objects that the response returns. */
+                pageNum?: components["parameters"]["pageNum"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Combination of hostname and Internet Assigned Numbers Authority (IANA) port that serves the MongoDB process. The host must be the hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (`mongod`). The port must be the IANA port on which the MongoDB process listens for requests. */
+                processId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["PaginatedDatabaseView"];
+                };
+            };
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    getGroupProcessDatabaseMeasurements: {
+        parameters: {
+            query: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+                /** @description One or more types of measurement to request for this MongoDB process. If omitted, the resource returns all measurements. To specify multiple values for `m`, repeat the `m` parameter for each value. Specify measurements that apply to the specified host. MongoDB Cloud returns an error if you specified any invalid measurements. */
+                m?: (
+                    | "DATABASE_AVERAGE_OBJECT_SIZE"
+                    | "DATABASE_COLLECTION_COUNT"
+                    | "DATABASE_DATA_SIZE"
+                    | "DATABASE_STORAGE_SIZE"
+                    | "DATABASE_INDEX_SIZE"
+                    | "DATABASE_INDEX_COUNT"
+                    | "DATABASE_EXTENT_COUNT"
+                    | "DATABASE_OBJECT_COUNT"
+                    | "DATABASE_VIEW_COUNT"
+                )[];
+                /** @description Duration that specifies the interval at which Atlas reports the metrics. This parameter expresses its value in the ISO 8601 duration format in UTC. */
+                granularity: components["parameters"]["granularity"];
+                /** @description Duration over which Atlas reports the metrics. This parameter expresses its value in the ISO 8601 duration format in UTC. Include this parameter when you do not set **start** and **end**. */
+                period?: components["parameters"]["period"];
+                /** @description Date and time when MongoDB Cloud begins reporting the metrics. This parameter expresses its value in the ISO 8601 timestamp format in UTC. Include this parameter when you do not set **period**. */
+                start?: components["parameters"]["start"];
+                /** @description Date and time when MongoDB Cloud stops reporting the metrics. This parameter expresses its value in the ISO 8601 timestamp format in UTC. Include this parameter when you do not set **period**. */
+                end?: components["parameters"]["end"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Human-readable label that identifies the database that the specified MongoDB process serves. */
+                databaseName: string;
+                /** @description Combination of hostname and Internet Assigned Numbers Authority (IANA) port that serves the MongoDB process. The host must be the hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (`mongod` or `mongos`). The port must be the IANA port on which the MongoDB process listens for requests. */
+                processId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["ApiMeasurementsGeneralView_Atlas"];
+                };
+            };
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    listGroupProcessDisks: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether MongoDB Cloud calculates the total number of items for the response. When set to `false`, MongoDB Cloud may skip an additional count operation. The response may still include `totalCount` when the count is available without additional calculation. */
+                includeCount?: components["parameters"]["includeCount"];
+                /** @description Number of items that the response returns per page. */
+                itemsPerPage?: components["parameters"]["itemsPerPage"];
+                /** @description Number of the page that displays the current set of the total objects that the response returns. */
+                pageNum?: components["parameters"]["pageNum"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Combination of hostname and Internet Assigned Numbers Authority (IANA) port that serves the MongoDB process. The host must be the hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (`mongod` or `mongos`). The port must be the IANA port on which the MongoDB process listens for requests. */
+                processId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["PaginatedDiskPartitionView"];
+                };
+            };
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    getGroupProcessDiskMeasurements: {
+        parameters: {
+            query: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+                /** @description One or more types of measurement to request for this MongoDB process. If omitted, the resource returns all measurements. To specify multiple values for `m`, repeat the `m` parameter for each value. Specify measurements that apply to the specified host. MongoDB Cloud returns an error if you specified any invalid measurements. */
+                m?: (
+                    | "DISK_PARTITION_IOPS_READ"
+                    | "MAX_DISK_PARTITION_IOPS_READ"
+                    | "DISK_PARTITION_IOPS_WRITE"
+                    | "MAX_DISK_PARTITION_IOPS_WRITE"
+                    | "DISK_PARTITION_IOPS_TOTAL"
+                    | "MAX_DISK_PARTITION_IOPS_TOTAL"
+                    | "DISK_PARTITION_LATENCY_READ"
+                    | "MAX_DISK_PARTITION_LATENCY_READ"
+                    | "DISK_PARTITION_LATENCY_WRITE"
+                    | "MAX_DISK_PARTITION_LATENCY_WRITE"
+                    | "DISK_PARTITION_SPACE_FREE"
+                    | "MAX_DISK_PARTITION_SPACE_FREE"
+                    | "DISK_PARTITION_SPACE_USED"
+                    | "MAX_DISK_PARTITION_SPACE_USED"
+                    | "DISK_PARTITION_SPACE_PERCENT_FREE"
+                    | "MAX_DISK_PARTITION_SPACE_PERCENT_FREE"
+                    | "DISK_PARTITION_SPACE_PERCENT_USED"
+                    | "MAX_DISK_PARTITION_SPACE_PERCENT_USED"
+                    | "DISK_PARTITION_THROUGHPUT_READ"
+                    | "DISK_PARTITION_THROUGHPUT_WRITE"
+                    | "DISK_QUEUE_DEPTH"
+                )[];
+                /** @description Duration that specifies the interval at which Atlas reports the metrics. This parameter expresses its value in the ISO 8601 duration format in UTC. */
+                granularity: components["parameters"]["granularity"];
+                /** @description Duration over which Atlas reports the metrics. This parameter expresses its value in the ISO 8601 duration format in UTC. Include this parameter when you do not set **start** and **end**. */
+                period?: components["parameters"]["period"];
+                /** @description Date and time when MongoDB Cloud begins reporting the metrics. This parameter expresses its value in the ISO 8601 timestamp format in UTC. Include this parameter when you do not set **period**. */
+                start?: components["parameters"]["start"];
+                /** @description Date and time when MongoDB Cloud stops reporting the metrics. This parameter expresses its value in the ISO 8601 timestamp format in UTC. Include this parameter when you do not set **period**. */
+                end?: components["parameters"]["end"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Human-readable label of the disk or partition to which the measurements apply. */
+                partitionName: string;
+                /** @description Combination of hostname and Internet Assigned Numbers Authority (IANA) port that serves the MongoDB process. The host must be the hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (`mongod` or `mongos`). The port must be the IANA port on which the MongoDB process listens for requests. */
+                processId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["ApiMeasurementsGeneralView_Atlas"];
+                };
+            };
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    getGroupProcessMeasurements: {
+        parameters: {
+            query: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+                /** @description One or more types of measurement to request for this MongoDB process. If omitted, the resource returns all measurements. To specify multiple values for `m`, repeat the `m` parameter for each value. Specify measurements that apply to the specified host. MongoDB Cloud returns an error if you specified any invalid measurements. */
+                m?: (
+                    | "ASSERT_MSG"
+                    | "ASSERT_REGULAR"
+                    | "ASSERT_USER"
+                    | "ASSERT_WARNING"
+                    | "BACKGROUND_FLUSH_AVG"
+                    | "CACHE_BYTES_READ_INTO"
+                    | "CACHE_BYTES_WRITTEN_FROM"
+                    | "CACHE_DIRTY_BYTES"
+                    | "CACHE_USED_BYTES"
+                    | "CACHE_FILL_RATIO"
+                    | "DIRTY_FILL_RATIO"
+                    | "COMPUTED_MEMORY"
+                    | "CONNECTIONS"
+                    | "CURSORS_TOTAL_OPEN"
+                    | "CURSORS_TOTAL_TIMED_OUT"
+                    | "DB_DATA_SIZE_TOTAL"
+                    | "DB_STORAGE_TOTAL"
+                    | "DOCUMENT_METRICS_DELETED"
+                    | "DOCUMENT_METRICS_INSERTED"
+                    | "DOCUMENT_METRICS_RETURNED"
+                    | "DOCUMENT_METRICS_UPDATED"
+                    | "EXTRA_INFO_PAGE_FAULTS"
+                    | "FTS_DISK_UTILIZATION"
+                    | "FTS_MEMORY_MAPPED"
+                    | "FTS_MEMORY_RESIDENT"
+                    | "FTS_MEMORY_VIRTUAL"
+                    | "FTS_PROCESS_CPU_KERNEL"
+                    | "FTS_PROCESS_CPU_USER"
+                    | "FTS_PROCESS_NORMALIZED_CPU_KERNEL"
+                    | "FTS_PROCESS_NORMALIZED_CPU_USER"
+                    | "GLOBAL_ACCESSES_NOT_IN_MEMORY"
+                    | "GLOBAL_LOCK_CURRENT_QUEUE_READERS"
+                    | "GLOBAL_LOCK_CURRENT_QUEUE_TOTAL"
+                    | "GLOBAL_LOCK_CURRENT_QUEUE_WRITERS"
+                    | "GLOBAL_PAGE_FAULT_EXCEPTIONS_THROWN"
+                    | "INDEX_COUNTERS_BTREE_ACCESSES"
+                    | "INDEX_COUNTERS_BTREE_HITS"
+                    | "INDEX_COUNTERS_BTREE_MISS_RATIO"
+                    | "INDEX_COUNTERS_BTREE_MISSES"
+                    | "JOURNALING_COMMITS_IN_WRITE_LOCK"
+                    | "JOURNALING_MB"
+                    | "JOURNALING_WRITE_DATA_FILES_MB"
+                    | "MAX_PROCESS_CPU_CHILDREN_KERNEL"
+                    | "MAX_PROCESS_CPU_CHILDREN_USER"
+                    | "MAX_PROCESS_CPU_KERNEL"
+                    | "MAX_PROCESS_CPU_USER"
+                    | "MAX_PROCESS_NORMALIZED_CPU_CHILDREN_KERNEL"
+                    | "MAX_PROCESS_NORMALIZED_CPU_CHILDREN_USER"
+                    | "MAX_PROCESS_NORMALIZED_CPU_KERNEL"
+                    | "MAX_PROCESS_NORMALIZED_CPU_USER"
+                    | "MAX_SWAP_USAGE_FREE"
+                    | "MAX_SWAP_USAGE_USED"
+                    | "MAX_SYSTEM_CPU_GUEST"
+                    | "MAX_SYSTEM_CPU_IOWAIT"
+                    | "MAX_SYSTEM_CPU_IRQ"
+                    | "MAX_SYSTEM_CPU_KERNEL"
+                    | "MAX_SYSTEM_CPU_SOFTIRQ"
+                    | "MAX_SYSTEM_CPU_STEAL"
+                    | "MAX_SYSTEM_CPU_USER"
+                    | "MAX_SYSTEM_MEMORY_AVAILABLE"
+                    | "MAX_SYSTEM_MEMORY_FREE"
+                    | "MAX_SYSTEM_MEMORY_USED"
+                    | "MAX_SYSTEM_NETWORK_IN"
+                    | "MAX_SYSTEM_NETWORK_OUT"
+                    | "MAX_SYSTEM_NORMALIZED_CPU_GUEST"
+                    | "MAX_SYSTEM_NORMALIZED_CPU_IOWAIT"
+                    | "MAX_SYSTEM_NORMALIZED_CPU_IRQ"
+                    | "MAX_SYSTEM_NORMALIZED_CPU_KERNEL"
+                    | "MAX_SYSTEM_NORMALIZED_CPU_NICE"
+                    | "MAX_SYSTEM_NORMALIZED_CPU_SOFTIRQ"
+                    | "MAX_SYSTEM_NORMALIZED_CPU_STEAL"
+                    | "MAX_SYSTEM_NORMALIZED_CPU_USER"
+                    | "MEMORY_MAPPED"
+                    | "MEMORY_RESIDENT"
+                    | "MEMORY_VIRTUAL"
+                    | "NETWORK_BYTES_IN"
+                    | "NETWORK_BYTES_OUT"
+                    | "NETWORK_NUM_REQUESTS"
+                    | "OP_EXECUTION_TIME_COMMANDS"
+                    | "OP_EXECUTION_TIME_READS"
+                    | "OP_EXECUTION_TIME_WRITES"
+                    | "OPCOUNTER_CMD"
+                    | "OPCOUNTER_DELETE"
+                    | "OPCOUNTER_TTL_DELETED"
+                    | "OPCOUNTER_GETMORE"
+                    | "OPCOUNTER_INSERT"
+                    | "OPCOUNTER_QUERY"
+                    | "OPCOUNTER_REPL_CMD"
+                    | "OPCOUNTER_REPL_DELETE"
+                    | "OPCOUNTER_REPL_INSERT"
+                    | "OPCOUNTER_REPL_UPDATE"
+                    | "OPCOUNTER_UPDATE"
+                    | "OPERATIONS_SCAN_AND_ORDER"
+                    | "OPERATIONS_QUERIES_KILLED"
+                    | "OPLOG_MASTER_LAG_TIME_DIFF"
+                    | "OPLOG_MASTER_TIME"
+                    | "OPLOG_RATE_GB_PER_HOUR"
+                    | "OPLOG_SLAVE_LAG_MASTER_TIME"
+                    | "OPLOG_REPLICATION_LAG_TIME"
+                    | "PROCESS_CPU_CHILDREN_KERNEL"
+                    | "PROCESS_CPU_CHILDREN_USER"
+                    | "PROCESS_CPU_KERNEL"
+                    | "PROCESS_CPU_USER"
+                    | "PROCESS_NORMALIZED_CPU_CHILDREN_KERNEL"
+                    | "PROCESS_NORMALIZED_CPU_CHILDREN_USER"
+                    | "PROCESS_NORMALIZED_CPU_KERNEL"
+                    | "PROCESS_NORMALIZED_CPU_USER"
+                    | "QUERY_EXECUTOR_SCANNED"
+                    | "QUERY_EXECUTOR_SCANNED_OBJECTS"
+                    | "QUERY_TARGETING_SCANNED_OBJECTS_PER_RETURNED"
+                    | "QUERY_TARGETING_SCANNED_PER_RETURNED"
+                    | "RESTARTS_IN_LAST_HOUR"
+                    | "SWAP_USAGE_FREE"
+                    | "SWAP_USAGE_USED"
+                    | "SYSTEM_CPU_GUEST"
+                    | "SYSTEM_CPU_IOWAIT"
+                    | "SYSTEM_CPU_IRQ"
+                    | "SYSTEM_CPU_KERNEL"
+                    | "SYSTEM_CPU_NICE"
+                    | "SYSTEM_CPU_SOFTIRQ"
+                    | "SYSTEM_CPU_STEAL"
+                    | "SYSTEM_CPU_USER"
+                    | "SYSTEM_MEMORY_AVAILABLE"
+                    | "SYSTEM_MEMORY_FREE"
+                    | "SYSTEM_MEMORY_USED"
+                    | "SYSTEM_NETWORK_IN"
+                    | "SYSTEM_NETWORK_OUT"
+                    | "SYSTEM_NORMALIZED_CPU_GUEST"
+                    | "SYSTEM_NORMALIZED_CPU_IOWAIT"
+                    | "SYSTEM_NORMALIZED_CPU_IRQ"
+                    | "SYSTEM_NORMALIZED_CPU_KERNEL"
+                    | "SYSTEM_NORMALIZED_CPU_NICE"
+                    | "SYSTEM_NORMALIZED_CPU_SOFTIRQ"
+                    | "SYSTEM_NORMALIZED_CPU_STEAL"
+                    | "SYSTEM_NORMALIZED_CPU_USER"
+                    | "TICKETS_AVAILABLE_READS"
+                    | "TICKETS_AVAILABLE_WRITE"
+                    | "OPERATION_THROTTLING_REJECTED_OPERATIONS"
+                    | "QUERY_SPILL_TO_DISK_DURING_SORT"
+                    | "STORAGE_READ_IOPS"
+                    | "STORAGE_WRITE_IOPS"
+                    | "STORAGE_READ_LATENCY"
+                    | "STORAGE_WRITE_LATENCY"
+                    | "STORAGE_BYTES_READ"
+                    | "STORAGE_BYTES_WRITTEN"
+                    | "STORAGE_THROUGHPUT_UTILIZATION"
+                    | "STORAGE_SPACE_USED"
+                    | "STORAGE_SPACE_FREE"
+                    | "STORAGE_SPACE_PERCENT_FREE"
+                    | "STORAGE_SPACE_PERCENT_USED"
+                    | "CATALOG_ACTIVE_COLLECTIONS_AND_INDEXES"
+                    | "QUERY_SPILL_FILE_SPILLED_SIZE"
+                    | "AVG_MAJORITY_WRITE_CONCERN_WRITE_TIME"
+                    | "TRANSACTIONS_CURRENT_ACTIVE"
+                    | "TRANSACTIONS_CURRENT_INACTIVE"
+                    | "TRANSACTIONS_CURRENT_OPEN"
+                    | "TRANSACTIONS_ABORTED"
+                    | "TRANSACTIONS_COMMITTED"
+                    | "TRANSACTIONS_STARTED"
+                    | "CACHE_PRESSURE_PERCENTAGE"
+                    | "INGRESS_QUEUE_WAIT_TIME"
+                    | "CONNECTION_RATE_LIMITING_OFFERED_CONNECTIONS"
+                    | "CONNECTION_RATE_LIMITING_SUCCESSFUL_CONNECTIONS"
+                    | "CONNECTION_RATE_LIMITING_REJECTED_CONNECTIONS"
+                    | "CONNECTION_RATE_LIMITING_INTERRUPTED_IN_QUEUE"
+                    | "CONNECTION_RATE_LIMITING_AVERAGE_TIME_QUEUED"
+                    | "OPERATION_RATE_LIMITING_OFFERED_OPERATIONS"
+                    | "OPERATION_RATE_LIMITING_SUCCESSFUL_OPERATIONS"
+                    | "OPERATION_RATE_LIMITING_REJECTED_OPERATIONS"
+                    | "OPERATION_RATE_LIMITING_QUEUED_OPERATIONS"
+                    | "OPERATION_RATE_LIMITING_CURRENT_QUEUE_DEPTH"
+                    | "OPERATION_RATE_LIMITING_QUEUE_TIME_AVG"
+                )[];
+                /** @description Duration over which Atlas reports the metrics. This parameter expresses its value in the ISO 8601 duration format in UTC. Include this parameter when you do not set **start** and **end**. */
+                period?: components["parameters"]["period"];
+                /** @description Duration that specifies the interval at which Atlas reports the metrics. This parameter expresses its value in the ISO 8601 duration format in UTC. */
+                granularity: components["parameters"]["granularity"];
+                /** @description Date and time when MongoDB Cloud begins reporting the metrics. This parameter expresses its value in the ISO 8601 timestamp format in UTC. Include this parameter when you do not set **period**. */
+                start?: components["parameters"]["start"];
+                /** @description Date and time when MongoDB Cloud stops reporting the metrics. This parameter expresses its value in the ISO 8601 timestamp format in UTC. Include this parameter when you do not set **period**. */
+                end?: components["parameters"]["end"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Combination of hostname and Internet Assigned Numbers Authority (IANA) port that serves the MongoDB process. The host must be the hostname, fully qualified domain name (FQDN), or Internet Protocol address (IPv4 or IPv6) of the host that runs the MongoDB process (`mongod` or `mongos`). The port must be the IANA port on which the MongoDB process listens for requests. */
+                processId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["ApiMeasurementsGeneralView_Atlas"];
+                };
+            };
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["notFound"];
             429: components["responses"]["tooManyRequests"];
             500: components["responses"]["internalServerError"];
         };

@@ -319,6 +319,7 @@ export const LogId: {
     readonly atlasPaDropIndexSuggestionsFailure: MongoLogId;
     readonly atlasPaSchemaAdviceFailure: MongoLogId;
     readonly atlasPaSlowQueryLogsFailure: MongoLogId;
+    readonly atlasPaQueryShapeInsightsFailure: MongoLogId;
     readonly atlasLocalDockerNotRunning: MongoLogId;
     readonly atlasLocalUnsupportedPlatform: MongoLogId;
     readonly assistantListKnowledgeSourcesError: MongoLogId;

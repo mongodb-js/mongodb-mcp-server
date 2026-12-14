@@ -11,13 +11,15 @@ import type {
 } from "@mongodb-js/mcp-atlas-api-client";
 import type { ToolRequest } from "@mongodb-js/mcp-types";
 import type { IAtlasConfig } from "../atlasTool.js";
-import { getProcessIdsFromCluster } from "./cluster.js";
+import { getProcessIdsFromCluster, inspectCluster } from "./cluster.js";
 
 export type SuggestedIndex = PerformanceAdvisorIndex;
 export type DropIndexSuggestion = DropIndexSuggestionsIndex;
 export type SlowQueryLog = PerformanceAdvisorSlowQuery;
 
 export const DEFAULT_SLOW_QUERY_LOGS_LIMIT = 50;
+export const QUERY_SHAPE_SUMMARIES_LIMIT = 20;
+const QUERY_SHAPE_INSIGHTS_MIN_MAJOR_VERSION = 8;
 
 export const SUGGESTED_INDEXES_COPY = `Note: The "Weight" field is measured in bytes, and represents the estimated number of bytes saved in disk reads per executed read query that would be saved by implementing an index suggestion. Please convert this to MB or GB for easier readability.`;
 export const SLOW_QUERY_LOGS_COPY = `Please notify the user that the MCP server tool limits slow query logs to the most recent ${DEFAULT_SLOW_QUERY_LOGS_LIMIT} slow query logs. This is a limitation of the MCP server tool only. More slow query logs and performance suggestions can be seen in the Atlas UI. Please give to the user the following docs about the performance advisor: https://www.mongodb.com/docs/atlas/performance-advisor/.`;
@@ -210,6 +212,84 @@ export async function getSlowQueries({
             attributes: { ...requestIdAttr(request?.headers) },
         });
         throw new Error(`Failed to list slow query logs: ${err instanceof Error ? err.message : String(err)}`, {
+            cause: err,
+        });
+    }
+}
+
+export class QueryShapeInsightsUnsupportedError extends Error {
+    constructor(reason: "unsupported" | "paused" = "unsupported") {
+        super(
+            reason === "paused"
+                ? "Cluster is paused. Resume it to get query shape insights."
+                : "Query shape insights require a dedicated (M10+) cluster running MongoDB 8.0 or later."
+        );
+        this.name = "QueryShapeInsightsUnsupportedError";
+    }
+}
+
+function parseMajorVersion(version: string | undefined): number | undefined {
+    const major = Number.parseInt(version?.split(".")[0] ?? "", 10);
+    return Number.isNaN(major) ? undefined : major;
+}
+
+export async function getQueryShapeInsights({
+    apiClient,
+    projectId,
+    clusterName,
+    since,
+    namespaces,
+    request,
+}: {
+    apiClient: ApiClient;
+    projectId: string;
+    clusterName: string;
+    since?: Date;
+    namespaces?: Array<string>;
+    request?: ToolRequest<IAtlasConfig>;
+}): Promise<{ queryShapes: Array<unknown>; message?: string }> {
+    try {
+        const cluster = await inspectCluster({ apiClient, projectId, clusterName, request });
+        const majorVersion = parseMajorVersion(cluster.mongoDBVersion);
+        if (cluster.instanceType === "DEDICATED" && cluster.paused) {
+            throw new QueryShapeInsightsUnsupportedError("paused");
+        }
+        if (
+            cluster.instanceType !== "DEDICATED" ||
+            majorVersion === undefined ||
+            majorVersion < QUERY_SHAPE_INSIGHTS_MIN_MAJOR_VERSION
+        ) {
+            throw new QueryShapeInsightsUnsupportedError();
+        }
+
+        const response = await apiClient.listQueryShapeSummaries(
+            {
+                params: {
+                    path: {
+                        groupId: projectId,
+                        clusterName,
+                    },
+                    query: {
+                        ...(since && { since: since.getTime() }),
+                        ...(namespaces && { namespaces }),
+                        nSummaries: QUERY_SHAPE_SUMMARIES_LIMIT,
+                    },
+                },
+            },
+            request
+        );
+        return { queryShapes: response.summaries ?? [], ...(response.message && { message: response.message }) };
+    } catch (err) {
+        if (err instanceof QueryShapeInsightsUnsupportedError) {
+            throw err;
+        }
+        apiClient.logger.debug({
+            id: LogId.atlasPaQueryShapeInsightsFailure,
+            context: "performanceAdvisorUtils",
+            message: `Failed to list query shape insights: ${err instanceof Error ? err.message : String(err)}`,
+            attributes: { ...requestIdAttr(request?.headers) },
+        });
+        throw new Error(`Failed to list query shape insights: ${err instanceof Error ? err.message : String(err)}`, {
             cause: err,
         });
     }

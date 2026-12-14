@@ -399,6 +399,13 @@ const ServerConfigSchema = z.object({
             "Time in milliseconds that temporary database users created when connecting to MongoDB Atlas clusters will remain active before being automatically deleted."
         )
         .register(configRegistry, { overrideBehavior: onlyLowerThanBaseValueOverride() }),
+    atlasClusterLogMaxScanBytes: z.coerce
+        .number()
+        .default(128 * 1024 * 1024)
+        .describe(
+            "Maximum number of decompressed bytes the atlas-get-cluster-logs tool scans per call. Logs are streamed rather than held in memory, so this bounds CPU time and network transfer, not memory."
+        )
+        .register(configRegistry, { overrideBehavior: onlyLowerThanBaseValueOverride() }),
     voyageApiKey: z
         .string()
         .default("")

@@ -96,6 +96,7 @@ export const LogId = {
     atlasPaDropIndexSuggestionsFailure: mongoLogId(1_009_002),
     atlasPaSchemaAdviceFailure: mongoLogId(1_009_003),
     atlasPaSlowQueryLogsFailure: mongoLogId(1_009_004),
+    atlasPaQueryShapeInsightsFailure: mongoLogId(1_009_005),
 
     atlasLocalDockerNotRunning: mongoLogId(1_010_001),
     atlasLocalUnsupportedPlatform: mongoLogId(1_010_002),

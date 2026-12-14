@@ -61,6 +61,7 @@ const expectedDefaults = {
     maxDocumentsPerQuery: 100,
     maxBytesPerQuery: 16 * 1024 * 1024, // ~16 mb
     atlasTemporaryDatabaseUserLifetimeMs: 4 * 60 * 60 * 1000, // 4 hours
+    atlasClusterLogMaxScanBytes: 128 * 1024 * 1024,
     voyageApiKey: "",
     previewFeatures: [],
     dryRun: false,

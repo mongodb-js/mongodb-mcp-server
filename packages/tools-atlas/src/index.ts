@@ -30,6 +30,16 @@ export {
     InspectAccessListTool,
     InspectAccessListArgs,
     GetPerformanceAdvisorTool,
+    ListProcessesTool,
+    ListProcessesArgs,
+    GetMetricsTool,
+    GetMetricsArgs,
+    ListAccessLogsTool,
+    ListAccessLogsArgs,
+    ListEventsTool,
+    ListEventsArgs,
+    GetClusterLogsTool,
+    GetClusterLogsArgs,
     GetRegionsTool,
     CreateProjectTool,
     CreateDBUserTool,
@@ -75,6 +85,11 @@ import {
     StreamsManageTool,
     StreamsTeardownTool,
     UpgradeClusterTool,
+    ListProcessesTool,
+    GetMetricsTool,
+    ListAccessLogsTool,
+    ListEventsTool,
+    GetClusterLogsTool,
 } from "./tools/tools.js";
 import type { ToolClass } from "@mongodb-js/mcp-core";
 
@@ -101,4 +116,9 @@ export const AtlasTools: ToolClass<AtlasToolServer>[] = [
     StreamsManageTool,
     StreamsTeardownTool,
     UpgradeClusterTool,
+    ListProcessesTool,
+    GetMetricsTool,
+    ListAccessLogsTool,
+    ListEventsTool,
+    GetClusterLogsTool,
 ];
