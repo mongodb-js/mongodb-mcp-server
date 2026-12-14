@@ -363,7 +363,7 @@ For custom HTTP clients and hosts, see the library guide's [HTTP compatibility r
 - `atlas-create-free-cluster` - Create a free MongoDB Atlas cluster
 - `atlas-create-project` - Create a MongoDB Atlas project
 - `atlas-delete-access-list` - Remove IP addresses or CIDR blocks from a MongoDB Atlas project's IP access list. Only IPv4 entries are supported. Clients connecting from them lose access; existing connections may stay open briefly.
-- `atlas-delete-custom-db-role` - Delete a custom database role from a MongoDB Atlas project. Remove it from every database user first with atlas-update-db-user.
+- `atlas-delete-custom-db-role` - Delete a custom database role from a MongoDB Atlas project. Remove it from every database user first with atlas-update-db-user; Atlas also rejects the deletion if a custom role inheriting it would be left without privileges.
 - `atlas-delete-db-user` - Delete a MongoDB Atlas database user. Applications using it lose access immediately.
 - `atlas-get-cluster-logs` - Download and search a dedicated Atlas cluster's mongod/mongos or audit log for a time window. Returns the most recent matching lines, filtered by severity, component or text. Use it to investigate errors, slow operations or crashes. Doesn't need a database connection; for a quick look at the connected node's latest entries, mongodb-logs is enough.
 - `atlas-get-metrics` - Get time-series metrics for a dedicated Atlas cluster: process (CPU, connections, opcounters, memory), disk (IOPS, latency, space), database size, collection stats, or Atlas Search index metrics. Returns min/max/avg/latest per metric by default. Use atlas-list-processes with includeDetails to find process IDs, partition names and database names.

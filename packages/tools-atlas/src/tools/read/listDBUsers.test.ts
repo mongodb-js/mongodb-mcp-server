@@ -93,10 +93,36 @@ describe("ListDBUsersTool", () => {
             {
                 params: {
                     path: { groupId: baseArgs.projectId },
+                    query: { itemsPerPage: 500, pageNum: 1 },
                 },
             },
             expect.anything()
         );
+    });
+
+    it("pages through every user until totalCount is reached", async () => {
+        const user = (i: number): Record<string, unknown> => ({
+            username: `user${i}`,
+            databaseName: "admin",
+            roles: [{ roleName: "read", databaseName: "admin" }],
+        });
+        mockApiClient
+            .listDatabaseUsers!.mockResolvedValueOnce({
+                results: Array.from({ length: 500 }, (_, i) => user(i)),
+                totalCount: 501,
+            })
+            .mockResolvedValueOnce({ results: [user(500)], totalCount: 501 });
+
+        const result = await exec({ ...baseArgs });
+
+        expect(mockApiClient.listDatabaseUsers).toHaveBeenCalledTimes(2);
+        expect(mockApiClient.listDatabaseUsers).toHaveBeenLastCalledWith(
+            { params: { path: { groupId: baseArgs.projectId }, query: { itemsPerPage: 500, pageNum: 2 } } },
+            expect.anything()
+        );
+        const structured = result.structuredContent as { users: { username: string }[]; totalCount: number };
+        expect(structured.totalCount).toBe(501);
+        expect(structured.users.at(-1)?.username).toBe("user500");
     });
 
     it("handles null results gracefully", async () => {

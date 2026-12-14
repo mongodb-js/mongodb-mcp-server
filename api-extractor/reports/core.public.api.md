@@ -94,6 +94,8 @@ export function clientTelemetryProperties(clientInfo: {
 // @public (undocumented)
 export const CommonArgs: {
     asciiOnlyString: () => ZodString;
+    databaseName: () => ZodString;
+    collectionName: () => ZodString;
     objectId: (fieldName: string) => z.ZodString;
 };
 
@@ -343,6 +345,12 @@ export interface ManagedTimeout {
 export const MCP_LOG_LEVELS: readonly LogLevel[];
 
 export { McpServer }
+
+// @public (undocumented)
+export const NO_CONTROL_CHARACTERS_ERROR = "Must not contain control characters";
+
+// @public (undocumented)
+export const NO_CONTROL_CHARACTERS_REGEX: RegExp;
 
 // @public
 export class NoopLogger extends LoggerBase {

@@ -45,18 +45,17 @@ describe("DeleteAccessListTool", () => {
             const result = await exec({ projectId });
 
             expect(result.isError).toBe(true);
-            expect(textOf(result)).toContain("between 1 and 50");
+            expect(textOf(result)).toContain("Provide ipAddresses, cidrBlocks or both");
             expect(mockApiClient.deleteAccessListEntry).not.toHaveBeenCalled();
         });
 
-        it("rejects more than 50 combined entries", async () => {
-            const ipAddresses = Array.from({ length: 30 }, (_, i) => `10.0.0.${i + 1}`);
-            const cidrBlocks = Array.from({ length: 21 }, (_, i) => `10.${i}.0.0/16`);
-            const result = await exec({ projectId, ipAddresses, cidrBlocks });
+        it.each(["ipAddresses", "cidrBlocks"] as const)("limits %s to between 1 and 50 entries", (field) => {
+            const schema = z.object(tool.argsShape());
+            const entry = field === "ipAddresses" ? "10.0.0.1" : "10.0.0.0/16";
 
-            expect(result.isError).toBe(true);
-            expect(textOf(result)).toContain("between 1 and 50");
-            expect(mockApiClient.deleteAccessListEntry).not.toHaveBeenCalled();
+            expect(schema.safeParse({ projectId, [field]: [] }).success).toBe(false);
+            expect(schema.safeParse({ projectId, [field]: Array(50).fill(entry) }).success).toBe(true);
+            expect(schema.safeParse({ projectId, [field]: Array(51).fill(entry) }).success).toBe(false);
         });
     });
 
@@ -97,8 +96,11 @@ describe("DeleteAccessListTool", () => {
             const result = await exec({ projectId, ipAddresses: ["1.2.3.4", "5.6.7.8"], cidrBlocks: ["10.0.0.0/24"] });
 
             expect(result.isError).toBeUndefined();
-            expect(textOf(result)).toContain(`Removed 2 of 3 entries from the access list of project ${projectId}.`);
-            expect(textOf(result)).toContain("- 5.6.7.8: not found");
+            expect(textOf(result)).toBe(
+                `Removed 2 of 3 entries from the access list of project ${projectId}.\n` +
+                    "These entries were not removed:\n" +
+                    "- 5.6.7.8: not found"
+            );
             expect(result.structuredContent).toEqual({
                 projectId,
                 results: [
@@ -223,7 +225,9 @@ describe("DeleteAccessListTool", () => {
 
     describe("getConfirmationMessage", () => {
         it("throws for zero entries instead of prompting", () => {
-            expect(() => tool["getConfirmationMessage"]({ projectId } as never)).toThrow("between 1 and 50");
+            expect(() => tool["getConfirmationMessage"]({ projectId } as never)).toThrow(
+                "Provide ipAddresses, cidrBlocks or both"
+            );
         });
 
         it("lists every entry, the project and the warning", () => {

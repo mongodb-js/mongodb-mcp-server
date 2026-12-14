@@ -4,13 +4,9 @@ import type {
     DatabaseInheritedRole,
     UserCustomDBRole,
 } from "@mongodb-js/mcp-atlas-api-client";
-import { ToolArgumentValidationError } from "@mongodb-js/mcp-core";
+import { CommonArgs, ToolArgumentValidationError } from "@mongodb-js/mcp-core";
 import { escapeMarkdown } from "./escapeMarkdown.js";
-import {
-    ALPHANUMERIC_DASH_UNDERSCORE_REGEX,
-    NO_CONTROL_CHARACTERS_ERROR,
-    NO_CONTROL_CHARACTERS_REGEX,
-} from "../args.js";
+import { ALPHANUMERIC_DASH_UNDERSCORE_REGEX } from "../args.js";
 
 export const CustomRoleNameArg = z
     .string()
@@ -26,23 +22,16 @@ export const PrivilegeArgs = z.object({
         .string()
         .regex(/^[A-Z][A-Z0-9_]*$/)
         .describe("Privilege action in Atlas form, e.g. FIND, INSERT, UPDATE, REMOVE, LIST_COLLECTIONS, COLL_STATS"),
-    db: z
-        .string()
-        .regex(NO_CONTROL_CHARACTERS_REGEX, NO_CONTROL_CHARACTERS_ERROR)
+    db: CommonArgs.databaseName()
         .optional()
         .describe("Database name, or an empty string for all databases; required unless cluster is true"),
-    collection: z
-        .string()
-        .regex(NO_CONTROL_CHARACTERS_REGEX, NO_CONTROL_CHARACTERS_ERROR)
-        .optional()
-        .describe("Collection; omit for all collections in db"),
+    collection: CommonArgs.collectionName().optional().describe("Collection; omit for all collections in db"),
     cluster: z.boolean().optional().describe("Grant on the cluster resource; db and collection must be omitted"),
 });
 
 export const InheritedRoleArgs = z.object({
     role: z.string().min(1).describe("Name of the inherited role"),
-    db: z
-        .string()
+    db: CommonArgs.databaseName()
         .default("admin")
         .describe("Database of the inherited role; admin except for read/readWrite on a specific db"),
 });

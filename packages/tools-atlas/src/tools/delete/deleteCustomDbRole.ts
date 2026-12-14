@@ -20,7 +20,7 @@ const DeleteCustomDbRoleOutputSchema = {
 export class DeleteCustomDbRoleTool extends AtlasToolBase {
     static toolName = "atlas-delete-custom-db-role";
     public description =
-        "Delete a custom database role from a MongoDB Atlas project. Remove it from every database user first with atlas-update-db-user.";
+        "Delete a custom database role from a MongoDB Atlas project. Remove it from every database user first with atlas-update-db-user; Atlas also rejects the deletion if a custom role inheriting it would be left without privileges.";
     static operationType: OperationType = "delete";
     public argsShape(): typeof DeleteCustomDbRoleArgs {
         return DeleteCustomDbRoleArgs;
@@ -44,7 +44,7 @@ export class DeleteCustomDbRoleTool extends AtlasToolBase {
     protected getConfirmationMessage({ projectId, roleName }: ToolArgs<ReturnType<typeof this.argsShape>>): string {
         return (
             `You are about to delete custom database role ${escapeMarkdown(roleName)} from Atlas project \`${projectId}\`. ` +
-            "Atlas rejects the deletion while any database user is still assigned this role." +
+            "Atlas rejects the deletion while any database user is still assigned this role, or if a custom role inheriting it would be left without privileges." +
             "\n\n**Do you confirm the execution of the action?**"
         );
     }

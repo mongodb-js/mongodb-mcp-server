@@ -1,4 +1,4 @@
-import { CommonArgs } from "@mongodb-js/mcp-core";
+import { CommonArgs, NO_CONTROL_CHARACTERS_ERROR, NO_CONTROL_CHARACTERS_REGEX } from "@mongodb-js/mcp-core";
 import { z } from "zod";
 
 export { CommonArgs };
@@ -23,9 +23,6 @@ export const ALLOWED_PROJECT_NAME_CHARACTERS_ERROR =
 
 const atlasCloudProviderSchema = z.enum(["AWS", "GCP", "AZURE"]);
 export type AtlasCloudProvider = z.infer<typeof atlasCloudProviderSchema>;
-
-export const NO_CONTROL_CHARACTERS_REGEX = /^\P{Cc}*$/u;
-export const NO_CONTROL_CHARACTERS_ERROR = "Must not contain control characters";
 
 export const AtlasArgs = {
     projectId: (): z.ZodString => CommonArgs.objectId("projectId"),

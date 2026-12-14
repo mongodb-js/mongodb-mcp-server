@@ -51,6 +51,8 @@ export class UpdateCustomDbRoleTool extends AtlasToolBase {
         const { projectId, roleName, privileges, inheritedRoles } = args;
         const path = { groupId: projectId, roleName };
 
+        // Atlas replaces both arrays on PATCH and clears the one left out, so the current role is read first
+        // to keep whichever field the caller did not pass.
         const current = await this.server.apiClient.getCustomDbRole({ params: { path } }, request);
         const role = await this.server.apiClient.updateCustomDbRole(
             {

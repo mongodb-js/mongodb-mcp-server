@@ -4,6 +4,7 @@ import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { formatUntrustedData } from "@mongodb-js/mcp-core";
 import { AtlasArgs } from "../../args.js";
+import { fetchAllPages } from "../../helpers/pagination.js";
 
 export const ListDBUsersArgs = {
     projectId: AtlasArgs.projectId().describe("Atlas project ID to filter DB users"),
@@ -49,18 +50,11 @@ export class ListDBUsersTool extends AtlasToolBase {
         { projectId }: ToolArgs<ReturnType<typeof this.argsShape>>,
         { request }: ToolExecutionContext
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
-        const data = await this.server.apiClient.listDatabaseUsers(
-            {
-                params: {
-                    path: {
-                        groupId: projectId,
-                    },
-                },
-            },
-            request
+        const results = await fetchAllPages((query) =>
+            this.server.apiClient.listDatabaseUsers({ params: { path: { groupId: projectId }, query } }, request)
         );
 
-        if (!data?.results?.length) {
+        if (!results.length) {
             return {
                 content: [{ type: "text", text: " No database users found" }],
                 structuredContent: {
@@ -71,7 +65,7 @@ export class ListDBUsersTool extends AtlasToolBase {
             };
         }
 
-        const users = data.results.map((user) => ({
+        const users = results.map((user) => ({
             username: user.username,
             authDatabase: user.databaseName,
             roles: (user.roles ?? []).map((role) => ({
@@ -89,7 +83,7 @@ export class ListDBUsersTool extends AtlasToolBase {
         return {
             content: formatUntrustedData(
                 this.server.config,
-                `Found ${data.results.length} database users in project ${projectId}`,
+                `Found ${users.length} database users in project ${projectId}`,
                 JSON.stringify(users)
             ),
             structuredContent: {

@@ -18,6 +18,7 @@ describe("UpdateDBUserTool", () => {
     const projectId = "507f1f77bcf86cd799439011";
     const base = { projectId, username: "alice" };
     const roles = [{ roleName: "read", databaseName: "app" }];
+    const inOneDay = (): string => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
     beforeEach(() => {
         mockApiClient = { updateDatabaseUser: vi.fn().mockResolvedValue({}) };
@@ -48,6 +49,22 @@ describe("UpdateDBUserTool", () => {
         (mockApiClient.updateDatabaseUser!.mock.calls[0]![0] as { body: Record<string, unknown> }).body;
 
     describe("validation", () => {
+        it.each([
+            ["in the past", -60 * 60 * 1000],
+            ["more than a week away", 8 * 24 * 60 * 60 * 1000],
+        ])("rejects a deleteAfterDate %s before confirmation", async (_, offsetMs) => {
+            const deleteAfterDate = new Date(Date.now() + offsetMs).toISOString();
+
+            const result = await exec({ ...base, deleteAfterDate });
+
+            expect(result.isError).toBe(true);
+            expect((result.content[0] as { text: string }).text).toContain("at most one week from now");
+            expect(mockApiClient.updateDatabaseUser).not.toHaveBeenCalled();
+            expect(() =>
+                tool["getConfirmationMessage"]({ ...base, authDatabase: "admin", deleteAfterDate } as never)
+            ).toThrow("at most one week from now");
+        });
+
         it("rejects an update with nothing to change", async () => {
             const result = await exec(base);
 
@@ -92,7 +109,7 @@ describe("UpdateDBUserTool", () => {
     });
 
     describe("when delete operations are disabled", () => {
-        const deleteAfterDate = "2030-01-01T00:00:00Z";
+        const deleteAfterDate = inOneDay();
 
         beforeEach(() => {
             (tool["server"].config as { disabledTools: string[] }).disabledTools = ["delete"];
@@ -166,6 +183,12 @@ describe("UpdateDBUserTool", () => {
             expect(mockApiClient.updateDatabaseUser).toHaveBeenCalledOnce();
         });
 
+        it("sends only the new password when rotating, leaving roles and scopes untouched", async () => {
+            await exec({ ...base, rotatePassword: true });
+
+            expect(Object.keys(bodyOf()).sort()).toEqual(["databaseName", "groupId", "password", "username"]);
+        });
+
         it("sends a supplied password without echoing it", async () => {
             const result = await exec({ ...base, password: "user-pw" });
 
@@ -212,7 +235,7 @@ describe("UpdateDBUserTool", () => {
         );
 
         it("passes deleteAfterDate and description through", async () => {
-            const deleteAfterDate = "2030-01-01T00:00:00Z";
+            const deleteAfterDate = inOneDay();
             const result = await exec({ ...base, deleteAfterDate, description: "temp" });
 
             expect(bodyOf()).toMatchObject({ deleteAfterDate, description: "temp" });
@@ -239,6 +262,7 @@ describe("UpdateDBUserTool", () => {
         });
 
         it("lists each change with escaped values", () => {
+            const deleteAfterDate = inOneDay();
             const message = tool["getConfirmationMessage"]({
                 ...base,
                 username: "al*ice",
@@ -246,7 +270,7 @@ describe("UpdateDBUserTool", () => {
                 roles: [{ roleName: "read", databaseName: "db<!--x", collectionName: "c*" }],
                 scopes: [],
                 rotatePassword: true,
-                deleteAfterDate: "2030-01-01T00:00:00Z",
+                deleteAfterDate,
                 description: "d*",
             } as never);
 
@@ -254,7 +278,7 @@ describe("UpdateDBUserTool", () => {
             expect(message).toContain("db\\<\\!\\-\\-x.c\\*");
             expect(message).toContain("All resources in the project");
             expect(message).toContain("(auto-generated)");
-            expect(message).toContain("2030-01-01T00:00:00Z");
+            expect(message).toContain(deleteAfterDate);
             expect(message).toContain("d\\*");
             expect(message).toContain("**Do you confirm the execution of the action?**");
         });

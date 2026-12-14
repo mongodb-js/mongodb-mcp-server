@@ -5,6 +5,7 @@ import { AtlasToolBase } from "../../atlasTool.js";
 import { AtlasArgs } from "../../args.js";
 import { ClusterProcessesUnavailableError, listClusterProcesses } from "../../helpers/processes.js";
 import type { AtlasProcess } from "../../helpers/processes.js";
+import { fetchAllPages } from "../../helpers/pagination.js";
 
 export const ListProcessesArgs = {
     projectId: AtlasArgs.projectId().describe("Atlas project ID containing the cluster"),
@@ -37,7 +38,6 @@ const ListProcessesOutputSchema = {
     message: z.string().optional(),
 };
 
-const DETAILS_PAGE_SIZE = 500;
 const MAX_CONCURRENT_DETAIL_CALLS = 5;
 
 function createLimiter(concurrency: number): <T>(fn: () => Promise<T>) => Promise<T> {
@@ -55,23 +55,6 @@ function createLimiter(concurrency: number): <T>(fn: () => Promise<T>) => Promis
             waiting.shift()?.();
         }
     };
-}
-
-async function fetchAllPages<T>(
-    fetchPage: (pageNum: number) => Promise<{ results?: T[]; totalCount?: number }>
-): Promise<T[]> {
-    const items: T[] = [];
-    for (let pageNum = 1; ; pageNum++) {
-        const page = await fetchPage(pageNum);
-        const results = page.results ?? [];
-        items.push(...results);
-        const done =
-            results.length === 0 ||
-            (page.totalCount !== undefined ? items.length >= page.totalCount : results.length < DETAILS_PAGE_SIZE);
-        if (done) {
-            return items;
-        }
-    }
 }
 
 type ProcessWithDetails = AtlasProcess & { partitionNames?: string[]; databaseNames?: string[] };
@@ -121,22 +104,22 @@ export class ListProcessesTool extends AtlasToolBase {
                     }
                     const path = { groupId: projectId, processId: process.id };
                     const [disks, databases] = await Promise.allSettled([
-                        fetchAllPages((pageNum) =>
+                        fetchAllPages((query) =>
                             limit(() =>
                                 this.server.apiClient.listProcessDisks(
                                     {
-                                        params: { path, query: { itemsPerPage: DETAILS_PAGE_SIZE, pageNum } },
+                                        params: { path, query },
                                         signal: request.signal,
                                     },
                                     request
                                 )
                             )
                         ),
-                        fetchAllPages((pageNum) =>
+                        fetchAllPages((query) =>
                             limit(() =>
                                 this.server.apiClient.listDatabases(
                                     {
-                                        params: { path, query: { itemsPerPage: DETAILS_PAGE_SIZE, pageNum } },
+                                        params: { path, query },
                                         signal: request.signal,
                                     },
                                     request

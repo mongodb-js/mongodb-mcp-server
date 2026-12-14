@@ -1,9 +1,15 @@
 import { z } from "zod";
-import { type ToolArgs, type ToolResult, ToolArgumentValidationError } from "@mongodb-js/mcp-core";
+import {
+    type ToolArgs,
+    type ToolResult,
+    NO_CONTROL_CHARACTERS_ERROR,
+    NO_CONTROL_CHARACTERS_REGEX,
+    ToolArgumentValidationError,
+} from "@mongodb-js/mcp-core";
 import type { CallToolResult, OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import type { CloudDatabaseUser } from "@mongodb-js/mcp-atlas-api-client";
 import { AtlasToolBase } from "../../atlasTool.js";
-import { AtlasArgs, NO_CONTROL_CHARACTERS_ERROR, NO_CONTROL_CHARACTERS_REGEX } from "../../args.js";
+import { AtlasArgs } from "../../args.js";
 import {
     AuthDatabaseArg,
     DbUserRoleArgs,
@@ -77,6 +83,8 @@ const UpdateDBUserOutputSchema = {
 
 type UpdateArgs = ToolArgs<typeof UpdateDBUserArgs>;
 
+const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
 function getUpdatedFields(args: UpdateArgs): string[] {
     const fields: string[] = [];
     if (args.roles) fields.push("roles");
@@ -110,6 +118,15 @@ export class UpdateDBUserTool extends AtlasToolBase {
             throw new ToolArgumentValidationError(
                 "Nothing to update. Provide at least one of roles, scopes, password, rotatePassword, deleteAfterDate or description."
             );
+        }
+        if (args.deleteAfterDate) {
+            const expiresAt = Date.parse(args.deleteAfterDate);
+            const now = Date.now();
+            if (expiresAt <= now || expiresAt > now + ONE_WEEK_MS) {
+                throw new ToolArgumentValidationError(
+                    "deleteAfterDate must be in the future and at most one week from now."
+                );
+            }
         }
         if (args.password && args.rotatePassword) {
             throw new ToolArgumentValidationError("Provide either password or rotatePassword, not both.");

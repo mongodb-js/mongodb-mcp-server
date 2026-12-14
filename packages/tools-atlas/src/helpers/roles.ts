@@ -36,8 +36,8 @@ export const DbUserRoleArgs = z.object({
                 ),
         ])
         .describe("Built-in role, or the name of a custom role (see atlas-list-custom-db-roles)"),
-    databaseName: CommonArgs.asciiOnlyString().describe("Database name").default("admin"),
-    collectionName: CommonArgs.asciiOnlyString().describe("Collection name").optional(),
+    databaseName: CommonArgs.databaseName().describe("Database name").default("admin"),
+    collectionName: CommonArgs.collectionName().describe("Collection name").optional(),
 });
 
 export function toAtlasDbUserRoles(roles: z.infer<typeof DbUserRoleArgs>[]): DatabaseUserRole[] {

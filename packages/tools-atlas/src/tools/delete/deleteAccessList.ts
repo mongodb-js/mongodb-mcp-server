@@ -9,8 +9,8 @@ const MAX_ENTRIES = 50;
 
 export const DeleteAccessListArgs = {
     projectId: AtlasArgs.projectId().describe("Atlas project ID"),
-    ipAddresses: z.array(AtlasArgs.ipAddress()).describe("IP addresses to remove").optional(),
-    cidrBlocks: z.array(AtlasArgs.cidrBlock()).describe("CIDR blocks to remove").optional(),
+    ipAddresses: z.array(AtlasArgs.ipAddress()).min(1).max(MAX_ENTRIES).describe("IP addresses to remove").optional(),
+    cidrBlocks: z.array(AtlasArgs.cidrBlock()).min(1).max(MAX_ENTRIES).describe("CIDR blocks to remove").optional(),
 };
 
 const DeleteAccessListOutputSchema = {
@@ -39,13 +39,10 @@ export class DeleteAccessListTool extends AtlasToolBase {
     }
 
     private validate({ ipAddresses, cidrBlocks }: DeleteAccessListArgsType): string[] {
-        const entries = [...new Set([...(ipAddresses ?? []), ...(cidrBlocks ?? [])])];
-        if (entries.length < 1 || entries.length > MAX_ENTRIES) {
-            throw new ToolArgumentValidationError(
-                `Provide between 1 and ${MAX_ENTRIES} entries in total across ipAddresses and cidrBlocks.`
-            );
+        if (!ipAddresses && !cidrBlocks) {
+            throw new ToolArgumentValidationError("Provide ipAddresses, cidrBlocks or both.");
         }
-        return entries;
+        return [...new Set([...(ipAddresses ?? []), ...(cidrBlocks ?? [])])];
     }
 
     protected async execute(
@@ -97,6 +94,7 @@ export class DeleteAccessListTool extends AtlasToolBase {
         const failures = results.filter((r) => !r.deleted);
         const text = [
             `Removed ${deletedCount} of ${results.length} entries from the access list of project ${projectId}.`,
+            ...(failures.length ? ["These entries were not removed:"] : []),
             ...failures.map((r) => `- ${r.entry}: ${r.error}`),
         ].join("\n");
 
