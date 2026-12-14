@@ -57,6 +57,8 @@ interface FieldSchema {
     description: string;
     /** True for credentials the agent must never collect from the user in chat. */
     secret?: boolean;
+    /** Fixed choices; the client renders these as a picker instead of free text. */
+    enum?: readonly string[];
 }
 
 const asString = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -98,6 +100,11 @@ const KAFKA_FIELDS = {
     },
 } as const satisfies Record<string, FieldSchema>;
 
+// The only built-in roles Streams authorizes for Cluster connections'
+// dbRoleToExecute; the backend's access validator rejects every other
+// built-in role regardless of the caller's privileges.
+const STREAMS_BUILTIN_CLUSTER_ROLES = ["atlasAdmin", "readAnyDatabase", "readWriteAnyDatabase"] as const;
+
 const CLUSTER_FIELDS = {
     clusterName: {
         title: "Cluster Name",
@@ -105,7 +112,8 @@ const CLUSTER_FIELDS = {
     },
     dbRole: {
         title: "Database Role",
-        description: "Built-in role to execute with, e.g. 'read' or 'readWriteAnyDatabase'.",
+        description: "Built-in role to execute with. Streams accepts only these three.",
+        enum: STREAMS_BUILTIN_CLUSTER_ROLES,
     },
     dbRoleCustom: {
         title: "Database Role",
@@ -1256,13 +1264,17 @@ export class StreamsBuildTool extends StreamsToolBase {
     }
 
     private static buildElicitationSchema(_connectionType: string, missingFields: MissingField[]): ElicitRequestSchema {
-        const properties: Record<string, { type: "string"; title: string; description: string; default?: string }> = {};
+        const properties: Record<
+            string,
+            { type: "string"; title: string; description: string; default?: string; enum?: string[] }
+        > = {};
         for (const field of missingFields) {
             properties[field.key] = {
                 type: "string" as const,
                 title: field.title,
                 description: field.description,
                 ...(field.default !== undefined && { default: field.default }),
+                ...(field.enum !== undefined && { enum: [...field.enum] }),
             };
         }
         return {
@@ -1277,7 +1289,9 @@ export class StreamsBuildTool extends StreamsToolBase {
         missingFields,
         additionalNote,
     }: MissingFieldsParams): string {
-        const list = missingFields.map((f) => `  - ${f.title}: ${f.description}`).join("\n");
+        const list = missingFields
+            .map((f) => `  - ${f.title}: ${f.description}${f.enum ? ` One of: ${f.enum.join(", ")}.` : ""}`)
+            .join("\n");
         const note = additionalNote ? `\n\n${additionalNote}` : "";
         return (
             `Cannot create ${connectionType} connection — the following required information is missing:\n${list}\n\n` +

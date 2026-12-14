@@ -487,10 +487,16 @@ describe("StreamsBuildTool", () => {
             // No silent readWriteAnyDatabase default: the role is asked for.
             expect(result.resultType).toBe("input_required");
             const prompt = mockElicitation.inputRequired.mock.lastCall?.[0] as {
-                schema: { properties: Record<string, { description: string }> };
+                schema: { properties: Record<string, { description: string; enum?: string[] }> };
             };
             // clusterName was supplied, so only the missing role is asked for.
             expect(Object.keys(prompt.schema.properties)).toEqual(["dbRole"]);
+            // Built-in roles are offered as fixed choices.
+            expect(prompt.schema.properties.dbRole?.enum).toEqual([
+                "atlasAdmin",
+                "readAnyDatabase",
+                "readWriteAnyDatabase",
+            ]);
             expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
 
             // Answering the form creates the connection with a BUILT_IN role.
@@ -534,9 +540,12 @@ describe("StreamsBuildTool", () => {
 
             expect(result.resultType).toBe("input_required");
             const prompt = mockElicitation.inputRequired.mock.lastCall?.[0] as {
-                schema: { properties: Record<string, unknown> };
+                schema: { properties: Record<string, { description?: string; enum?: string[] }> };
             };
             expect(Object.keys(prompt.schema.properties)).toEqual(["dbRole"]);
+            // A custom role is a name the caller defines: free text, no fixed choices.
+            expect(prompt.schema.properties.dbRole?.enum).toBeUndefined();
+            expect(prompt.schema.properties.dbRole?.description).toContain("CUSTOM");
 
             // The completing answer preserves the explicit CUSTOM type.
             mockElicitation.readInput.mockImplementation((_responses: unknown, key: string) =>
