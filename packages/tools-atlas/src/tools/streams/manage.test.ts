@@ -773,7 +773,7 @@ describe("StreamsManageTool", () => {
 
         it("should report a clear attempt the deployment did not honor", async () => {
             // The verification GET still sees the cap: this deployment
-            // preserves an omitted maxTierSize (the CLOUDP-491551 fix).
+            // preserves an omitted maxTierSize (the backend fix).
             mockApiClient.getStreamWorkspace!.mockResolvedValue({
                 streamConfig: { tier: "SP30", maxTierSize: "SP50" },
                 dataProcessRegion: { cloudProvider: "AWS", region: "VIRGINIA_USA" },
@@ -789,6 +789,29 @@ describe("StreamsManageTool", () => {
             expect(result.isError).toBe(true);
             expect((result.content[0] as { text: string }).text).toContain("does not support removing the cap");
             expect((result.content[0] as { text: string }).text).toContain("SP50");
+        });
+
+        it("should not claim success when the post-clear read-back fails", async () => {
+            // The write goes through but the verification read resolves with
+            // nothing: the cap state is unknown, so the tool must not report
+            // the removal as confirmed.
+            mockApiClient
+                .getStreamWorkspace!.mockResolvedValueOnce({
+                    streamConfig: { tier: "SP30", maxTierSize: "SP50" },
+                    dataProcessRegion: { cloudProvider: "AWS", region: "VIRGINIA_USA" },
+                })
+                .mockResolvedValueOnce(undefined);
+            mockApiClient.updateStreamWorkspace!.mockResolvedValue({});
+
+            const result = await exec({
+                ...baseArgs,
+                action: "update-workspace",
+                newMaxTierSize: null,
+            });
+
+            expect(result.isError).toBe(true);
+            expect((result.content[0] as { text: string }).text).toContain("Could not confirm");
+            expect((result.content[0] as { text: string }).text).not.toContain("Maximum tier cap removed");
         });
 
         it("should return error when workspace has no cloudProvider", async () => {
@@ -853,7 +876,7 @@ describe("StreamsManageTool", () => {
         });
 
         it("should serialize overlapping updates to the same workspace", async () => {
-            // STREAMS-2752: a tier-only update reads the stored cap and
+            // A tier-only update reads the stored cap and
             // re-sends it. If a concurrent update lowers the cap in between,
             // the tier-only PATCH would resurrect the stale cap. The updates
             // must not interleave.
@@ -1024,7 +1047,7 @@ describe("StreamsManageTool", () => {
         });
 
         it("should serialize overlapping updates to the same connection", async () => {
-            // STREAMS-2752: the update merges fields read from the stored
+            // The update merges fields read from the stored
             // connection into the PATCH body. If a secret rotation and a
             // metadata change overlap and interleave, the metadata change
             // would merge values read before the rotation and overwrite the
