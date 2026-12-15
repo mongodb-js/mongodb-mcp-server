@@ -348,7 +348,10 @@ const ServerConfigSchema = z.object({
         .register(configRegistry, { overrideBehavior: "not-allowed" }),
     writeConcern: z
         .union([
-            z.literal("majority"),
+            // An enum rather than a literal: the argument parser registers a union
+            // as a string option only when it has a string or enum member, and the
+            // transformed string member below does not count.
+            z.enum(["majority"]),
             // Command line arguments and environment variables arrive as strings.
             // Unacknowledged writes (w: 0) are rejected: the write tools report
             // counts that the server only returns for acknowledged writes.
