@@ -33,6 +33,21 @@ const ProcessorState = z.enum(["STARTED", "STOPPED", "CREATED", "FAILED"]);
 const ConnectionState = z.enum(["PENDING", "READY", "DELETING", "FAILED"]);
 const PeeringState = z.enum(["ACCEPTED", "REJECTED"]);
 
+// STREAMS-2752: workspace updates read the stored maxTierSize and re-send
+// it, so two overlapping updates to the same workspace could write a
+// stale cap back (e.g. a tier-only update resurrecting a cap that a
+// concurrent update had just lowered). Connection updates have the same
+// shape: they read the stored connection, merge authentication with it,
+// and PATCH the full body, so overlapping updates could resurrect a
+// rotated secret. Serialize them per resource across the process —
+// the map lives at module scope because HTTP servers construct a fresh
+// tool instance per request, which would make an instance field never
+// engage there (stdio is one process per server, so the field form only
+// worked by accident). Cross-process overlaps remain possible; the
+// backend-side fix (CLOUDP-491551) removes the need to re-send the cap
+// entirely.
+const resourceUpdateLocks = new Map<string, Promise<void>>();
+
 const ManageOutputSchema = z.object({
     processorState: ProcessorState.optional().describe("Processor state after a lifecycle action"),
     connectionState: ConnectionState.optional().describe("Connection state after an update"),
@@ -168,9 +183,14 @@ export class StreamsManageTool extends StreamsToolBase {
             case "modify-processor":
                 return this.modifyProcessor(args, request);
             case "update-workspace":
-                return this.updateWorkspace(args, request);
+                return this.withResourceLock(`${args.projectId}/${args.workspaceName}`, () =>
+                    this.updateWorkspace(args, request)
+                );
             case "update-connection":
-                return this.updateConnection(args, request);
+                return this.withResourceLock(
+                    `${args.projectId}/${args.workspaceName}/connection/${args.resourceName}`,
+                    () => this.updateConnection(args, request)
+                );
             case "accept-peering":
                 return this.acceptPeering(args, request);
             case "reject-peering":
@@ -496,6 +516,22 @@ export class StreamsManageTool extends StreamsToolBase {
             ],
             structuredContent,
         };
+    }
+
+    private withResourceLock<T>(key: string, operation: () => Promise<T>): Promise<T> {
+        const previous = (resourceUpdateLocks.get(key) ?? Promise.resolve()).catch(() => {});
+        const current = previous.then(operation);
+        const tail = current.then(
+            () => undefined,
+            () => undefined
+        );
+        resourceUpdateLocks.set(key, tail);
+        void tail.then(() => {
+            if (resourceUpdateLocks.get(key) === tail) {
+                resourceUpdateLocks.delete(key);
+            }
+        });
+        return current;
     }
 
     private async updateWorkspace(
