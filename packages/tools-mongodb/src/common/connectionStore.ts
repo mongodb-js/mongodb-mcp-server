@@ -2,6 +2,7 @@ import { getRandomUUID, LogId } from "@mongodb-js/mcp-core";
 import type { Keychain, LoggerBase } from "@mongodb-js/mcp-core";
 import type { NodeDriverServiceProvider } from "@mongosh/service-provider-node-driver";
 import { ConnectionString } from "mongodb-connection-string-url";
+import type { ReadPreferenceMode, W } from "mongodb";
 import { generateConnectionInfoFromCliArgs } from "@mongosh/arg-parser";
 import type { DeviceId } from "../helpers/deviceId.js";
 import type { ServerMetadata } from "@mongodb-js/mcp-types";
@@ -57,6 +58,13 @@ export type ConnectionStoreConfig = ConnectionDriverConfig & {
     timeoutMs?: number;
     /** @deprecated Use `timeoutMs`. Resolved here so directly-constructed configs keep working. */
     maxTimeMS?: number;
+    /** Read preference for every connection, replacing the MCP default (`secondaryPreferred`). */
+    readPreference?: ReadPreferenceMode;
+    /**
+     * Write concern `w` value for every connection, replacing the MCP default
+     * (`majority`).
+     */
+    writeConcern?: W;
 };
 
 /**
@@ -199,6 +207,8 @@ export class MCPConnectionStore {
             // equivalent to passing just the driver fields.
             driverConfig: this.options,
             timeoutMs: this.options.timeoutMs ?? this.options.maxTimeMS,
+            readPreference: this.options.readPreference,
+            writeConcern: this.options.writeConcern === undefined ? undefined : { w: this.options.writeConcern },
         });
     }
 

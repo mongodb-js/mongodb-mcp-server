@@ -367,6 +367,13 @@
           "isSecret": false
         },
         {
+          "name": "MDB_MCP_READ_PREFERENCE",
+          "description": "The read preference used for MongoDB connections. Defaults to 'secondaryPreferred' when unset. A readPreference set in the connection string takes precedence.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
           "name": "MDB_MCP_TELEMETRY",
           "description": "When set to disabled, disables telemetry collection.",
           "isRequired": false,
@@ -393,6 +400,13 @@
           "isRequired": false,
           "format": "string",
           "isSecret": true
+        },
+        {
+          "name": "MDB_MCP_WRITE_CONCERN",
+          "description": "The write concern 'w' value used for MongoDB connections: 'majority' or the number of members (at least 1) that must acknowledge a write. Defaults to 'majority' when unset. A 'w' set in the connection string takes precedence.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
         }
       ],
       "packageArguments": [
@@ -723,6 +737,12 @@
         },
         {
           "type": "named",
+          "name": "--readPreference",
+          "description": "The read preference used for MongoDB connections. Defaults to 'secondaryPreferred' when unset. A readPreference set in the connection string takes precedence.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
           "name": "--telemetry",
           "description": "When set to disabled, disables telemetry collection.",
           "isRequired": false
@@ -744,6 +764,12 @@
           "type": "named",
           "name": "--voyageApiKey",
           "description": "API key for Voyage AI embeddings service (required for creating Atlas Local deployments with auto-embed vector search capabilities).",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--writeConcern",
+          "description": "The write concern 'w' value used for MongoDB connections: 'majority' or the number of members (at least 1) that must acknowledge a write. Defaults to 'majority' when unset. A 'w' set in the connection string takes precedence.",
           "isRequired": false
         }
       ]
@@ -1106,6 +1132,13 @@
           "isSecret": false
         },
         {
+          "name": "MDB_MCP_READ_PREFERENCE",
+          "description": "The read preference used for MongoDB connections. Defaults to 'secondaryPreferred' when unset. A readPreference set in the connection string takes precedence.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
           "name": "MDB_MCP_TELEMETRY",
           "description": "When set to disabled, disables telemetry collection.",
           "isRequired": false,
@@ -1132,6 +1165,13 @@
           "isRequired": false,
           "format": "string",
           "isSecret": true
+        },
+        {
+          "name": "MDB_MCP_WRITE_CONCERN",
+          "description": "The write concern 'w' value used for MongoDB connections: 'majority' or the number of members (at least 1) that must acknowledge a write. Defaults to 'majority' when unset. A 'w' set in the connection string takes precedence.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
         }
       ],
       "packageArguments": [
@@ -1462,6 +1502,12 @@
         },
         {
           "type": "named",
+          "name": "--readPreference",
+          "description": "The read preference used for MongoDB connections. Defaults to 'secondaryPreferred' when unset. A readPreference set in the connection string takes precedence.",
+          "isRequired": false
+        },
+        {
+          "type": "named",
           "name": "--telemetry",
           "description": "When set to disabled, disables telemetry collection.",
           "isRequired": false
@@ -1483,6 +1529,12 @@
           "type": "named",
           "name": "--voyageApiKey",
           "description": "API key for Voyage AI embeddings service (required for creating Atlas Local deployments with auto-embed vector search capabilities).",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--writeConcern",
+          "description": "The write concern 'w' value used for MongoDB connections: 'majority' or the number of members (at least 1) that must acknowledge a write. Defaults to 'majority' when unset. A 'w' set in the connection string takes precedence.",
           "isRequired": false
         }
       ]
