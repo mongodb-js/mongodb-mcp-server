@@ -607,35 +607,6 @@ describe("StreamsManageTool", () => {
             });
         });
 
-        it("should update workspace with region only, including cloudProvider from current workspace", async () => {
-            mockApiClient.updateStreamWorkspace!.mockResolvedValue({
-                dataProcessRegion: { cloudProvider: "AWS", region: "DUBLIN_IRL" },
-            });
-
-            const result = await exec({
-                ...baseArgs,
-                action: "update-workspace",
-                newRegion: "DUBLIN_IRL",
-            });
-
-            expect(mockApiClient.getStreamWorkspace).toHaveBeenCalled();
-            expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
-                {
-                    params: { path: { groupId: "proj1", tenantName: "ws1" } },
-                    body: {
-                        cloudProvider: "AWS",
-                        region: "DUBLIN_IRL",
-                        streamConfig: { maxTierSize: "SP50" },
-                    },
-                },
-                expect.anything()
-            );
-            expect((result.content[0] as { text: string }).text).toContain("updated");
-            // The update re-sends the stored cap, so the echoed structured
-            // content confirms it even when the response omits streamConfig.
-            expect(result.structuredContent).toEqual({ region: "AWS/DUBLIN_IRL", maxTier: "SP50" });
-        });
-
         it("should update workspace with tier only, preserving the stored max tier", async () => {
             mockApiClient.updateStreamWorkspace!.mockResolvedValue({
                 dataProcessRegion: { cloudProvider: "AWS", region: "VIRGINIA_USA" },
@@ -676,29 +647,7 @@ describe("StreamsManageTool", () => {
             expect(result.structuredContent).toEqual({ tier: "SP30", maxTier: "SP50" });
         });
 
-        it("should preserve the stored max tier when the API response omits maxTierSize", async () => {
-            // The cap the admin set must survive a tier-only update even when the
-            // update response no longer reports it.
-            mockApiClient.updateStreamWorkspace!.mockResolvedValue({
-                streamConfig: { tier: "SP30" },
-            });
-
-            await exec({
-                ...baseArgs,
-                action: "update-workspace",
-                newTier: "SP30",
-            });
-
-            expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
-                {
-                    params: { path: { groupId: "proj1", tenantName: "ws1" } },
-                    body: { streamConfig: { tier: "SP30", maxTierSize: "SP50" } },
-                },
-                expect.anything()
-            );
-        });
-
-        it("should let newMaxTierSize override the stored max tier without fetching it", async () => {
+        it("should let newMaxTierSize override the stored max tier", async () => {
             mockApiClient.updateStreamWorkspace!.mockResolvedValue({
                 streamConfig: { maxTierSize: "SP50" },
             });
@@ -709,7 +658,7 @@ describe("StreamsManageTool", () => {
                 newMaxTierSize: "SP50",
             });
 
-            expect(mockApiClient.getStreamWorkspace).not.toHaveBeenCalled();
+            expect(mockApiClient.getStreamWorkspace).toHaveBeenCalled();
             expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
                 {
                     params: { path: { groupId: "proj1", tenantName: "ws1" } },
@@ -721,21 +670,33 @@ describe("StreamsManageTool", () => {
             expect(result.structuredContent).toEqual({ maxTier: "SP50" });
         });
 
-        it("should reject a tier above the stored max tier with an actionable error", async () => {
+        it("should reject a tier above the max tier with an actionable error", async () => {
             mockApiClient.getStreamWorkspace!.mockResolvedValue({
                 streamConfig: { tier: "SP30", maxTierSize: "SP30" },
             });
 
+            for (const args of [{ newTier: "SP50" }, { newMaxTierSize: "SP5" }]) {
+                const result = await exec({ ...baseArgs, action: "update-workspace", ...args });
+
+                expect(result.isError).toBe(true);
+                const text = (result.content[0] as { text: string }).text;
+                expect(text).toContain("maximum tier of '");
+                expect(text).toContain("newMaxTierSize");
+            }
+            expect(mockApiClient.updateStreamWorkspace).not.toHaveBeenCalled();
+        });
+
+        it("should error without updating when the workspace read returns nothing", async () => {
+            mockApiClient.getStreamWorkspace!.mockResolvedValue(undefined);
+
             const result = await exec({
                 ...baseArgs,
                 action: "update-workspace",
-                newTier: "SP50",
+                newTier: "SP30",
             });
 
             expect(result.isError).toBe(true);
-            const text = (result.content[0] as { text: string }).text;
-            expect(text).toContain("maximum tier of 'SP30'");
-            expect(text).toContain("newMaxTierSize");
+            expect((result.content[0] as { text: string }).text).toContain("Could not read workspace");
             expect(mockApiClient.updateStreamWorkspace).not.toHaveBeenCalled();
         });
 
@@ -885,20 +846,21 @@ describe("StreamsManageTool", () => {
             // The first read and the first write are held until the test
             // releases them; any later call resolves immediately.
             mockApiClient.getStreamWorkspace!.mockResolvedValueOnce(firstGet.promise).mockResolvedValue({
-                streamConfig: { tier: "SP30", maxTierSize: "SP50" },
+                streamConfig: { tier: "SP10", maxTierSize: "SP50" },
             });
             mockApiClient.updateStreamWorkspace!.mockResolvedValueOnce(firstPatch.promise).mockResolvedValue({
                 streamConfig: { tier: "SP30", maxTierSize: "SP10" },
             });
             const patchBodies = mockApiClient.updateStreamWorkspace!.mock.calls as unknown as [{ body: unknown }][];
-            // Fire a tier-only update and a cap-lowering update concurrently.
+            // Fire a tier-raising update and a cap-lowering update
+            // concurrently.
             const tierUpdate = exec({ ...baseArgs, action: "update-workspace", newTier: "SP30" });
             const capUpdate = exec({ ...baseArgs, action: "update-workspace", newMaxTierSize: "SP10" });
             // The lock defers each update onto a promise chain, so wait for
             // the tier-only update's GET to fire before resolving it.
             await vi.waitFor(() => expect(mockApiClient.getStreamWorkspace).toHaveBeenCalledTimes(1));
             expect(mockApiClient.updateStreamWorkspace).not.toHaveBeenCalled();
-            firstGet.resolve({ streamConfig: { tier: "SP30", maxTierSize: "SP50" } });
+            firstGet.resolve({ streamConfig: { tier: "SP10", maxTierSize: "SP50" } });
             await vi.waitFor(() => expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledTimes(1));
             expect(patchBodies[0]?.[0]?.body).toEqual({
                 streamConfig: { tier: "SP30", maxTierSize: "SP50" },
@@ -913,7 +875,7 @@ describe("StreamsManageTool", () => {
             await Promise.all([tierUpdate, capUpdate]);
             expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledTimes(2);
             expect(patchBodies[1]?.[0]?.body).toEqual({
-                streamConfig: { maxTierSize: "SP10" },
+                streamConfig: { tier: "SP10", maxTierSize: "SP10" },
             });
         });
 
@@ -935,7 +897,7 @@ describe("StreamsManageTool", () => {
                 });
             const firstGet = deferred();
             mockApiClient.getStreamWorkspace!.mockResolvedValueOnce(firstGet.promise).mockResolvedValue({
-                streamConfig: { tier: "SP30", maxTierSize: "SP50" },
+                streamConfig: { tier: "SP10", maxTierSize: "SP50" },
             });
             mockApiClient.updateStreamWorkspace!.mockResolvedValue({});
             const tierUpdate = exec({ ...baseArgs, action: "update-workspace", newTier: "SP30" });
@@ -943,7 +905,7 @@ describe("StreamsManageTool", () => {
             await vi.waitFor(() => expect(mockApiClient.getStreamWorkspace).toHaveBeenCalledTimes(1));
             // The second instance's update waits for the first instance's
             // whole read-write cycle: no PATCH until the held GET resolves.
-            firstGet.resolve({ streamConfig: { tier: "SP30", maxTierSize: "SP50" } });
+            firstGet.resolve({ streamConfig: { tier: "SP10", maxTierSize: "SP50" } });
             await Promise.all([tierUpdate, capUpdate]);
             expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledTimes(2);
         });

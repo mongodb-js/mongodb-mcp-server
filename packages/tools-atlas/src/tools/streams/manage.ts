@@ -556,25 +556,35 @@ export class StreamsManageTool extends StreamsToolBase {
                 isError: true,
             };
         }
-        const clearMaxTierSize = args.newMaxTierSize === null;
-        const body: Record<string, unknown> = {};
-        // The update endpoint treats an omitted maxTierSize as "clear it", so re-send
-        // the stored cap unless the caller overrides it with newMaxTierSize.
-        type WorkspaceResponse = Awaited<ReturnType<typeof this.server.apiClient.getStreamWorkspace>>;
-        let currentWorkspacePromise: Promise<WorkspaceResponse | undefined> | undefined;
-        const getCurrentWorkspace = (): Promise<WorkspaceResponse | undefined> => {
-            currentWorkspacePromise ??= this.server.apiClient.getStreamWorkspace(
+        // Read the workspace once: a region change needs the current
+        // cloudProvider, and the stored tier and cap fill in whatever the
+        // caller left out. The API reads an omitted maxTierSize as "clear
+        // it", so the cap must never leave the body.
+        const readWorkspace = (): ReturnType<typeof this.server.apiClient.getStreamWorkspace> =>
+            this.server.apiClient.getStreamWorkspace(
                 {
                     params: { path: { groupId: args.projectId, tenantName: args.workspaceName } },
                 },
                 request
             );
-            return currentWorkspacePromise;
-        };
+        const current = await readWorkspace();
+        if (!current) {
+            return {
+                content: [
+                    {
+                        type: "text",
+                        text:
+                            `Could not read workspace '${args.workspaceName}'; nothing was changed. ` +
+                            `Try again, or use \`atlas-streams-discover\` with action 'inspect-workspace'.`,
+                    },
+                ],
+                isError: true,
+            };
+        }
+        const body: Record<string, unknown> = {};
         if (args.newRegion) {
             // The Atlas API requires cloudProvider alongside region in the update request body.
-            const workspace = await getCurrentWorkspace();
-            const cloudProvider = workspace?.dataProcessRegion?.cloudProvider;
+            const cloudProvider = current.dataProcessRegion?.cloudProvider;
             if (!cloudProvider) {
                 return {
                     content: [
@@ -591,48 +601,34 @@ export class StreamsManageTool extends StreamsToolBase {
             body.cloudProvider = cloudProvider;
             body.region = args.newRegion;
         }
-        const storedMaxTierSize =
-            args.newMaxTierSize !== undefined && args.newMaxTierSize !== null
-                ? undefined
-                : (await getCurrentWorkspace())?.streamConfig?.maxTierSize;
-        const maxTierSize = clearMaxTierSize ? undefined : (args.newMaxTierSize ?? storedMaxTierSize);
-        if (clearMaxTierSize) {
-            // A clear attempt sends an explicit null on the wire. Today's API
-            // deserializes it like an omitted field, which clears; if the
-            // backend later distinguishes an explicit null ("clear") from an
-            // omission ("preserve"), this same body already speaks that
-            // dialect. The verification after the write reports the truth
-            // either way.
-            const storedTier = args.newTier ?? (await getCurrentWorkspace())?.streamConfig?.tier;
-            body.streamConfig = {
-                ...(storedTier !== undefined && { tier: storedTier }),
-                maxTierSize: null,
-            };
-        } else if (args.newTier || maxTierSize !== undefined) {
-            body.streamConfig = {
-                ...(args.newTier !== undefined && { tier: args.newTier }),
-                ...(maxTierSize !== undefined && { maxTierSize }),
-            };
-        }
+        const tier = args.newTier ?? current.streamConfig?.tier;
+        const maxTierSize = args.newMaxTierSize === undefined ? current.streamConfig?.maxTierSize : args.newMaxTierSize;
         // Reject a tier/cap mismatch with an actionable error instead of the API's
-        // raw "Tier must be less than or equal to max tier size" 400. Only checks
-        // when both sides are known without extra reads; the API validates the rest.
-        const effectiveTier = args.newTier ?? (await currentWorkspacePromise)?.streamConfig?.tier;
-        if (effectiveTier && maxTierSize && tierExceeds(effectiveTier, maxTierSize)) {
+        // raw "Tier must be less than or equal to max tier size" 400.
+        if (tier && maxTierSize && tierExceeds(tier, maxTierSize)) {
             return {
                 content: [
                     {
                         type: "text",
                         text:
-                            `Cannot update workspace tier to '${effectiveTier}' — workspace '${args.workspaceName}' has a maximum tier of '${maxTierSize}'.\n\n` +
+                            `Cannot update workspace tier to '${tier}' — workspace '${args.workspaceName}' has a maximum tier of '${maxTierSize}'.\n\n` +
                             `Options:\n` +
                             `1. Use a tier ≤ ${maxTierSize}\n` +
-                            `2. Raise the workspace max tier first with \`atlas-streams-manage\` action='update-workspace' newMaxTierSize='${effectiveTier}'`,
+                            `2. Raise the workspace max tier first with \`atlas-streams-manage\` action='update-workspace' newMaxTierSize='${tier}'`,
                     },
                 ],
                 isError: true,
             };
         }
+        // An explicit null rides along as maxTierSize: null on the wire.
+        // Today's API deserializes it like an omitted field, which clears;
+        // if the backend later distinguishes an explicit null ("clear") from
+        // an omission ("preserve"), this same body already speaks that
+        // dialect.
+        body.streamConfig = {
+            ...(tier !== undefined && { tier }),
+            ...(maxTierSize !== undefined && { maxTierSize }),
+        };
 
         const updated = await this.server.apiClient.updateStreamWorkspace(
             {
@@ -663,33 +659,11 @@ export class StreamsManageTool extends StreamsToolBase {
             };
         }
 
-        if (clearMaxTierSize) {
-            // Read the workspace back: omitting the cap only clears on
-            // deployments that still read an omitted maxTierSize as "clear
-            // it" — the backend fix makes omission a preserve, so the tool
-            // verifies instead of trusting the write.
-            const after = await this.server.apiClient.getStreamWorkspace(
-                {
-                    params: { path: { groupId: args.projectId, tenantName: args.workspaceName } },
-                },
-                request
-            );
-            const remainingCap = after?.streamConfig?.maxTierSize;
-            if (remainingCap) {
-                return {
-                    content: [
-                        {
-                            type: "text",
-                            text:
-                                `Workspace '${args.workspaceName}' still has a maximum tier of '${remainingCap}': ` +
-                                `this Atlas deployment does not support removing the cap. ` +
-                                `Lower it with newMaxTierSize instead.` +
-                                (args.newRegion || args.newTier ? ` The other requested updates were applied.` : ``),
-                        },
-                    ],
-                    isError: true,
-                };
-            }
+        if (args.newMaxTierSize === null) {
+            // Verify the clear: today's API clears on the explicit null, but
+            // a backend that starts treating null as a preserve would leave
+            // the cap, so read back and report the truth either way.
+            const after = await readWorkspace();
             if (after === undefined) {
                 // The write went through but the read-back failed, so the cap
                 // state is unknown; neither claim success nor failure.
@@ -706,6 +680,22 @@ export class StreamsManageTool extends StreamsToolBase {
                     isError: true,
                 };
             }
+            const remainingCap = after.streamConfig?.maxTierSize;
+            if (remainingCap) {
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text:
+                                `Workspace '${args.workspaceName}' still has a maximum tier of '${remainingCap}': ` +
+                                `this Atlas deployment does not support removing the cap. ` +
+                                `Lower it with newMaxTierSize instead.` +
+                                (args.newRegion || args.newTier ? ` The other requested updates were applied.` : ``),
+                        },
+                    ],
+                    isError: true,
+                };
+            }
             return {
                 content: [
                     {
@@ -713,7 +703,7 @@ export class StreamsManageTool extends StreamsToolBase {
                         text: `Maximum tier cap removed from workspace '${args.workspaceName}'.`,
                     },
                 ],
-                structuredContent: StreamsManageTool.mapUpdateWorkspaceStructuredContent(after ?? {}, {
+                structuredContent: StreamsManageTool.mapUpdateWorkspaceStructuredContent(after, {
                     includeRegion: args.newRegion !== undefined,
                     includeTier: args.newTier !== undefined,
                     includeMaxTier: false,
@@ -732,7 +722,7 @@ export class StreamsManageTool extends StreamsToolBase {
                 includeRegion: args.newRegion !== undefined,
                 includeTier: args.newTier !== undefined,
                 includeMaxTier: maxTierSize !== undefined,
-                requestedMaxTierSize: maxTierSize,
+                requestedMaxTierSize: maxTierSize ?? undefined,
             }),
         };
     }
