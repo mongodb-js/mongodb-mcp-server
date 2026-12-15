@@ -8,12 +8,6 @@ import { describeWithMongoDB, validateAutoConnectBehavior } from "../../../mongo
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Client } from "@modelcontextprotocol/client";
 import type { UpdateCollectionOutput } from "@mongodb-js/mcp-tools-mongodb";
-const viewOnDescription =
-    "Changing a view: the new source collection or view, in the same database. When changing a view, give both viewOn and pipeline: deployments with authentication enabled, such as Atlas, reject a change with only one of them. To keep one unchanged, pass its current value as shown by list-collections. Pass only the name, without a 'db.' prefix.";
-
-const pipelineDescription = `\
-Changing a view: the new pipeline of the view. When changing a view, give both viewOn and pipeline: deployments with authentication enabled, such as Atlas, reject a change with only one of them. To keep one unchanged, pass its current value as shown by list-collections. It fully replaces the existing pipeline, so pass the complete pipeline, not just the changes. An empty array does not mean "unchanged": it replaces the definition with an empty pipeline, so the view mirrors its source. $out and $merge are not allowed. If the view will back a Search or Vector Search index, use only $addFields, $set and $match (with $expr). The definition is visible to anyone who can list collections.`;
-
 describeWithMongoDB({
     name: "updateCollection tool",
     fn: (integration) => {
@@ -21,33 +15,22 @@ describeWithMongoDB({
             integration,
             name: "update-collection",
             description:
-                "Updates a collection or a view. For a collection: rename it with newName (and dropTarget to replace an existing target). For a view: change its source and pipeline with viewOn and pipeline. Views cannot be renamed, and no other settings can be changed.",
+                "Updates a collection or a view. Set update to one of: a rename of a collection (newName, and dropTarget to replace an existing target), or a change to a view's definition (viewOn and pipeline). Views cannot be renamed, and no other settings can be changed.",
             operationType: "update",
             parameters: [
-                ...databaseParameters.map((p) =>
-                    p.name === "database" ? { ...p, description: "Both cases: database name" } : p
-                ),
+                ...databaseParameters.map((p) => (p.name === "database" ? { ...p, description: "Database name" } : p)),
                 {
                     name: "collection",
-                    description: "Both cases: name of the collection to rename, or of the view to change",
+                    description: "Name of the collection to rename, or of the view to change",
                     type: "string",
                     required: true,
                 },
                 {
-                    name: "newName",
-                    description: "Renaming a collection: the new name for the collection. Views cannot be renamed.",
-                    type: "string",
-                    required: false,
+                    name: "update",
+                    description: "What to update: rename a collection, or change the definition of a view",
+                    type: "array",
+                    required: true,
                 },
-                {
-                    name: "dropTarget",
-                    description:
-                        "Renaming a collection, only with newName: if true, drops the target collection if it exists",
-                    type: "boolean",
-                    required: false,
-                },
-                { name: "viewOn", description: viewOnDescription, type: "string", required: false },
-                { name: "pipeline", description: pipelineDescription, type: "array", required: false },
             ],
         });
         validateThrowsForInvalidArguments({
@@ -55,11 +38,20 @@ describeWithMongoDB({
             name: "update-collection",
             args: [
                 {},
-                { database: 123, collection: "bar" },
-                { database: "test", collection: [], newName: "foo" },
-                { database: "test", collection: "bar", newName: 10 },
-                { database: "test", collection: "bar", newName: "foo", dropTarget: "true" },
-                { database: "test", collection: "bar", newName: "foo", dropTarget: 1 },
+                { database: 123, collection: "bar", update: [{ type: "rename", newName: "foo" }] },
+                { database: "test", collection: [], update: [{ type: "rename", newName: "foo" }] },
+                { database: "test", collection: "bar", update: [{ type: "rename", newName: 10 }] },
+                {
+                    database: "test",
+                    collection: "bar",
+                    update: [{ type: "rename", newName: "foo", dropTarget: "true" }],
+                },
+                { database: "test", collection: "bar", update: [{ type: "rename", newName: "foo", dropTarget: 1 }] },
+                { database: "test", collection: "bar", update: { type: "rename", newName: "foo" } },
+                { database: "test", collection: "bar", update: [] },
+                { database: "test", collection: "bar", update: [{ type: "other" }] },
+                { database: "test", collection: "bar", update: [{ type: "view", viewOn: "src" }] },
+                { database: "test", collection: "bar", update: [{ type: "view", pipeline: [] }] },
             ],
         });
         describe("with non-existing database", () => {
@@ -67,7 +59,12 @@ describeWithMongoDB({
                 const connectionId = await integration.connectMcpClient();
                 const response = await integration.mcpClient().callTool({
                     name: "update-collection",
-                    arguments: { connectionId, database: "non-existent", collection: "foos", newName: "bar" },
+                    arguments: {
+                        connectionId,
+                        database: "non-existent",
+                        collection: "foos",
+                        update: [{ type: "rename", newName: "bar" }],
+                    },
                 });
                 const content = getResponseContent(response.content);
                 expect(content).toEqual(`Cannot update "foos" because it doesn't exist in database "non-existent".`);
@@ -83,7 +80,7 @@ describeWithMongoDB({
                         connectionId,
                         database: integration.randomDbName(),
                         collection: "non-existent",
-                        newName: "foo",
+                        update: [{ type: "rename", newName: "foo" }],
                     },
                 });
                 const content = getResponseContent(response.content);
@@ -106,7 +103,7 @@ describeWithMongoDB({
                         connectionId,
                         database: integration.randomDbName(),
                         collection: "before",
-                        newName: "after",
+                        update: [{ type: "rename", newName: "after" }],
                     },
                 });
                 const content = getResponseContent(response.content);
@@ -116,8 +113,7 @@ describeWithMongoDB({
                 const structuredContent = response.structuredContent as UpdateCollectionOutput;
                 expect(structuredContent.database).toBe(integration.randomDbName());
                 expect(structuredContent.collection).toBe("before");
-                expect(structuredContent.newName).toBe("after");
-                expect(structuredContent.renamed).toBe(true);
+                expect(structuredContent.update).toEqual({ type: "rename", newName: "after", renamed: true });
                 const docsInBefore = await integration
                     .mongoClient()
                     .db(integration.randomDbName())
@@ -152,7 +148,7 @@ describeWithMongoDB({
                         connectionId,
                         database: integration.randomDbName(),
                         collection: "before",
-                        newName: "after",
+                        update: [{ type: "rename", newName: "after" }],
                     },
                 });
                 const content = getResponseContent(response.content);
@@ -195,8 +191,7 @@ describeWithMongoDB({
                         connectionId,
                         database: integration.randomDbName(),
                         collection: "before",
-                        newName: "after",
-                        dropTarget: true,
+                        update: [{ type: "rename", newName: "after", dropTarget: true }],
                     },
                 });
                 const content = getResponseContent(response.content);
@@ -244,8 +239,7 @@ describeWithMongoDB({
                         connectionId,
                         database: integration.randomDbName(),
                         collection: "before",
-                        newName: "after",
-                        dropTarget: true,
+                        update: [{ type: "rename", newName: "after", dropTarget: true }],
                     },
                 });
                 const content = getResponseContent(response.content);
@@ -284,7 +278,7 @@ describeWithMongoDB({
                         connectionId,
                         database: integration.randomDbName(),
                         collection: "before",
-                        newName: "after",
+                        update: [{ type: "rename", newName: "after" }],
                     },
                 });
                 const content = getResponseContent(response.content);
@@ -321,50 +315,59 @@ describeWithMongoDB({
                 await db().createCollection("v", { viewOn: "src", pipeline: [{ $match: { k: "x" } }] });
             });
 
+            const changeView = (
+                collection: string,
+                viewOn: string,
+                pipeline: unknown[]
+            ): ReturnType<Client["callTool"]> => call({ collection, update: [{ type: "view", viewOn, pipeline }] });
+            const rename = (collection: string, newName: string): ReturnType<Client["callTool"]> =>
+                call({ collection, update: [{ type: "rename", newName }] });
+
             it("replaces the pipeline and keeps viewOn", async () => {
-                const response = await call({ collection: "v", pipeline: [{ $match: { k: "y" } }] });
+                const response = await changeView("v", "src", [{ $match: { k: "y" } }]);
                 expect(response.isError).toBeFalsy();
                 expect(response.structuredContent).toEqual({
                     database: integration.randomDbName(),
                     collection: "v",
-                    viewUpdated: true,
-                    viewOn: "src",
-                    pipeline: [{ $match: { k: "y" } }],
+                    update: { type: "view", viewOn: "src", pipeline: [{ $match: { k: "y" } }] },
                 });
                 expect((await viewInfo("v")).viewOn).toBe("src");
                 expect(await db().collection("v").find().toArray()).toEqual([expect.objectContaining({ a: 2 })]);
             });
 
             it("changes viewOn and keeps the pipeline", async () => {
-                const response = await call({ collection: "v", viewOn: "other" });
+                const response = await changeView("v", "other", [{ $match: { k: "x" } }]);
                 expect(response.isError).toBeFalsy();
                 expect(response.structuredContent).toMatchObject({
-                    viewUpdated: true,
-                    viewOn: "other",
-                    pipeline: [{ $match: { k: "x" } }],
+                    update: { type: "view", viewOn: "other", pipeline: [{ $match: { k: "x" } }] },
                 });
-                expect(response.structuredContent).not.toHaveProperty("sourceExists");
+                expect((response.structuredContent as UpdateCollectionOutput).update).not.toHaveProperty(
+                    "sourceExists"
+                );
                 expect((await viewInfo("v")).viewOn).toBe("other");
             });
 
-            it("changes viewOn and pipeline together; an empty pipeline mirrors the source", async () => {
-                const response = await call({ collection: "v", viewOn: "other", pipeline: [] });
+            it("an empty pipeline mirrors the source", async () => {
+                const response = await changeView("v", "other", []);
                 expect(response.isError).toBeFalsy();
                 expect(await db().collection("v").countDocuments()).toBe(1);
             });
 
             it("notes a missing source but still updates", async () => {
-                const response = await call({ collection: "v", viewOn: "missing" });
+                const response = await changeView("v", "missing", []);
                 expect(response.isError).toBeFalsy();
                 expect(getResponseContent(response.content)).toContain(
                     `Note: source "missing" does not exist in database "${integration.randomDbName()}", so the view will return no documents until it is created.`
                 );
-                expect((response.structuredContent as UpdateCollectionOutput).sourceExists).toBe(false);
+                expect((response.structuredContent as UpdateCollectionOutput).update).toMatchObject({
+                    type: "view",
+                    sourceExists: false,
+                });
                 expect((await viewInfo("v")).viewOn).toBe("missing");
             });
 
             it("NamespaceNotFound: returns MongoDB's error unchanged for a view change on a missing view", async () => {
-                const response = await call({ collection: "missing_view", pipeline: [] });
+                const response = await changeView("missing_view", "src", []);
                 expect(response.isError).toBe(true);
                 const text = getResponseContent(response.content);
                 expect(text).toContain("does not exist");
@@ -372,7 +375,7 @@ describeWithMongoDB({
             });
 
             it("rename of a missing source keeps the existing message", async () => {
-                const response = await call({ collection: "missing_coll", newName: "x" });
+                const response = await rename("missing_coll", "x");
                 expect(response.isError).toBe(true);
                 expect(getResponseContent(response.content)).toBe(
                     `Cannot update "missing_coll" because it doesn't exist in database "${integration.randomDbName()}".`
@@ -380,29 +383,13 @@ describeWithMongoDB({
             });
 
             it("rename onto an existing target keeps the existing message", async () => {
-                const response = await call({ collection: "src", newName: "other" });
+                const response = await rename("src", "other");
                 expect(response.isError).toBe(true);
                 expect(getResponseContent(response.content)).toContain('set the "dropTarget" argument to true');
             });
 
-            it.each([
-                ["with a view change", { viewOn: "other" }],
-                ["alone", {}],
-            ])("rejects dropTarget true without newName, %s", async (_name, extra) => {
-                const response = await call({ collection: "v", dropTarget: true, ...extra });
-                expect(response.isError).toBe(true);
-                expect(getResponseContent(response.content)).toContain("dropTarget only applies to renames");
-                expect((await viewInfo("v")).viewOn).toBe("src");
-            });
-
-            it("rejects nothing to update", async () => {
-                const response = await call({ collection: "v" });
-                expect(response.isError).toBe(true);
-                expect(getResponseContent(response.content)).toContain("Nothing to update");
-            });
-
             it("CommandNotSupportedOnView: passes the server error through when renaming a view", async () => {
-                const response = await call({ collection: "v", newName: "w" });
+                const response = await rename("v", "w");
                 expect(response.isError).toBe(true);
                 const text = getResponseContent(response.content);
                 expect(text).toContain(`cannot rename view: ${integration.randomDbName()}.v`);
@@ -410,29 +397,13 @@ describeWithMongoDB({
                 expect((await viewInfo("v")).viewOn).toBe("src");
             });
 
-            it.each([
-                ["viewOn", { viewOn: "other" }],
-                ["pipeline", { pipeline: [] }],
-            ])(
-                "InvalidOptions: passes the server error through for %s on a collection",
-                async (stageOrField, extra) => {
-                    const response = await call({ collection: "src", ...extra });
-                    expect(response.isError).toBe(true);
-                    const text = getResponseContent(response.content);
-                    expect(text).toContain("option only supported on a view");
-                    expect(text).toContain(stageOrField);
-                    expect(text).not.toContain("is a collection, not a view");
-                    expect(await db().collection("src").countDocuments()).toBe(2);
-                }
-            );
-
-            it("rejects newName combined with viewOn or pipeline", async () => {
-                for (const extra of [{ viewOn: "other" }, { pipeline: [] }]) {
-                    const response = await call({ collection: "v", newName: "w", ...extra });
-                    expect(response.isError).toBe(true);
-                    expect(getResponseContent(response.content)).toContain("cannot be combined");
-                }
-                expect((await viewInfo("v")).viewOn).toBe("src");
+            it("InvalidOptions: passes the server error through for a view change on a collection", async () => {
+                const response = await changeView("src", "other", []);
+                expect(response.isError).toBe(true);
+                const text = getResponseContent(response.content);
+                expect(text).toContain("option only supported on a view");
+                expect(text).not.toContain("is a collection, not a view");
+                expect(await db().collection("src").countDocuments()).toBe(2);
             });
 
             it.each([
@@ -441,7 +412,7 @@ describeWithMongoDB({
             ])(
                 "OptionNotSupportedOnView: passes the server error through for %s and leaves the view untouched",
                 async (stageOrField, pipeline) => {
-                    const response = await call({ collection: "v", pipeline });
+                    const response = await changeView("v", "src", pipeline);
                     expect(response.isError).toBe(true);
                     const text = getResponseContent(response.content);
                     expect(text).toContain(stageOrField);
@@ -454,7 +425,7 @@ describeWithMongoDB({
 
             it("passes MongoDB's view cycle error through", async () => {
                 await db().createCollection("v2", { viewOn: "v", pipeline: [] });
-                const response = await call({ collection: "v", viewOn: "v2" });
+                const response = await changeView("v", "v2", []);
                 expect(response.isError).toBe(true);
                 expect(getResponseContent(response.content)).toContain("View cycle detected");
                 expect((await viewInfo("v")).viewOn).toBe("src");
@@ -490,7 +461,7 @@ describeWithMongoDB({
                     "rejects %s when disableServerSideJs is true",
                     async (stageOrField, pipeline) => {
                         integration.mcpServer().userConfig.disableServerSideJs = true;
-                        const response = await call({ collection: "v", pipeline });
+                        const response = await changeView("v", "src", pipeline);
                         expect(response.isError).toBe(true);
                         expect(getResponseContent(response.content)).toContain("is not allowed");
                         expect((await viewInfo("v")).pipeline).toEqual([{ $match: { k: "x" } }]);
@@ -499,15 +470,14 @@ describeWithMongoDB({
             });
 
             it("omits sourceExists when the new source exists, and reports false when it is missing", async () => {
-                const existing = await call({ collection: "v", viewOn: "other" });
-                expect(existing.structuredContent).not.toHaveProperty("sourceExists");
-                const missing = await call({ collection: "v", viewOn: "nowhere" });
-                expect(missing.structuredContent).toMatchObject({ sourceExists: false });
-            });
-
-            it("does not accept a collation", async () => {
-                const response = await call({ collection: "v", collation: { locale: "en" } });
-                expect(response.isError).toBe(true);
+                const existing = await changeView("v", "other", []);
+                expect((existing.structuredContent as UpdateCollectionOutput).update).not.toHaveProperty(
+                    "sourceExists"
+                );
+                const missing = await changeView("v", "nowhere", []);
+                expect((missing.structuredContent as UpdateCollectionOutput).update).toMatchObject({
+                    sourceExists: false,
+                });
             });
         });
 
@@ -516,7 +486,11 @@ describeWithMongoDB({
             name: "update-collection",
             validation: () => {
                 return {
-                    args: { database: integration.randomDbName(), collection: "coll1", newName: "coll2" },
+                    args: {
+                        database: integration.randomDbName(),
+                        collection: "coll1",
+                        update: [{ type: "rename", newName: "coll2" }],
+                    },
                     expectedResponse: `Collection "coll1" renamed to "coll2" in database "${integration.randomDbName()}".`,
                 };
             },

@@ -276,6 +276,15 @@ describe("config", () => {
             }
         });
 
+        it.each([
+            ["MDB_MCP_DISABLED_TOOLS", "disabledTools"],
+            ["MDB_MCP_CONFIRMATION_REQUIRED_TOOLS", "confirmationRequiredTools"],
+        ] as const)("migrates rename-collection in %s to update-collection", (envVar, property) => {
+            setVariable(envVar, "find,rename-collection");
+            const { parsed: actual } = parseUserConfig({ args: [] });
+            expect(actual?.[property]).toEqual(["find", "update-collection"]);
+        });
+
         it("works with custom prefixes through parserOptions", () => {
             setVariable("CUSTOM_MCP_DISABLED_TOOLS", "find,export");
             // Ensure our own ENV doesn't affect it
@@ -791,6 +800,14 @@ describe("config", () => {
                     }
                 });
             }
+
+            it.each([
+                ["--disabledTools", "disabledTools"],
+                ["--confirmationRequiredTools", "confirmationRequiredTools"],
+            ] as const)("migrates rename-collection given to %s to update-collection", (flag, property) => {
+                const { parsed: actual } = parseUserConfig({ args: [flag, "find,rename-collection"] });
+                expect(actual?.[property]).toEqual(["find", "update-collection"]);
+            });
         });
     });
 

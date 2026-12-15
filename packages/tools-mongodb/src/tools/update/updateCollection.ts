@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ANY_ARRAY_ITEMS, formatUntrustedData } from "@mongodb-js/mcp-core";
+import { ANY_ARRAY_ITEMS } from "@mongodb-js/mcp-core";
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type {
     CallToolResult,
@@ -9,6 +9,7 @@ import type {
 } from "@mongodb-js/mcp-types";
 import { connectionScopedArgsShape, MongoDBToolBase, type IMongoDBConfig } from "../../mongodbTool.js";
 import { AnyAggregateStage } from "../../mongodbSchemas.js";
+import { zSingleDiscriminatedUnion } from "../../args.js";
 import { bsonToJson } from "../../helpers/bsonToJson.js";
 import { ErrorCodes, MongoDBError } from "../../common/errors.js";
 import {
@@ -21,53 +22,72 @@ import {
 const UpdateCollectionOutputSchema = {
     database: z.string().describe("The database of the collection or view"),
     collection: z.string().describe("The name of the collection or view that was updated"),
-    newName: z.string().optional().describe("Rename only: the new name of the collection"),
-    renamed: z.boolean().optional().describe("Rename only: whether the collection was renamed"),
-    viewUpdated: z.boolean().optional().describe("View update only: whether the view definition was updated"),
-    viewOn: z.string().optional().describe("View update only: the source of the view after the update"),
-    pipeline: z
-        .array(z.unknown())
-        .meta(ANY_ARRAY_ITEMS)
-        .optional()
-        .describe("View update only: the pipeline of the view after the update"),
-    sourceExists: z
-        .boolean()
-        .optional()
-        .describe(
-            "Only present, as false, when the new viewOn does not exist: the view returns no documents until the source collection or view is created. Omitted when the source exists, viewOn was not changed, or the check could not be performed."
-        ),
+    update: z
+        .discriminatedUnion("type", [
+            z.object({
+                type: z.literal("rename"),
+                newName: z.string().describe("The new name of the collection"),
+                renamed: z.boolean().describe("Whether the collection was renamed"),
+            }),
+            z.object({
+                type: z.literal("view"),
+                viewOn: z.string().describe("The source of the view after the update"),
+                pipeline: z
+                    .array(z.unknown())
+                    .meta(ANY_ARRAY_ITEMS)
+                    .describe("The pipeline of the view after the update"),
+                sourceExists: z
+                    .boolean()
+                    .optional()
+                    .describe(
+                        "Only present, as false, when the new viewOn does not exist: the view returns no documents until the source collection or view is created. Omitted when the source exists or the check could not be performed."
+                    ),
+            }),
+        ])
+        .describe("What was updated"),
 };
 
 export type UpdateCollectionOutput = z.infer<z.ZodObject<typeof UpdateCollectionOutputSchema>>;
 
 const UpdateCollectionArgsShapeVariants = connectionScopedArgsShape({
-    database: z.string().describe("Both cases: database name"),
-    collection: z.string().describe("Both cases: name of the collection to rename, or of the view to change"),
-    newName: z
-        .string()
-        .optional()
-        .describe("Renaming a collection: the new name for the collection. Views cannot be renamed."),
-    dropTarget: z
-        .boolean()
-        .optional()
-        .default(false)
-        .describe("Renaming a collection, only with newName: if true, drops the target collection if it exists"),
-    viewOn: z
-        .string()
-        .optional()
-        .describe(
-            "Changing a view: the new source collection or view, in the same database. When changing a view, give both viewOn and pipeline: deployments with authentication enabled, such as Atlas, reject a change with only one of them. To keep one unchanged, pass its current value as shown by list-collections. Pass only the name, without a 'db.' prefix."
-        ),
-    pipeline: z.array(AnyAggregateStage).optional().describe(`\
-Changing a view: the new pipeline of the view. When changing a view, give both viewOn and pipeline: deployments with authentication enabled, such as Atlas, reject a change with only one of them. To keep one unchanged, pass its current value as shown by list-collections. It fully replaces the existing pipeline, so pass the complete pipeline, not just the changes. An empty array does not mean "unchanged": it replaces the definition with an empty pipeline, so the view mirrors its source. ${viewPipelineRules}`),
+    database: z.string().describe("Database name"),
+    collection: z.string().describe("Name of the collection to rename, or of the view to change"),
+    update: zSingleDiscriminatedUnion("type", [
+        z.object({
+            type: z.literal("rename"),
+            newName: z.string().describe("The new name for the collection"),
+            dropTarget: z
+                .boolean()
+                .optional()
+                .default(false)
+                .describe("If true, drops the target collection if it exists"),
+        }),
+        z.object({
+            type: z.literal("view"),
+            viewOn: z
+                .string()
+                .describe(
+                    "The source collection or view of the view, in the same database (name only, no 'db.' prefix). Always give both viewOn and pipeline, as deployments with authentication enabled, such as Atlas, reject a change with only one of them. To keep one unchanged, pass its current value as shown by list-collections."
+                ),
+            pipeline: z
+                .array(AnyAggregateStage)
+                .describe(
+                    `The complete pipeline of the view. It fully replaces the existing pipeline, and an empty array makes the view mirror its source. ${viewPipelineRules}`
+                ),
+        }),
+    ]).describe("What to update: rename a collection, or change the definition of a view"),
 });
 
 type Args = ToolArgs<ReturnType<UpdateCollectionTool["argsShape"]>>;
+/** The arguments that say which collection or view, on which connection. */
+type Target = Pick<Args, "connectionId" | "database" | "collection">;
+/** One variant of the `update` argument, by its type. */
+type UpdateOf<Type extends "rename" | "view"> = Extract<Args["update"][number], { type: Type }>;
 
 export class UpdateCollectionTool extends MongoDBToolBase {
     static toolName = "update-collection";
     public description =
-        "Updates a collection or a view. For a collection: rename it with newName (and dropTarget to replace an existing target). For a view: change its source and pipeline with viewOn and pipeline. Views cannot be renamed, and no other settings can be changed.";
+        "Updates a collection or a view. Set update to one of: a rename of a collection (newName, and dropTarget to replace an existing target), or a change to a view's definition (viewOn and pipeline). Views cannot be renamed, and no other settings can be changed.";
     public argsShape(): typeof UpdateCollectionArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(UpdateCollectionArgsShapeVariants);
     }
@@ -77,48 +97,21 @@ export class UpdateCollectionTool extends MongoDBToolBase {
 
     static operationType: OperationType = "update";
 
-    /** The action requested by the arguments, or undefined when they request nothing. */
-    private static resolveAction(args: {
-        newName?: string;
-        viewOn?: string;
-        pipeline?: unknown;
-    }): "rename" | "view" | undefined {
-        if (args.newName !== undefined) {
-            return "rename";
-        }
-        if (args.viewOn !== undefined || args.pipeline !== undefined) {
-            return "view";
-        }
-        return undefined;
-    }
-
     protected async execute(
-        args: Args,
+        { connectionId, database, collection, update: updates }: Args,
         context: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
-        const { connectionId, database, collection, newName, dropTarget, viewOn, pipeline } = args;
-        const action = UpdateCollectionTool.resolveAction(args);
-
-        if (dropTarget === true && newName === undefined) {
-            throw new MongoDBError(ErrorCodes.InvalidArgument, "dropTarget only applies to renames (with newName).");
-        }
-        if (action === undefined) {
+        const update = updates[0];
+        if (!update) {
             throw new MongoDBError(
                 ErrorCodes.InvalidArgument,
-                "Nothing to update. Set newName to rename a collection, or viewOn and/or pipeline to change a view."
+                "No update provided. Expected a rename or a view change."
             );
         }
-        if (action === "rename" && (viewOn !== undefined || pipeline !== undefined)) {
-            throw new MongoDBError(
-                ErrorCodes.InvalidArgument,
-                "newName cannot be combined with viewOn or pipeline. Rename a collection and change a view with separate calls."
-            );
+        if (update.type === "rename") {
+            return await this.rename({ connectionId, database, collection, ...update });
         }
-
-        if (action === "rename") {
-            return await this.rename({ connectionId, database, collection, newName: newName as string, dropTarget });
-        }
-        return await this.updateView({ connectionId, database, collection, viewOn, pipeline }, context);
+        return await this.updateView({ connectionId, database, collection, ...update }, context);
     }
 
     private async rename({
@@ -127,13 +120,7 @@ export class UpdateCollectionTool extends MongoDBToolBase {
         collection,
         newName,
         dropTarget,
-    }: {
-        connectionId: string;
-        database: string;
-        collection: string;
-        newName: string;
-        dropTarget: boolean;
-    }): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
+    }: Target & Omit<UpdateOf<"rename">, "type">): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         if (dropTarget && this.server.config.disabledTools.includes("delete")) {
             // Renaming with `dropTarget: true` drops the existing target collection, which is a
             // destructive delete operation. Since this tool's operation type is `update`, it remains
@@ -158,85 +145,60 @@ export class UpdateCollectionTool extends MongoDBToolBase {
                     text: `Collection "${collection}" renamed to "${result.collectionName}" in database "${database}".`,
                 },
             ],
-            structuredContent: { database, collection, newName: result.collectionName, renamed: true },
+            structuredContent: {
+                database,
+                collection,
+                update: { type: "rename", newName: result.collectionName, renamed: true },
+            },
         };
     }
 
     private async updateView(
-        {
-            connectionId,
-            database,
-            collection,
-            viewOn,
-            pipeline,
-        }: {
-            connectionId: string;
-            database: string;
-            collection: string;
-            viewOn?: string;
-            pipeline?: Record<string, unknown>[];
-        },
+        { connectionId, database, collection, viewOn, pipeline }: Target & Omit<UpdateOf<"view">, "type">,
         context: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
-        if (pipeline !== undefined) {
-            this.assertMqlIsAllowed(this.resolveConfig(context), pipeline);
-        }
+        this.assertMqlIsAllowed(this.resolveConfig(context), pipeline);
 
         const provider = await this.resolveConnection(connectionId);
         // After resolving the connection: on a lazy connection the time limit is only known by then.
         const operationOptions = await this.getOperationOptions(context.request, connectionId);
 
-        const sourceExists =
-            viewOn !== undefined
-                ? await checkSourceExists(provider, { database, source: viewOn, options: operationOptions })
-                : undefined;
+        const sourceExists = await checkSourceExists(provider, {
+            database,
+            source: viewOn,
+            options: operationOptions,
+        });
 
         await provider.runCommandWithCheck(
             database,
             this.withTimeLimit(
-                {
-                    collMod: collection,
-                    ...(viewOn !== undefined ? { viewOn } : {}),
-                    ...(pipeline !== undefined ? { pipeline } : {}),
-                },
+                { collMod: collection, viewOn, pipeline },
                 await this.getWriteOperationOptions(connectionId)
             )
         );
 
-        // Read the definition back, because viewOn and pipeline can each be given alone. Every error,
-        // including an abort, is swallowed: the view has already been changed, so this must not report a failure.
+        // Read the definition back to report what is stored. Every error, including an abort, is swallowed: the view
+        // has already been changed, so this must not report a failure.
         const updated = await findNamespace(provider, { database, name: collection, options: operationOptions });
-        const currentViewOn = updated?.viewOn ?? viewOn;
         // The pipeline argument is parsed into BSON, so it is converted back to keep types such as dates.
-        const currentPipeline = updated?.pipeline ?? (pipeline !== undefined ? bsonToJson(pipeline) : undefined);
+        const currentPipeline = updated?.pipeline ?? bsonToJson(pipeline);
 
-        // Plain text only has the viewOn the caller passed. A source read back from the database is untrusted.
-        let text = `View "${collection}" updated in database "${database}".`;
-        if (viewOn !== undefined) {
-            text += ` It is now defined on "${viewOn}".`;
-        }
-        if (sourceExists === false && viewOn !== undefined) {
+        let text = `View "${collection}" updated in database "${database}". It is now defined on "${viewOn}".`;
+        if (sourceExists === false) {
             text += ` ${missingSourceNote(viewOn, database)}`;
         }
 
-        const sourceFromDatabase =
-            viewOn === undefined && updated?.viewOn !== undefined
-                ? formatUntrustedData(
-                      this.server.config,
-                      `View "${collection}" updated in database "${database}". Its source is given below:`,
-                      JSON.stringify({ viewOn: updated.viewOn })
-                  )
-                : undefined;
-
         return {
-            content: sourceFromDatabase ?? [{ type: "text", text }],
+            content: [{ type: "text", text }],
             structuredContent: {
                 database,
                 collection,
-                viewUpdated: true,
-                ...(currentViewOn !== undefined ? { viewOn: currentViewOn } : {}),
-                ...(currentPipeline !== undefined ? { pipeline: currentPipeline } : {}),
-                ...(sourceExists === false ? { sourceExists } : {}),
+                update: {
+                    type: "view",
+                    viewOn: updated?.viewOn ?? viewOn,
+                    pipeline: currentPipeline,
+                    ...(sourceExists === false ? { sourceExists } : {}),
+                },
             },
         };
     }
@@ -245,7 +207,7 @@ export class UpdateCollectionTool extends MongoDBToolBase {
         const codeName = error instanceof Error ? (error as { codeName?: string }).codeName : undefined;
         // These replacements are for renames only. For view changes MongoDB's own error is returned.
         const text = ((): string | undefined => {
-            if (UpdateCollectionTool.resolveAction(args) !== "rename") {
+            if (args.update[0]?.type !== "rename") {
                 return undefined;
             }
             switch (codeName) {
@@ -270,7 +232,7 @@ export class UpdateCollectionTool extends MongoDBToolBase {
     ): Promise<UpdateCollectionMetadata> {
         return {
             ...(await super.resolveTelemetryMetadata(args, { result })),
-            update_action: UpdateCollectionTool.resolveAction(args),
+            update_action: args.update[0]?.type,
         };
     }
 }

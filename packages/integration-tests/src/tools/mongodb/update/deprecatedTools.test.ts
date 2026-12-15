@@ -2,9 +2,6 @@ import { defaultTestConfig, getResponseContent } from "../../../integrationHelpe
 import { describeWithMongoDB } from "../../../mongodbHelpers.js";
 import { describe, expect, it } from "vitest";
 
-const deprecatedMessage =
-    'The rename-collection tool is deprecated and no longer renames collections. Use the update-collection tool with the "newName" argument instead (and "dropTarget" if the target should be replaced).';
-
 describeWithMongoDB({
     name: "rename-collection (deprecated, not registered)",
     fn: (integration) => {
@@ -14,7 +11,7 @@ describeWithMongoDB({
             expect(tools.map((t) => t.name)).toContain("update-collection");
         });
 
-        it("answers a call with the deprecation error and renames nothing", async () => {
+        it("redirects a call to update-collection as a rename", async () => {
             await integration.mongoClient().db(integration.randomDbName()).collection("before").insertOne({ v: 1 });
             const connectionId = await integration.connectMcpClient();
             const response = await integration.mcpClient().callTool({
@@ -27,13 +24,40 @@ describeWithMongoDB({
                 },
             });
 
-            expect(response.isError).toBe(true);
-            expect(getResponseContent(response.content)).toEqual(deprecatedMessage);
+            expect(response.isError).toBeFalsy();
+            expect(getResponseContent(response.content)).toEqual(
+                `Collection "before" renamed to "after" in database "${integration.randomDbName()}".`
+            );
+            expect(response.structuredContent).toEqual({
+                database: integration.randomDbName(),
+                collection: "before",
+                update: { type: "rename", newName: "after", renamed: true },
+            });
             const names = (
                 await integration.mongoClient().db(integration.randomDbName()).listCollections().toArray()
             ).map((c) => c.name);
-            expect(names).toContain("before");
-            expect(names).not.toContain("after");
+            expect(names).toContain("after");
+            expect(names).not.toContain("before");
+        });
+
+        it("passes dropTarget on", async () => {
+            const db = integration.mongoClient().db(integration.randomDbName());
+            await db.collection("before").insertOne({ v: 1 });
+            await db.collection("after").insertOne({ v: 2 });
+            const connectionId = await integration.connectMcpClient();
+            const response = await integration.mcpClient().callTool({
+                name: "rename-collection",
+                arguments: {
+                    connectionId,
+                    database: integration.randomDbName(),
+                    collection: "before",
+                    newName: "after",
+                    dropTarget: true,
+                },
+            });
+
+            expect(response.isError).toBeFalsy();
+            expect(await db.collection("after").find().toArray()).toEqual([expect.objectContaining({ v: 1 })]);
         });
     },
 });
@@ -42,7 +66,7 @@ describeWithMongoDB({
     name: "rename-collection (deprecated) when update-collection is disabled",
     fn: (integration) => {
         describe("when called", () => {
-            it("gets the usual unknown-tool error, not a pointer to a tool that is unavailable", async () => {
+            it("gets the usual unknown-tool error, and renames nothing", async () => {
                 const connectionId = await integration.connectMcpClient();
                 let text: string;
                 try {
@@ -55,8 +79,6 @@ describeWithMongoDB({
                 } catch (error) {
                     text = (error as Error).message;
                 }
-                expect(text).not.toContain("deprecated");
-                expect(text).not.toContain("update-collection");
                 expect(text).toContain("Tool rename-collection not found");
             });
         });

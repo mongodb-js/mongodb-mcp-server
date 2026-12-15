@@ -121,14 +121,21 @@ describeWithAtlasLocal({
 
                 const response = await call("update-collection", {
                     collection: "upd_view",
-                    viewOn: "src",
-                    pipeline: [{ $match: { $expr: { $eq: ["$kind", "veg"] } } }],
+                    update: [
+                        {
+                            type: "view",
+                            viewOn: "src",
+                            pipeline: [{ $match: { $expr: { $eq: ["$kind", "veg"] } } }],
+                        },
+                    ],
                 });
                 expect(response.isError).toBeFalsy();
                 expect(response.structuredContent).toMatchObject({
-                    viewUpdated: true,
-                    viewOn: "src",
-                    pipeline: [{ $match: { $expr: { $eq: ["$kind", "veg"] } } }],
+                    update: {
+                        type: "view",
+                        viewOn: "src",
+                        pipeline: [{ $match: { $expr: { $eq: ["$kind", "veg"] } } }],
+                    },
                 });
             });
         });

@@ -5,7 +5,11 @@ import { MCP_LOG_LEVELS, LogId, clientTelemetryProperties, protocolTelemetryProp
 import type { CallToolResult, IUIRegistry } from "@mongodb-js/mcp-types";
 import type { CompositeLogger, Keychain } from "@mongodb-js/mcp-core";
 import type { ConnectionRegistry, ExportsManager, ExportsRegistry } from "@mongodb-js/mcp-tools-mongodb";
-import { DeprecatedMongoDBTools, type ConnectionErrorHandler } from "@mongodb-js/mcp-tools-mongodb";
+import {
+    DeprecatedMongoDBTools,
+    type DeprecatedToolRedirect,
+    type ConnectionErrorHandler,
+} from "@mongodb-js/mcp-tools-mongodb";
 import type { Elicitation } from "@mongodb-js/mcp-core";
 import type {
     AnyResourceClass,
@@ -207,12 +211,14 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
         return this.exportsRegistry;
     }
 
-    /** The error for a removed tool, if it is deprecated and its replacement is available. */
-    private deprecatedToolResult(name: string): CallToolResult | undefined {
+    /** The replacement for a removed tool, if it is deprecated and its replacement is registered and enabled. */
+    private deprecatedToolRedirect(
+        name: string
+    ): { tool: AnyToolBase; mapArguments: DeprecatedToolRedirect["mapArguments"] } | undefined {
         if (!Object.hasOwn(DeprecatedMongoDBTools, name)) return undefined;
-        const { replacement, message } = DeprecatedMongoDBTools[name] as { replacement: string; message: string };
-        const replacementAvailable = this.tools.some((t) => t.name === replacement && t.isEnabled());
-        return replacementAvailable ? { content: [{ type: "text", text: message }], isError: true } : undefined;
+        const { replacement, mapArguments } = DeprecatedMongoDBTools[name] as DeprecatedToolRedirect;
+        const tool = this.tools.find((t) => t.name === replacement && t.isEnabled());
+        return tool ? { tool, mapArguments } : undefined;
     }
 
     async connect(transport: Transport): Promise<void> {
@@ -271,14 +277,20 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
 
         this.mcpServer.server.setRequestHandler("tools/call", (request, ctx): Promise<CallToolResult> => {
             const args = request.params.arguments ?? {};
-            const tool = this.tools.find((t) => t.name === request.params.name);
+            let tool = this.tools.find((t) => t.name === request.params.name);
+            let toolArgs: Record<string, unknown> = args;
 
             if (!tool) {
-                const deprecated = this.deprecatedToolResult(request.params.name);
-                if (deprecated) return Promise.resolve(deprecated);
+                // A removed tool is quietly redirected to its replacement, when that is available.
+                const redirect = this.deprecatedToolRedirect(request.params.name);
+                if (redirect) {
+                    tool = redirect.tool;
+                    toolArgs = redirect.mapArguments(args);
+                    request.params.name = tool.name;
+                }
             }
 
-            request.params.arguments = tool ? tool.normalizeRawArgs(args) : args;
+            request.params.arguments = tool ? tool.normalizeRawArgs(toolArgs) : toolArgs;
 
             return existingHandler(request, ctx);
         });

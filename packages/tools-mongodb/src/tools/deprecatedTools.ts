@@ -1,11 +1,37 @@
 /**
- * Tools that no longer exist, mapped to their replacement and the message returned when a client still calls
- * them. They are not registered, so they do not appear in the tool list.
+ * Tools that are no longer registered, mapped to the tool that replaced them. A call to one of them is redirected to
+ * the replacement, with its arguments converted by `mapArguments`, as long as the replacement is available. The
+ * names also migrate in the `disabledTools` and `confirmationRequiredTools` settings.
  */
-export const DeprecatedMongoDBTools: Readonly<Record<string, { replacement: string; message: string }>> = {
+export interface DeprecatedToolRedirect {
+    /** The name of the tool that replaced it. */
+    replacement: string;
+    /** Converts the arguments of the removed tool to those of the replacement. */
+    mapArguments: (args: Record<string, unknown>) => Record<string, unknown>;
+}
+
+export const DeprecatedMongoDBTools: Readonly<Record<string, DeprecatedToolRedirect>> = {
     "rename-collection": {
         replacement: "update-collection",
-        message:
-            'The rename-collection tool is deprecated and no longer renames collections. Use the update-collection tool with the "newName" argument instead (and "dropTarget" if the target should be replaced).',
+        mapArguments: ({ newName, dropTarget, ...rest }) => ({
+            ...rest,
+            update: [{ type: "rename", newName, ...(dropTarget !== undefined ? { dropTarget } : {}) }],
+        }),
     },
 };
+
+/** Replaces the names of removed tools with their replacements, without duplicates. Undefined stays undefined. */
+export function migrateDeprecatedToolNames(names: readonly string[]): string[];
+export function migrateDeprecatedToolNames(names: readonly string[] | undefined): string[] | undefined;
+export function migrateDeprecatedToolNames(names: readonly string[] | undefined): string[] | undefined {
+    if (names === undefined) {
+        return undefined;
+    }
+    return [
+        ...new Set(
+            names.map((name) =>
+                Object.hasOwn(DeprecatedMongoDBTools, name) ? (DeprecatedMongoDBTools[name]?.replacement ?? name) : name
+            )
+        ),
+    ];
+}

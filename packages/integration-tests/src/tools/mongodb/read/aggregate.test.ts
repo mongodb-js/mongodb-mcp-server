@@ -1670,3 +1670,89 @@ describeWithMongoDB({
         },
     },
 });
+
+describe("aggregate tool errors for search stages on views", () => {
+    const callAggregate = async (
+        integration: MongoDBIntegrationTestCase,
+        collection: string,
+        pipeline: Record<string, unknown>[]
+    ): Promise<AggregateToolResponse> => {
+        const connectionId = await integration.connectMcpClient();
+        return await integration.mcpClient().callTool({
+            name: "aggregate",
+            arguments: { connectionId, database: integration.randomDbName(), collection, pipeline },
+        });
+    };
+    const createView = async (integration: MongoDBIntegrationTestCase): Promise<void> => {
+        const db = integration.mongoClient().db(integration.randomDbName());
+        await db.collection("src").insertOne({ a: 1 });
+        await db.createCollection("v", { viewOn: "src", pipeline: [] });
+    };
+
+    // A plain mongod: the tool itself refuses search stages here, so only an error that does not involve one is covered.
+    describeWithMongoDB({
+        name: "on a deployment without search",
+        fn: (integration) => {
+            it("leaves an unrelated error on a view unchanged, without a note", async () => {
+                await createView(integration);
+
+                const response = await callAggregate(integration, "v", [{ $notAStage: {} }]);
+
+                expect(response.isError).toBe(true);
+                expect(response.content).toHaveLength(1);
+                expect(getResponseContent(response)).toContain("Unrecognized pipeline stage name: '$notAStage'");
+                expect(getResponseContent(response)).not.toContain("The target is a view");
+            });
+        },
+    });
+
+    // A view with a stage of its own: the view's stages are put before $search, which is then no longer first.
+    describeWithMongoDB({
+        name: "on a deployment with search (MongoDB 8.0)",
+        fn: (integration) => {
+            const createViewWithStage = async (): Promise<void> => {
+                const db = integration.mongoClient().db(integration.randomDbName());
+                await db.collection("src").insertOne({ a: 1 });
+                await db.createCollection("v", { viewOn: "src", pipeline: [{ $addFields: { b: 1 } }] });
+            };
+            const searchStage = { $search: { index: "default", text: { query: "x", path: "a" } } };
+            const vectorSearchStage = {
+                $vectorSearch: { index: "vec", path: "e", queryVector: [0.1, 0.2], numCandidates: 5, limit: 1 },
+            };
+
+            it.each([
+                ["$search", searchStage],
+                ["$vectorSearch", vectorSearchStage],
+            ])("adds a note with the view's source when %s cannot run on a view", async (_name, stage) => {
+                await waitUntilSearchIsReady({ mongoClient: integration.mongoClient() });
+                await createViewWithStage();
+
+                const response = await callAggregate(integration, "v", [stage]);
+                expect(response.isError).toBe(true);
+                const content = response.content as { type: string; text: string }[];
+                expect(content[0]?.text).toContain("is only valid as the first stage in a pipeline");
+                expect(content[1]?.text).toBe(
+                    "The target is a view. On MongoDB 8.0, $search, $searchMeta, $vectorSearch and $listSearchIndexes cannot run against a view; on MongoDB 8.1+ they can. The view's source is given below."
+                );
+                expect(content[2]?.text).toContain('{"view":"v","viewOn":"src"}');
+            });
+
+            it("adds no note when the search stage is not the first stage", async () => {
+                await waitUntilSearchIsReady({ mongoClient: integration.mongoClient() });
+                await createViewWithStage();
+
+                const response = await callAggregate(integration, "v", [{ $match: {} }, searchStage]);
+                expect(getResponseContent(response)).not.toContain("The target is a view");
+            });
+
+            it("adds no note when the target is a collection", async () => {
+                await waitUntilSearchIsReady({ mongoClient: integration.mongoClient() });
+                await createViewWithStage();
+
+                const response = await callAggregate(integration, "src", [searchStage]);
+                expect(getResponseContent(response)).not.toContain("The target is a view");
+            });
+        },
+        config: { downloadOptions: { search: true, image: "mongodb/mongodb-atlas-local:8.0" } },
+    });
+});

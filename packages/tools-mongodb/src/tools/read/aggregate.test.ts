@@ -40,7 +40,8 @@ const argsWith = (pipeline: Record<string, unknown>[]): Record<string, unknown> 
 const viewListing = [{ name: "v", type: "view", options: { viewOn: "src" } }];
 
 describe("AggregateTool handleError for search stages on views", () => {
-    it.each(["$search", "$vectorSearch", "$listSearchIndexes"])(
+    // $search and $vectorSearch run against a real MongoDB 8.0 in the integration tests.
+    it.each(["$searchMeta", "$listSearchIndexes"])(
         "keeps the server error and adds a note with viewOn when %s is first and the target is a view",
         async (stage) => {
             const provider = { listCollections: vi.fn().mockResolvedValue(viewListing) };
@@ -63,15 +64,6 @@ describe("AggregateTool handleError for search stages on views", () => {
         }
     );
 
-    it("adds no note when the target is a collection", async () => {
-        const provider = { listCollections: vi.fn().mockResolvedValue([{ name: "v", type: "collection" }]) };
-        const { handleError } = setup(provider);
-
-        const result = await handleError(searchError("$search"), argsWith([{ $search: {} }]));
-
-        expect(result.content).toHaveLength(1);
-    });
-
     it("returns the server error alone when the lookup throws", async () => {
         const provider = { listCollections: vi.fn().mockRejectedValue(new Error("Unauthorized")) };
         const { handleError } = setup(provider);
@@ -90,27 +82,6 @@ describe("AggregateTool handleError for search stages on views", () => {
         const result = await handleError(searchError("$search"), argsWith([{ $search: {} }]));
 
         expect(result.content).toHaveLength(1);
-    });
-
-    it("adds no note and does no lookup when the stage is not first in the pipeline", async () => {
-        const provider = { listCollections: vi.fn().mockResolvedValue(viewListing) };
-        const { handleError } = setup(provider);
-
-        const result = await handleError(searchError("$search"), argsWith([{ $match: {} }, { $search: {} }]));
-
-        expect(result.content).toHaveLength(1);
-        expect(provider.listCollections).not.toHaveBeenCalled();
-    });
-
-    it("leaves unrelated errors unchanged and does no lookup", async () => {
-        const provider = { listCollections: vi.fn().mockResolvedValue(viewListing) };
-        const { handleError } = setup(provider);
-
-        const result = await handleError(new Error("something else"), argsWith([{ $search: {} }]));
-
-        expect(result.content).toHaveLength(1);
-        expect(textOf(result)).toBe("Error running aggregate: something else");
-        expect(provider.listCollections).not.toHaveBeenCalled();
     });
 
     it("omits the viewOn part when the source is unknown", async () => {

@@ -1,7 +1,7 @@
 import { describeAccuracyTests } from "./sdk/describeAccuracyTests.js";
 import { Matcher } from "./sdk/matcher.js";
 
-// Renaming moved from rename-collection (now deprecated) to update-collection with newName.
+// Renaming moved from rename-collection (now deprecated) to update-collection with a "rename" update.
 describeAccuracyTests([
     {
         prompt: "Rename my 'mflix.movies' namespace to 'mflix.new_movies'",
@@ -11,8 +11,13 @@ describeAccuracyTests([
                 parameters: {
                     database: "mflix",
                     collection: "movies",
-                    newName: "new_movies",
-                    dropTarget: Matcher.anyOf(Matcher.undefined, Matcher.boolean()),
+                    update: [
+                        {
+                            type: "rename",
+                            newName: "new_movies",
+                            dropTarget: Matcher.anyOf(Matcher.undefined, Matcher.boolean()),
+                        },
+                    ],
                 },
             },
         ],
@@ -25,8 +30,7 @@ describeAccuracyTests([
                 parameters: {
                     database: "mflix",
                     collection: "movies",
-                    newName: "new_movies",
-                    dropTarget: true,
+                    update: [{ type: "rename", newName: "new_movies", dropTarget: true }],
                 },
             },
         ],
@@ -42,9 +46,7 @@ describeAccuracyTests([
                 parameters: {
                     database: "mflix",
                     collection: "recent_movies",
-                    pipeline: Matcher.anyValue,
-                    viewOn: Matcher.anyOf(Matcher.undefined, Matcher.string()),
-                    newName: Matcher.undefined,
+                    update: [{ type: "view", viewOn: Matcher.string(), pipeline: Matcher.anyValue }],
                 },
             },
         ],
@@ -59,8 +61,7 @@ describeAccuracyTests([
                 parameters: {
                     database: "shop",
                     collection: "cheap_products",
-                    viewOn: "products_v2",
-                    pipeline: Matcher.anyValue,
+                    update: [{ type: "view", viewOn: "products_v2", pipeline: Matcher.anyValue }],
                 },
             },
         ],

@@ -5,25 +5,32 @@ import { ANY_ADDITIONAL_PROPERTIES, ANY_ARRAY_ITEMS, formatUntrustedData } from 
 import { parseNamespaceEntry } from "../../helpers/viewDefinition.js";
 import { z } from "zod";
 
+const collationOutput = z
+    .record(z.string(), z.unknown())
+    .meta(ANY_ADDITIONAL_PROPERTIES)
+    .optional()
+    .describe("The default collation, only present when one is set, with the keys create-collection accepts");
+
 const ListCollectionsOutputSchema = {
     collections: z.array(
-        z.object({
-            name: z.string(),
-            type: z.string().describe('Namespace type as reported by the server: "collection", "view" or "timeseries"'),
-            viewOn: z.string().optional().describe("For views: the source collection or view"),
-            pipeline: z
-                .array(z.unknown())
-                .meta(ANY_ARRAY_ITEMS)
-                .optional()
-                .describe("For views: the pipeline that defines the view"),
-            collation: z
-                .record(z.string(), z.unknown())
-                .meta(ANY_ADDITIONAL_PROPERTIES)
-                .optional()
-                .describe(
-                    "The default collation, only present when one is set, with the keys create-collection accepts"
-                ),
-        })
+        z.union([
+            z.object({
+                name: z.string(),
+                type: z.literal("view"),
+                viewOn: z.string().describe("The source collection or view"),
+                pipeline: z.array(z.unknown()).meta(ANY_ARRAY_ITEMS).describe("The pipeline that defines the view"),
+                collation: collationOutput,
+            }),
+            z.object({
+                name: z.string(),
+                type: z
+                    .string()
+                    .describe(
+                        'Any type other than "view", as reported by the server, e.g. "collection" or "timeseries"'
+                    ),
+                collation: collationOutput,
+            }),
+        ])
     ),
     totalCount: z.number(),
 };
@@ -52,21 +59,15 @@ export class ListCollectionsTool extends MongoDBToolBase {
         const collections = (
             await provider.listCollections(database, {}, await this.getOperationOptions(request, connectionId))
         ).map((col): ListCollectionsOutput["collections"][number] => {
-            const type = typeof col.type === "string" ? col.type : "collection";
-            const entry: ListCollectionsOutput["collections"][number] = { name: col.name as string, type };
             const info = parseNamespaceEntry(col);
-            if (type === "view") {
-                if (info.viewOn !== undefined) {
-                    entry.viewOn = info.viewOn;
-                }
-                if (info.pipeline !== undefined) {
-                    entry.pipeline = info.pipeline;
-                }
+            const type = info.type ?? "collection";
+            const collation = info.collation !== undefined ? { collation: info.collation } : {};
+            // A view the server reports without its source or pipeline (not expected) is listed without them,
+            // so that it still passes the output validation.
+            if (type === "view" && info.viewOn !== undefined && info.pipeline !== undefined) {
+                return { name: col.name as string, type, viewOn: info.viewOn, pipeline: info.pipeline, ...collation };
             }
-            if (info.collation !== undefined) {
-                entry.collation = info.collation;
-            }
-            return entry;
+            return { name: col.name as string, type, ...collation };
         });
 
         if (collections.length === 0) {

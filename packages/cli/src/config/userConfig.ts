@@ -20,6 +20,7 @@ import {
     QUERY_COUNT_MAX_TIME_MS_CAP,
     AGG_COUNT_MAX_TIME_MS_CAP,
     DEFAULT_CONNECTION_CONNECT_TIMEOUT_MS,
+    migrateDeprecatedToolNames,
 } from "@mongodb-js/mcp-tools-mongodb";
 import { argMetadata, CliOptionsSchema as MongoshCliOptionsSchema } from "@mongosh/arg-parser/arg-parser";
 import {
@@ -119,12 +120,18 @@ const ServerConfigSchema = z.object({
         .describe("Minimum severity level for log messages forwarded to the MCP client.")
         .register(configRegistry, { overrideBehavior: onlyStricterLogLevelOverride(MCP_LOG_LEVELS) }),
     disabledTools: z
-        .preprocess((val: string | string[] | undefined) => commaSeparatedToArray(val), z.array(z.string()))
+        .preprocess(
+            (val: string | string[] | undefined) => migrateDeprecatedToolNames(commaSeparatedToArray(val)),
+            z.array(z.string())
+        )
         .default([])
         .describe("An array of tool names, operation types, and/or categories of tools that will be disabled.")
         .register(configRegistry, { overrideBehavior: "merge" }),
     confirmationRequiredTools: z
-        .preprocess((val: string | string[] | undefined) => commaSeparatedToArray(val), z.array(z.string()))
+        .preprocess(
+            (val: string | string[] | undefined) => migrateDeprecatedToolNames(commaSeparatedToArray(val)),
+            z.array(z.string())
+        )
         .default([
             "atlas-create-access-list",
             "atlas-create-db-user",

@@ -13,7 +13,6 @@ import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import type { AtlasTelemetry } from "@mongodb-js/mcp-atlas-telemetry";
 import type { IMetrics, DefaultMetricDefinitions } from "@mongodb-js/mcp-types";
 import type { AnyToolBase } from "@mongodb-js/mcp-core";
-import { DeprecatedMongoDBTools } from "@mongodb-js/mcp-tools-mongodb";
 import { CliServer } from "./cliServer.js";
 import { validateAppConfig } from "./createServerServices.js";
 import { UserConfigSchema, type UserConfig } from "./config/userConfig.js";
@@ -103,58 +102,88 @@ describe("CliServer config validation", () => {
 });
 
 describe("CliServer deprecated tools", () => {
-    type Handler = (request: unknown, ctx: unknown) => Promise<{ content: { text: string }[]; isError?: boolean }>;
+    type Handler = (request: unknown, ctx: unknown) => Promise<{ content?: { text: string }[] }>;
 
+    /**
+     * Calls the tools/call handler with a fake update-collection tool. The SDK does not know the fake tool, so it
+     * ends with an unknown-tool error naming the tool that the call was routed to. `normalizedArgs` are the
+     * arguments the wrapper handed to that tool.
+     */
     async function callTool(
         name: string,
+        args: Record<string, unknown>,
         { withUpdateCollection, enabled = true }: { withUpdateCollection: boolean; enabled?: boolean }
-    ): Promise<{ content: { text: string }[]; isError?: boolean }> {
+    ): Promise<{ error: string; normalizedArgs: unknown[] }> {
         const { apiClient } = makeApiClient();
         const server = makeServer(makeConfig(), apiClient);
         await server.register();
+        const normalizeRawArgs = vi.fn((a: unknown) => ({ ...(a as object), normalized: true }));
         if (withUpdateCollection) {
             server.tools.push({
                 name: "update-collection",
-                normalizeRawArgs: (a: unknown) => a,
+                normalizeRawArgs,
                 isEnabled: () => enabled,
-            } as AnyToolBase);
+            } as unknown as AnyToolBase);
         }
         const handlers = (server as unknown as { mcpServer: McpServer }).mcpServer.server["_requestHandlers"] as Map<
             string,
             Handler
         >;
         const handler = handlers.get("tools/call") as Handler;
-        return handler(
-            { method: "tools/call", params: { name, arguments: {} } },
+        const outcome = await handler(
+            { method: "tools/call", params: { name, arguments: args } },
             { mcpReq: { requestState: () => undefined } }
-        ).catch((error: unknown) => ({
-            content: [{ text: String((error as Error).message) }],
-            isError: true,
-            thrown: true,
-        }));
+        ).then(
+            (result) => result.content?.[0]?.text ?? "",
+            (error: unknown) => String((error as Error).message)
+        );
+        return { error: outcome, normalizedArgs: normalizeRawArgs.mock.calls.map(([a]) => a) };
     }
 
-    const message = (DeprecatedMongoDBTools["rename-collection"] as { message: string }).message;
+    const renameArgs = { connectionId: "c", database: "db", collection: "a", newName: "b" };
 
-    it("answers a deprecated tool with its message when update-collection is registered", async () => {
-        const result = await callTool("rename-collection", { withUpdateCollection: true });
-        expect(result).toEqual({ content: [{ type: "text", text: message }], isError: true });
+    it("redirects a rename-collection call to update-collection when it is registered", async () => {
+        const { error, normalizedArgs } = await callTool("rename-collection", renameArgs, {
+            withUpdateCollection: true,
+        });
+        expect(error).toContain("Tool update-collection not found");
+        expect(normalizedArgs).toEqual([
+            {
+                connectionId: "c",
+                database: "db",
+                collection: "a",
+                update: [{ type: "rename", newName: "b" }],
+            },
+        ]);
     });
 
-    it("keeps the usual unknown-tool error when update-collection is not registered", async () => {
-        const result = await callTool("rename-collection", { withUpdateCollection: false });
-        expect(JSON.stringify(result)).not.toContain(message);
+    it("passes dropTarget on", async () => {
+        const { normalizedArgs } = await callTool(
+            "rename-collection",
+            { ...renameArgs, dropTarget: true },
+            { withUpdateCollection: true }
+        );
+        expect(normalizedArgs[0]).toMatchObject({ update: [{ type: "rename", newName: "b", dropTarget: true }] });
     });
 
-    it("keeps the usual unknown-tool error when update-collection is registered but disabled", async () => {
-        const result = await callTool("rename-collection", { withUpdateCollection: true, enabled: false });
-        expect(JSON.stringify(result)).not.toContain(message);
+    it("leaves the call alone when update-collection is not registered", async () => {
+        const { error } = await callTool("rename-collection", renameArgs, { withUpdateCollection: false });
+        expect(error).toContain("Tool rename-collection not found");
+    });
+
+    it("leaves the call alone when update-collection is registered but disabled", async () => {
+        const { error, normalizedArgs } = await callTool("rename-collection", renameArgs, {
+            withUpdateCollection: true,
+            enabled: false,
+        });
+        expect(error).toContain("Tool rename-collection not found");
+        expect(normalizedArgs).toEqual([]);
     });
 
     it("does not treat names inherited from Object.prototype as deprecated tools", async () => {
-        const result = await callTool("constructor", { withUpdateCollection: true });
-        expect(JSON.stringify(result)).not.toContain("function");
-        expect(result.content[0]?.text).not.toBe(message);
+        const { error, normalizedArgs } = await callTool("constructor", renameArgs, { withUpdateCollection: true });
+        expect(error).not.toContain("update-collection");
+        expect(normalizedArgs).toEqual([]);
     });
 });
 
