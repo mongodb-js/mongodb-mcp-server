@@ -244,6 +244,10 @@ const StreamsBuildArgsShape = {
                 "Azure examples: 'eastus2', 'westeurope'. GCP examples: 'US_CENTRAL1', 'EUROPE_WEST1'."
         ),
     tier: StreamsTier.optional().describe("Processing tier. Default: SP10. Only for resource='workspace'."),
+    maxTierSize: StreamsTier.optional().describe(
+        "Workspace maximum tier (the cap for processor tier overrides). Only for resource='workspace'. " +
+            "Omit for no cap; tier must be less than or equal to maxTierSize."
+    ),
     includeSampleData: z
         .boolean()
         .optional()
@@ -406,6 +410,16 @@ export class StreamsBuildTool extends StreamsToolBase {
             );
         }
 
+        const tier = args.tier ?? "SP10";
+        // STREAMS-2752: reject a cap below the tier with an actionable error
+        // instead of the API's raw "Tier must be less than or equal to max
+        // tier size" 400.
+        if (args.maxTierSize && StreamsTier.options.indexOf(tier) > StreamsTier.options.indexOf(args.maxTierSize)) {
+            throw new StreamsInvalidArgumentError(
+                `tier '${tier}' exceeds maxTierSize '${args.maxTierSize}'. ` +
+                    `Use a tier ≤ ${args.maxTierSize} or raise maxTierSize.`
+            );
+        }
         const body = {
             name: workspaceName,
             dataProcessRegion: {
@@ -413,7 +427,8 @@ export class StreamsBuildTool extends StreamsToolBase {
                 region: args.region,
             },
             streamConfig: {
-                tier: args.tier ?? "SP10",
+                tier,
+                ...(args.maxTierSize !== undefined && { maxTierSize: args.maxTierSize }),
             },
         };
 
