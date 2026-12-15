@@ -739,6 +739,58 @@ describe("StreamsManageTool", () => {
             expect(mockApiClient.updateStreamWorkspace).not.toHaveBeenCalled();
         });
 
+        it("should clear the max tier when the deployment supports clearing", async () => {
+            // First GET reads the stored tier for the PATCH body; the
+            // verification GET reads back after the write and finds no cap.
+            mockApiClient
+                .getStreamWorkspace!.mockResolvedValueOnce({
+                    streamConfig: { tier: "SP30", maxTierSize: "SP50" },
+                    dataProcessRegion: { cloudProvider: "AWS", region: "VIRGINIA_USA" },
+                })
+                .mockResolvedValueOnce({
+                    streamConfig: { tier: "SP30" },
+                    dataProcessRegion: { cloudProvider: "AWS", region: "VIRGINIA_USA" },
+                });
+            mockApiClient.updateStreamWorkspace!.mockResolvedValue({});
+
+            const result = await exec({
+                ...baseArgs,
+                action: "update-workspace",
+                newMaxTierSize: null,
+            });
+
+            expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
+                {
+                    params: { path: { groupId: "proj1", tenantName: "ws1" } },
+                    // The clear attempt sends an explicit null on the wire.
+                    body: { streamConfig: { tier: "SP30", maxTierSize: null } },
+                },
+                expect.anything()
+            );
+            expect((result.content[0] as { text: string }).text).toContain("Maximum tier cap removed");
+            expect(result.structuredContent).toEqual({});
+        });
+
+        it("should report a clear attempt the deployment did not honor", async () => {
+            // The verification GET still sees the cap: this deployment
+            // preserves an omitted maxTierSize (the CLOUDP-491551 fix).
+            mockApiClient.getStreamWorkspace!.mockResolvedValue({
+                streamConfig: { tier: "SP30", maxTierSize: "SP50" },
+                dataProcessRegion: { cloudProvider: "AWS", region: "VIRGINIA_USA" },
+            });
+            mockApiClient.updateStreamWorkspace!.mockResolvedValue({});
+
+            const result = await exec({
+                ...baseArgs,
+                action: "update-workspace",
+                newMaxTierSize: null,
+            });
+
+            expect(result.isError).toBe(true);
+            expect((result.content[0] as { text: string }).text).toContain("does not support removing the cap");
+            expect((result.content[0] as { text: string }).text).toContain("SP50");
+        });
+
         it("should return error when workspace has no cloudProvider", async () => {
             mockApiClient.getStreamWorkspace!.mockResolvedValue({
                 dataProcessRegion: { region: "VIRGINIA_USA" },
