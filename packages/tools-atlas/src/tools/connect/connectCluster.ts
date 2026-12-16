@@ -129,13 +129,7 @@ export class ConnectClusterTool extends AtlasToolBase {
         const username = `mcpUser${getRandomUUID()}`;
         const password = await generateSecurePassword();
 
-        // 14_400_000ms (4h) is the canonical default also declared by
-        // atlasTemporaryDatabaseUserLifetimeMs; the fallback guards
-        // programmatic (non-CLI) construction where the config object may have
-        // the field unset.
-        const expiryDate = new Date(
-            Date.now() + (this.server.config.atlasTemporaryDatabaseUserLifetimeMs ?? 14_400_000)
-        );
+        const expiryDate = this.temporaryAccessExpiry();
         const role = getDefaultRoleFromConfig(this.server.config);
 
         await this.server.apiClient.createDatabaseUser({
@@ -322,6 +316,7 @@ export class ConnectClusterTool extends AtlasToolBase {
                     apiClient: this.server.apiClient,
                     projectId,
                     context: request,
+                    deleteAfterDate: this.temporaryAccessExpiry(),
                 })) === "added";
 
             const prepared = await this.prepareClusterConnection({
@@ -367,6 +362,7 @@ export class ConnectClusterTool extends AtlasToolBase {
                     apiClient: this.server.apiClient,
                     projectId,
                     context: request,
+                    deleteAfterDate: this.temporaryAccessExpiry(),
                 })) === "added";
         }
 
@@ -445,6 +441,16 @@ export class ConnectClusterTool extends AtlasToolBase {
                 ...sharedTierFields,
             },
         };
+    }
+
+    /**
+     * Expiry for the temporary database user and the IP access list entry
+     * created alongside it, so neither outlives the other.
+     */
+    private temporaryAccessExpiry(): Date {
+        // 14_400_000ms (4h) is the canonical default also declared by
+        // atlasTemporaryDatabaseUserLifetimeMs
+        return new Date(Date.now() + (this.server.config.atlasTemporaryDatabaseUserLifetimeMs ?? 14_400_000));
     }
 
     private async runSharedTierHook({

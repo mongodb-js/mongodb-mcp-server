@@ -47,20 +47,25 @@ export function getAccessListNote(result: EnsureCurrentIpResult): string | undef
     }
 }
 
+type CurrentIpAccessListEntry = { groupId: string; ipAddress: string; comment: string; deleteAfterDate?: string };
+
 export async function makeCurrentIpAccessListEntry({
     apiClient,
     projectId,
     comment = DEFAULT_ACCESS_LIST_COMMENT,
+    deleteAfterDate,
 }: {
     apiClient: ApiClient;
     projectId: string;
     comment?: string;
-}): Promise<{ groupId: string; ipAddress: string; comment: string }> {
+    deleteAfterDate?: Date;
+}): Promise<CurrentIpAccessListEntry> {
     const { currentIpv4Address } = await apiClient.getIpInfo();
     return {
         groupId: projectId,
         ipAddress: currentIpv4Address,
         comment,
+        ...(deleteAfterDate && { deleteAfterDate: deleteAfterDate.toISOString() }),
     };
 }
 
@@ -79,15 +84,20 @@ export type EnsureCurrentIpResult = "added" | "already-present" | "skipped" | "f
  * reported through the returned {@link EnsureCurrentIpResult}.
  * @param apiClient The Atlas API client instance
  * @param projectId The Atlas project ID
+ * @param deleteAfterDate When set, the entry is temporary and Atlas deletes it
+ * after this date (at most one week in the future). An entry that already
+ * exists is left untouched.
  */
 export async function ensureCurrentIpInAccessList({
     apiClient,
     projectId,
     context,
+    deleteAfterDate,
 }: {
     apiClient: ApiClient;
     projectId: string;
     context?: ApiClientRequestContext;
+    deleteAfterDate?: Date;
 }): Promise<EnsureCurrentIpResult> {
     if (!apiClient.supportsCurrentIpLookup) {
         apiClient.logger.debug({
@@ -100,9 +110,9 @@ export async function ensureCurrentIpInAccessList({
         return "skipped";
     }
 
-    let entry: { groupId: string; ipAddress: string; comment: string } | undefined;
+    let entry: CurrentIpAccessListEntry | undefined;
     try {
-        entry = await makeCurrentIpAccessListEntry({ apiClient, projectId });
+        entry = await makeCurrentIpAccessListEntry({ apiClient, projectId, deleteAfterDate });
         await apiClient.createAccessListEntry(
             {
                 params: { path: { groupId: projectId } },

@@ -23,6 +23,34 @@ describe("accessListUtils", () => {
         );
     });
 
+    it("should create a temporary entry when deleteAfterDate is provided", async () => {
+        const apiClient = {
+            supportsCurrentIpLookup: true,
+            getIpInfo: vi.fn().mockResolvedValue({ currentIpv4Address: "127.0.0.1" }),
+            createAccessListEntry: vi.fn().mockResolvedValue(undefined),
+            logger: new NoopLogger(),
+        } as unknown as ApiClient;
+        const deleteAfterDate = new Date("2030-01-01T04:00:00.000Z");
+        await expect(ensureCurrentIpInAccessList({ apiClient, projectId: "projectId", deleteAfterDate })).resolves.toBe(
+            "added"
+        );
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        expect(apiClient.createAccessListEntry).toHaveBeenCalledWith(
+            {
+                params: { path: { groupId: "projectId" } },
+                body: [
+                    {
+                        groupId: "projectId",
+                        ipAddress: "127.0.0.1",
+                        comment: DEFAULT_ACCESS_LIST_COMMENT,
+                        deleteAfterDate: "2030-01-01T04:00:00.000Z",
+                    },
+                ],
+            },
+            undefined
+        );
+    });
+
     it("should not fail if the current IP is already in the access list", async () => {
         const apiClient = {
             supportsCurrentIpLookup: true,

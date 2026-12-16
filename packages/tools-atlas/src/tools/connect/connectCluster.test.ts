@@ -1,6 +1,7 @@
 import { createMockLogger, type MockLogger } from "@mongodb-js/mcp-test-utils";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ConnectClusterTool } from "./connectCluster.js";
+import { ACCESS_LIST_ADDED_NOTE } from "../../helpers/accessListUtils.js";
 import type { IAtlasConfig } from "../../atlasTool.js";
 import type { ITelemetry, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { CompositeLogger } from "@mongodb-js/mcp-core";
@@ -309,6 +310,60 @@ describe("ConnectClusterTool", () => {
 
             expect(second.structuredContent?.connectionId).not.toBe(first.structuredContent?.connectionId);
             expect(mockApiClient.createDatabaseUser).toHaveBeenCalledTimes(2);
+        });
+
+        describe("IP access list", () => {
+            const request = (): ToolExecutionContext<IAtlasConfig> => ({
+                request: { signal: new AbortController().signal },
+            });
+
+            beforeEach(() => {
+                (mockSession.apiClient as unknown as { supportsCurrentIpLookup: boolean }).supportsCurrentIpLookup =
+                    true;
+            });
+
+            const accessListEntry = (): { ipAddress: string; deleteAfterDate?: string } =>
+                (
+                    mockApiClient.createAccessListEntry!.mock.calls[0]?.[0] as {
+                        body: { ipAddress: string; deleteAfterDate?: string }[];
+                    }
+                ).body[0]!;
+            const temporaryUser = (): { deleteAfterDate: string } =>
+                (mockApiClient.createDatabaseUser!.mock.calls[0]?.[0] as { body: { deleteAfterDate: string } }).body;
+
+            it("adds a temporary entry for the current IP that expires with the temporary user", async () => {
+                const before = Date.now();
+                const result = await tool["execute"](args, request());
+
+                expect(mockApiClient.createAccessListEntry).toHaveBeenCalledTimes(1);
+                expect(result.structuredContent?.addedCurrentIp).toBe(true);
+                expect(result.content).toContainEqual({ type: "text", text: ACCESS_LIST_ADDED_NOTE });
+
+                const { ipAddress, deleteAfterDate } = accessListEntry();
+                expect(ipAddress).toBe("1.2.3.4");
+                const expiry = Date.parse(deleteAfterDate ?? "");
+                expect(expiry).toBeGreaterThanOrEqual(before + 14_400_000);
+                expect(Math.abs(expiry - Date.parse(temporaryUser().deleteAfterDate))).toBeLessThan(1_000);
+            });
+
+            it("adds a temporary entry when reusing an existing connection", async () => {
+                await tool["execute"](args, request());
+                mockApiClient.createAccessListEntry!.mockClear();
+                await tool["execute"](args, request());
+
+                expect(mockApiClient.createAccessListEntry).toHaveBeenCalledTimes(1);
+                expect(accessListEntry().deleteAfterDate).toBeDefined();
+            });
+
+            it("still adds the current IP in readOnly mode so the temporary user can connect", async () => {
+                (mockSession.config as { readOnly: boolean }).readOnly = true;
+
+                const result = await tool["execute"](args, request());
+
+                expect(mockApiClient.createAccessListEntry).toHaveBeenCalledTimes(1);
+                expect(accessListEntry().deleteAfterDate).toBeDefined();
+                expect(result.structuredContent?.addedCurrentIp).toBe(true);
+            });
         });
     });
 
