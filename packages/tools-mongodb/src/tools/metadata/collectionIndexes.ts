@@ -10,6 +10,7 @@ import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData, LogId } from "@mongodb-
 import { z } from "zod";
 import { isUnauthorizedError } from "../../helpers/isUnauthorizedError.js";
 import { bsonToJson } from "../../helpers/bsonToJson.js";
+import { Long } from "bson";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
 
 const CollectionIndexesOutputSchema = {
@@ -43,6 +44,11 @@ export type CollectionIndexesOutput = z.infer<z.ZodObject<typeof CollectionIndex
 
 type SearchIndexStatus = CollectionIndexesOutput["searchIndexes"][number];
 type IndexStatus = CollectionIndexesOutput["classicIndexes"][number];
+
+// The service provider reads with `promoteLongs: false`, so int64 values arrive as `Long`.
+function unwrapLong(value: unknown): unknown {
+    return Long.isLong(value) ? value.toNumber() : value;
+}
 
 const CollectionIndexesArgsShapeVariants = connectionScopedArgsShape(CollOperationArgs);
 
@@ -159,10 +165,10 @@ export class CollectionIndexesTool extends MongoDBToolBase {
             // Legacy index specs can store these flags as numbers, e.g. `sparse: 1`.
             for (const flag of ["unique", "sparse", "hidden"] as const) {
                 if (index[flag] !== undefined) {
-                    details[flag] = Boolean(index[flag]);
+                    details[flag] = Boolean(unwrapLong(index[flag]));
                 }
             }
-            const expireAfterSeconds = index["expireAfterSeconds"];
+            const expireAfterSeconds = unwrapLong(index["expireAfterSeconds"]);
             if (typeof expireAfterSeconds === "number" && Number.isFinite(expireAfterSeconds)) {
                 details.expireAfterSeconds = expireAfterSeconds;
             }

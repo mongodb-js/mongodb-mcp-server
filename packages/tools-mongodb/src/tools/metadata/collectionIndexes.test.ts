@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ObjectId } from "bson";
+import { Long, ObjectId } from "bson";
 import { CollectionIndexesTool } from "./collectionIndexes.js";
 
 type SearchIndexDetails = { name: string; type: string };
@@ -123,6 +123,22 @@ describe("CollectionIndexesTool classic index details", () => {
     it("normalizes numeric flags to booleans", () => {
         expect(extractClassic([{ name: "a_1", key: { a: 1 }, unique: 1, sparse: 0 }])).toEqual([
             { name: "a_1", key: { a: 1 }, unique: true, sparse: false },
+        ]);
+    });
+
+    it("unwraps Long values for TTL and flags", () => {
+        expect(
+            extractClassic([
+                {
+                    name: "createdAt_1",
+                    key: { createdAt: 1 },
+                    expireAfterSeconds: Long.fromNumber(3600),
+                    unique: Long.fromNumber(1),
+                    sparse: Long.fromNumber(0),
+                },
+            ])
+        ).toEqual([
+            { name: "createdAt_1", key: { createdAt: 1 }, expireAfterSeconds: 3600, unique: true, sparse: false },
         ]);
     });
 
