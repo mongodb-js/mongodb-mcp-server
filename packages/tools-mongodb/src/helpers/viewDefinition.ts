@@ -94,15 +94,12 @@ export async function checkSourceExists(
     { database, source, options = {} }: { database: string; source: string; options?: LookupOptions }
 ): Promise<boolean | undefined> {
     const found = await findNamespace(provider, { database, name: source, options });
-    if (found === undefined) {
-        options.signal?.throwIfAborted();
-        return undefined;
-    }
-    return found !== null;
+    options.signal?.throwIfAborted();
+    return found === undefined ? undefined : found !== null;
 }
 
 export function missingSourceNote(source: string, database: string): string {
-    return `Note: source "${source}" does not exist in database "${database}", so the view will return no documents until it is created.`;
+    return `Note: source "${source}" does not exist in database "${database}".`;
 }
 
 /**

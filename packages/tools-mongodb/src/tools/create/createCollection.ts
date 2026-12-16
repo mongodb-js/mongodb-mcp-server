@@ -39,7 +39,7 @@ const CreateCollectionOutputSchema = {
         .boolean()
         .optional()
         .describe(
-            "Only present, as false, when viewOn does not exist: the view returns no documents until the source collection or view is created. Omitted when the source exists or the check could not be performed."
+            "Only present, as false, when viewOn does not exist. Omitted when the source exists or the check could not be performed."
         ),
 };
 

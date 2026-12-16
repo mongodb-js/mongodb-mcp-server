@@ -67,6 +67,9 @@ export class CollectionIndexesTool extends MongoDBToolBase {
         let isView = false;
         const operationOptions = await this.getOperationOptions(request, connectionId);
         let searchIndexesError: string | undefined;
+        // On MongoDB 8.0, $listSearchIndexes is refused on a view that has stages of its own. Whether this
+        // is that case is only known once the classic lookup has shown the target to be a view.
+        let firstStageError: Error | undefined;
         const [classicIndexes, searchIndexes] = await Promise.all([
             (async (): Promise<IndexStatus[]> => {
                 try {
@@ -94,6 +97,10 @@ export class CollectionIndexesTool extends MongoDBToolBase {
                     );
                     return this.extractSearchIndexDetails(searchIndexDefinitions);
                 } catch (error) {
+                    if (CollectionIndexesTool.isFirstStageError(error)) {
+                        firstStageError = error;
+                        return [];
+                    }
                     // A role can grant listIndexes without listSearchIndexes; keep the classic indexes then.
                     if (!isUnauthorizedError(error)) {
                         throw error;
@@ -108,6 +115,11 @@ export class CollectionIndexesTool extends MongoDBToolBase {
                 }
             })(),
         ]);
+
+        // Only a view can make $listSearchIndexes complain about its position in the pipeline.
+        if (firstStageError && !isView) {
+            throw firstStageError;
+        }
 
         let viewOn: string | undefined;
         let note: string | undefined;
@@ -142,6 +154,13 @@ export class CollectionIndexesTool extends MongoDBToolBase {
                           },
                       ]
                     : []),
+                ...(firstStageError !== undefined
+                    ? formatUntrustedData(
+                          this.server.config,
+                          "Search indexes of this view could not be listed: before MongoDB 8.1, $listSearchIndexes cannot run against a view that has stages of its own. The server said:",
+                          firstStageError.message
+                      )
+                    : []),
                 ...(searchIndexes.length > 0
                     ? formatUntrustedData(
                           this.server.config,
@@ -158,6 +177,10 @@ export class CollectionIndexesTool extends MongoDBToolBase {
                 ...(note ? { note, ...(viewOn ? { viewOn } : {}) } : {}),
             },
         };
+    }
+
+    private static isFirstStageError(error: unknown): error is Error {
+        return error instanceof Error && error.message.includes("is only valid as the first stage in a pipeline");
     }
 
     private static isCommandNotSupportedOnView(error: unknown): boolean {

@@ -84,7 +84,7 @@ describeWithMongoDB({
                 const response = await callCreateView({ collection: "orphan", viewOn: "does-not-exist", pipeline: [] });
                 expect(response.isError).toBeFalsy();
                 expect(getResponseContent(response.content)).toContain(
-                    ` Note: source "does-not-exist" does not exist in database "${integration.randomDbName()}", so the view will return no documents until it is created.`
+                    ` Note: source "does-not-exist" does not exist in database "${integration.randomDbName()}".`
                 );
                 expect((response.structuredContent as CreateCollectionOutput).sourceExists).toBe(false);
                 expect((await listNamespaces()).map((c) => c.name)).toContain("orphan");

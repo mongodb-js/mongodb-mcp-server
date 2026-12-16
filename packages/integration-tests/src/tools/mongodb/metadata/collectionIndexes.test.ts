@@ -585,3 +585,36 @@ describeWithMongoDB({
         },
     },
 });
+
+// On MongoDB 8.0, $listSearchIndexes cannot run against a view that has stages of its own.
+describeWithMongoDB({
+    name: "collection-indexes tool for a view with its own stages (MongoDB 8.0)",
+    fn: (integration) => {
+        it("returns the view information instead of failing", async () => {
+            await waitUntilSearchIsReady({ mongoClient: integration.mongoClient() });
+            const db = integration.mongoClient().db(integration.randomDbName());
+            await db.collection("src").insertOne({ a: 1 });
+            await db.createCollection("v", { viewOn: "src", pipeline: [{ $addFields: { b: 1 } }] });
+            const connectionId = await integration.connectMcpClient();
+
+            const response = await integration.mcpClient().callTool({
+                name: "collection-indexes",
+                arguments: { connectionId, database: integration.randomDbName(), collection: "v" },
+            });
+
+            expect(response.isError).toBeFalsy();
+            const elements = getResponseElements(response.content);
+            expect(elements[0]?.text).toContain('"v" is a view: views have no classic indexes of their own.');
+            const failure = elements.find((element) => element.text.includes("Search indexes of this view could not"));
+            expect(failure?.text).not.toContain("privilege");
+            expect(elements.map((element) => element.text).join("\n")).toContain(
+                "$listSearchIndexes is only valid as the first stage in a pipeline"
+            );
+            const structured = response.structuredContent as CollectionIndexesOutput;
+            expect(structured.viewOn).toBe("src");
+            expect(structured.classicIndexes).toEqual([]);
+            expect(structured.searchIndexes).toEqual([]);
+        });
+    },
+    config: { downloadOptions: { search: true, image: "mongodb/mongodb-atlas-local:8.0" } },
+});

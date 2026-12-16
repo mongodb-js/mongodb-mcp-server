@@ -172,6 +172,22 @@ describe("UpdateCollectionTool execute", () => {
         }
     });
 
+    it("does not change the view when the request is cancelled during the source check", async () => {
+        let abort: () => void = () => undefined;
+        const provider = {
+            listCollections: vi.fn().mockImplementation(() => {
+                abort();
+                return Promise.resolve([{ name: "src" }]);
+            }),
+            runCommandWithCheck: vi.fn().mockResolvedValue({ ok: 1 }),
+        };
+        const tool = setup(provider);
+        abort = tool.abort;
+
+        await expect(tool.execute(viewArgs("src", []), {})).rejects.toBeDefined();
+        expect(provider.runCommandWithCheck).not.toHaveBeenCalled();
+    });
+
     it("adds the missing-source note when the new viewOn does not exist", async () => {
         const provider = {
             listCollections: vi
@@ -184,9 +200,7 @@ describe("UpdateCollectionTool execute", () => {
 
         const result = await execute(viewArgs("gone", []), {});
 
-        expect(textOf(result)).toContain(
-            'Note: source "gone" does not exist in database "db", so the view will return no documents until it is created.'
-        );
+        expect(textOf(result)).toContain('Note: source "gone" does not exist in database "db".');
         expect(result.structuredContent?.update).toMatchObject({ type: "view", sourceExists: false });
     });
 

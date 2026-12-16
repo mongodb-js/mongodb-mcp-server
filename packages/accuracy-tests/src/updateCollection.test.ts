@@ -1,5 +1,41 @@
+import type { CallToolResult } from "@mongodb-js/mcp-types";
+import { formatUntrustedData } from "@mongodb-js/mcp-core";
 import { describeAccuracyTests } from "./sdk/describeAccuracyTests.js";
 import { Matcher } from "./sdk/matcher.js";
+
+// The test databases only hold ordinary collections, and nothing here should change a real view, so the tests that
+// update a view see these definitions and get a canned reply from update-collection.
+const views: Record<string, Record<string, unknown>[]> = {
+    mflix: [
+        { name: "movies", type: "collection" },
+        { name: "recent_movies", type: "view", viewOn: "movies", pipeline: [{ $match: { year: { $gt: 2010 } } }] },
+    ],
+    shop: [
+        { name: "products", type: "collection" },
+        { name: "products_v2", type: "collection" },
+        { name: "cheap_products", type: "view", viewOn: "products", pipeline: [{ $match: { price: { $lt: 20 } } }] },
+    ],
+};
+
+const mockedViewTools = {
+    "list-collections": ({ database }: Record<string, unknown>): CallToolResult => {
+        const collections = views[database as string] ?? [];
+        return {
+            content: formatUntrustedData(
+                `Found ${collections.length} collections for the requested database.`,
+                JSON.stringify(collections)
+            ),
+        };
+    },
+    "update-collection": ({ database, collection }: Record<string, unknown>): CallToolResult => ({
+        content: [
+            {
+                type: "text",
+                text: `View "${collection as string}" updated in database "${database as string}".`,
+            },
+        ],
+    }),
+} as const;
 
 // Renaming moved from rename-collection (now deprecated) to update-collection with a "rename" update.
 describeAccuracyTests([
@@ -50,6 +86,7 @@ describeAccuracyTests([
                 },
             },
         ],
+        mockedTools: mockedViewTools,
     },
     {
         prompt: "Point the view shop.cheap_products at the collection products_v2 instead, keeping its pipeline as it is.",
@@ -65,5 +102,6 @@ describeAccuracyTests([
                 },
             },
         ],
+        mockedTools: mockedViewTools,
     },
 ]);

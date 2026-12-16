@@ -121,7 +121,7 @@ describe("CreateCollectionTool execute", () => {
 
         expect(result.structuredContent).toMatchObject({ sourceExists: false });
         expect(textOf(result)).toBe(
-            'View "v2" created in database "db" on "v1". Note: source "v1" does not exist in database "db", so the view will return no documents until it is created.'
+            'View "v2" created in database "db" on "v1". Note: source "v1" does not exist in database "db".'
         );
     });
 

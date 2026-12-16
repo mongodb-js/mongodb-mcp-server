@@ -31,4 +31,14 @@ describe("deprecated tool names in the config", () => {
         expect(config.confirmationRequiredTools).toContain("drop-collection");
         expect(UserConfigSchema.parse({}).disabledTools).toEqual([]);
     });
+
+    it.each(["disabledTools", "confirmationRequiredTools"] as const)(
+        "%s: a value that is not a string or an array fails validation without throwing",
+        (key) => {
+            for (const value of [42, {}, true]) {
+                expect(() => UserConfigSchema.safeParse({ [key]: value })).not.toThrow();
+                expect(UserConfigSchema.safeParse({ [key]: value }).success).toBe(false);
+            }
+        }
+    );
 });

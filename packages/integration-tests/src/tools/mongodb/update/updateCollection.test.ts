@@ -357,7 +357,7 @@ describeWithMongoDB({
                 const response = await changeView("v", "missing", []);
                 expect(response.isError).toBeFalsy();
                 expect(getResponseContent(response.content)).toContain(
-                    `Note: source "missing" does not exist in database "${integration.randomDbName()}", so the view will return no documents until it is created.`
+                    `Note: source "missing" does not exist in database "${integration.randomDbName()}".`
                 );
                 expect((response.structuredContent as UpdateCollectionOutput).update).toMatchObject({
                     type: "view",

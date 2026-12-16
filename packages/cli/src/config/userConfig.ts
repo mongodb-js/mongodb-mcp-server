@@ -29,6 +29,10 @@ import {
     DEFAULT_EVICTION_IDLE_GRACE_MS,
 } from "../transports/constants.js";
 
+// Anything that is not an array is passed on untouched, so that the schema reports it instead of this throwing.
+const migrateIfArray = (names: string[] | undefined): string[] | undefined =>
+    Array.isArray(names) ? migrateDeprecatedToolNames(names) : names;
+
 export const configRegistry = z.registry<ConfigFieldMeta>();
 
 const ServerConfigSchema = z.object({
@@ -121,7 +125,7 @@ const ServerConfigSchema = z.object({
         .register(configRegistry, { overrideBehavior: onlyStricterLogLevelOverride(MCP_LOG_LEVELS) }),
     disabledTools: z
         .preprocess(
-            (val: string | string[] | undefined) => migrateDeprecatedToolNames(commaSeparatedToArray(val)),
+            (val: string | string[] | undefined) => migrateIfArray(commaSeparatedToArray(val)),
             z.array(z.string())
         )
         .default([])
@@ -129,7 +133,7 @@ const ServerConfigSchema = z.object({
         .register(configRegistry, { overrideBehavior: "merge" }),
     confirmationRequiredTools: z
         .preprocess(
-            (val: string | string[] | undefined) => migrateDeprecatedToolNames(commaSeparatedToArray(val)),
+            (val: string | string[] | undefined) => migrateIfArray(commaSeparatedToArray(val)),
             z.array(z.string())
         )
         .default([

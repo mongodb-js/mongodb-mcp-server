@@ -69,6 +69,22 @@ describe("checkSourceExists", () => {
         expect(await checkSourceExists(provider(vi.fn().mockRejectedValue(new Error("no"))), args)).toBeUndefined();
     });
 
+    it("rethrows when the request was cancelled after a lookup that succeeded", async () => {
+        const controller = new AbortController();
+        const listCollections = vi.fn().mockImplementation(() => {
+            controller.abort();
+            return Promise.resolve([{ name: "s" }]);
+        });
+
+        await expect(
+            checkSourceExists(provider(listCollections), {
+                database: "db",
+                source: "s",
+                options: { signal: controller.signal },
+            })
+        ).rejects.toBeDefined();
+    });
+
     it("rethrows when the request was cancelled", async () => {
         const controller = new AbortController();
         const listCollections = vi.fn().mockImplementation(() => {

@@ -118,6 +118,49 @@ describe("CollectionIndexesTool on views", () => {
         expect(result.content[0]?.text).not.toContain("src");
     });
 
+    describe("when $listSearchIndexes refuses to run against the view (MongoDB 8.0)", () => {
+        const firstStageError = (): Error =>
+            new Error("$listSearchIndexes is only valid as the first stage in a pipeline");
+
+        it("returns the view information and the server error, without calling it a permissions problem", async () => {
+            const provider = {
+                listCollections: vi.fn().mockResolvedValue([{ name: "v", type: "view", options: { viewOn: "src" } }]),
+                getIndexes: vi.fn().mockRejectedValue(viewError()),
+                getSearchIndexes: vi.fn().mockRejectedValue(firstStageError()),
+            };
+
+            const result = await setupExecute(provider)();
+
+            expect(result.structuredContent).toMatchObject({ searchIndexes: [], searchIndexesCount: 0, viewOn: "src" });
+            const texts = result.content.map((element) => element.text ?? "");
+            expect(texts.join("\n")).toContain("$listSearchIndexes is only valid as the first stage in a pipeline");
+            expect(texts.join("\n")).not.toContain("lacks the listSearchIndexes privilege");
+            // The server text is in an untrusted block, not in the explanation.
+            expect(texts.find((text) => text.startsWith("Search indexes of this view"))).not.toContain(
+                "only valid as the first stage"
+            );
+        });
+
+        it("still fails for a collection", async () => {
+            const provider = {
+                getIndexes: vi.fn().mockResolvedValue([]),
+                getSearchIndexes: vi.fn().mockRejectedValue(firstStageError()),
+            };
+
+            await expect(setupExecute(provider)()).rejects.toThrow("only valid as the first stage");
+        });
+
+        it("still fails for a view on other search errors", async () => {
+            const provider = {
+                listCollections: vi.fn().mockResolvedValue([]),
+                getIndexes: vi.fn().mockRejectedValue(viewError()),
+                getSearchIndexes: vi.fn().mockRejectedValue(new Error("boom")),
+            };
+
+            await expect(setupExecute(provider)()).rejects.toThrow("boom");
+        });
+    });
+
     it("omits viewOn when the lookup fails", async () => {
         const provider = {
             listCollections: vi.fn().mockRejectedValue(new Error("Unauthorized")),
