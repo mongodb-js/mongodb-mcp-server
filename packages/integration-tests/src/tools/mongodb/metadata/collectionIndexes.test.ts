@@ -127,6 +127,11 @@ describeWithMongoDB({
                 { key: { email: 1 }, name: "email_1", unique: true, sparse: true },
                 { key: { createdAt: 1 }, name: "createdAt_1", expireAfterSeconds: 3600, hidden: true },
                 { key: { age: 1 }, name: "age_1", partialFilterExpression: { age: { $gt: 18 } } },
+                {
+                    key: { updatedAt: 1 },
+                    name: "updatedAt_1",
+                    partialFilterExpression: { updatedAt: { $gt: new Date("2024-01-01T00:00:00.000Z") } },
+                },
             ]);
             const connectionId = await integration.connectMcpClient();
             const response = await integration.mcpClient().callTool({
@@ -138,6 +143,11 @@ describeWithMongoDB({
                 { name: "email_1", key: { email: 1 }, unique: true, sparse: true },
                 { name: "createdAt_1", key: { createdAt: 1 }, expireAfterSeconds: 3600, hidden: true },
                 { name: "age_1", key: { age: 1 }, partialFilterExpression: { age: { $gt: 18 } } },
+                {
+                    name: "updatedAt_1",
+                    key: { updatedAt: 1 },
+                    partialFilterExpression: { updatedAt: { $gt: { $date: "2024-01-01T00:00:00.000Z" } } },
+                },
             ];
             const elements = getResponseElements(response.content);
             const indexDefinitions = getIndexesFromContent(elements[1]?.text);

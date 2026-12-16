@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ObjectId } from "bson";
 import { CollectionIndexesTool } from "./collectionIndexes.js";
 
 type SearchIndexDetails = { name: string; type: string };
@@ -99,6 +100,23 @@ describe("CollectionIndexesTool classic index details", () => {
             { name: "createdAt_1", key: { createdAt: 1 }, expireAfterSeconds: 3600 },
             { name: "name_1", key: { name: 1 }, partialFilterExpression, collation },
             { name: "$**_1", key: { "$**": 1 }, wildcardProjection },
+        ]);
+    });
+
+    it("keeps BSON types in partial filter expressions", () => {
+        const partialFilterExpression = {
+            createdAt: { $gt: new Date("2024-01-01T00:00:00.000Z") },
+            owner: new ObjectId("65a1b2c3d4e5f6a7b8c9d0e1"),
+        };
+        expect(extractClassic([{ name: "createdAt_1", key: { createdAt: 1 }, partialFilterExpression }])).toEqual([
+            {
+                name: "createdAt_1",
+                key: { createdAt: 1 },
+                partialFilterExpression: {
+                    createdAt: { $gt: { $date: "2024-01-01T00:00:00.000Z" } },
+                    owner: { $oid: "65a1b2c3d4e5f6a7b8c9d0e1" },
+                },
+            },
         ]);
     });
 

@@ -9,6 +9,7 @@ import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types"
 import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData, LogId } from "@mongodb-js/mcp-core";
 import { z } from "zod";
 import { isUnauthorizedError } from "../../helpers/isUnauthorizedError.js";
+import { bsonToJson } from "../../helpers/bsonToJson.js";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
 
 const CollectionIndexesOutputSchema = {
@@ -167,7 +168,7 @@ export class CollectionIndexesTool extends MongoDBToolBase {
             }
             for (const option of ["partialFilterExpression", "collation", "wildcardProjection"] as const) {
                 if (index[option] !== undefined) {
-                    details[option] = index[option] as Record<string, unknown>;
+                    details[option] = bsonToJson(index[option] as Record<string, unknown>);
                 }
             }
             return details;
