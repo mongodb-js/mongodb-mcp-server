@@ -70,3 +70,56 @@ describe("CollectionIndexesTool search index type resolution", () => {
         });
     });
 });
+
+const extractClassic = (indexes: Record<string, unknown>[]): unknown[] => {
+    const tool = Object.create(CollectionIndexesTool.prototype) as unknown as {
+        extractClassicIndexDetails: (indexes: Record<string, unknown>[]) => unknown[];
+    };
+    return tool.extractClassicIndexDetails(indexes);
+};
+
+describe("CollectionIndexesTool classic index details", () => {
+    it("returns only the name and key for an index without options", () => {
+        expect(extractClassic([{ v: 2, name: "_id_", key: { _id: 1 } }])).toEqual([{ name: "_id_", key: { _id: 1 } }]);
+    });
+
+    it("returns the options that affect index behavior", () => {
+        const partialFilterExpression = { age: { $gt: 18 } };
+        const collation = { locale: "fr", strength: 2 };
+        const wildcardProjection = { "attributes.size": 1 };
+        expect(
+            extractClassic([
+                { v: 2, name: "email_1", key: { email: 1 }, unique: true, sparse: true, hidden: true },
+                { v: 2, name: "createdAt_1", key: { createdAt: 1 }, expireAfterSeconds: 3600 },
+                { v: 2, name: "name_1", key: { name: 1 }, partialFilterExpression, collation },
+                { v: 2, name: "$**_1", key: { "$**": 1 }, wildcardProjection },
+            ])
+        ).toEqual([
+            { name: "email_1", key: { email: 1 }, unique: true, sparse: true, hidden: true },
+            { name: "createdAt_1", key: { createdAt: 1 }, expireAfterSeconds: 3600 },
+            { name: "name_1", key: { name: 1 }, partialFilterExpression, collation },
+            { name: "$**_1", key: { "$**": 1 }, wildcardProjection },
+        ]);
+    });
+
+    it("normalizes numeric flags to booleans", () => {
+        expect(extractClassic([{ name: "a_1", key: { a: 1 }, unique: 1, sparse: 0 }])).toEqual([
+            { name: "a_1", key: { a: 1 }, unique: true, sparse: false },
+        ]);
+    });
+
+    it("leaves out internal and type-specific fields", () => {
+        expect(
+            extractClassic([
+                {
+                    v: 2,
+                    name: "text_text",
+                    key: { _fts: "text", _ftsx: 1 },
+                    weights: { text: 1 },
+                    default_language: "english",
+                    textIndexVersion: 3,
+                },
+            ])
+        ).toEqual([{ name: "text_text", key: { _fts: "text", _ftsx: 1 } }]);
+    });
+});

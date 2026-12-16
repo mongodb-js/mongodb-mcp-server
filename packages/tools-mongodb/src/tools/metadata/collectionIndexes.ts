@@ -16,6 +16,13 @@ const CollectionIndexesOutputSchema = {
         z.object({
             name: z.string(),
             key: z.record(z.string(), z.unknown()).meta(ANY_ADDITIONAL_PROPERTIES),
+            unique: z.boolean().optional(),
+            sparse: z.boolean().optional(),
+            hidden: z.boolean().optional(),
+            expireAfterSeconds: z.number().optional(),
+            partialFilterExpression: z.record(z.string(), z.unknown()).meta(ANY_ADDITIONAL_PROPERTIES).optional(),
+            collation: z.record(z.string(), z.unknown()).meta(ANY_ADDITIONAL_PROPERTIES).optional(),
+            wildcardProjection: z.record(z.string(), z.unknown()).meta(ANY_ADDITIONAL_PROPERTIES).optional(),
         })
     ),
     searchIndexes: z.array(
@@ -59,10 +66,7 @@ export class CollectionIndexesTool extends MongoDBToolBase {
         const [classicIndexes, searchIndexes] = await Promise.all([
             (async (): Promise<IndexStatus[]> => {
                 const indexes = await provider.getIndexes(database, collection, operationOptions);
-                return indexes.map((index) => ({
-                    name: index.name as string,
-                    key: index.key as Record<string, unknown>,
-                }));
+                return this.extractClassicIndexDetails(indexes);
             })(),
             (async (): Promise<SearchIndexStatus[]> => {
                 if (!(await this.isSearchSupported(connectionId))) return [];
@@ -139,6 +143,35 @@ export class CollectionIndexesTool extends MongoDBToolBase {
         }
 
         return super.handleError(error, args);
+    }
+
+    /**
+     * Keeps the general index options and drops internal and type-specific fields, like `v` and
+     * text index weights, which are mostly noise for the agent.
+     **/
+    protected extractClassicIndexDetails(indexes: Record<string, unknown>[]): IndexStatus[] {
+        return indexes.map((index) => {
+            const details: IndexStatus = {
+                name: index["name"] as string,
+                key: index["key"] as Record<string, unknown>,
+            };
+            // Legacy index specs can store these flags as numbers, e.g. `sparse: 1`.
+            for (const flag of ["unique", "sparse", "hidden"] as const) {
+                if (index[flag] !== undefined) {
+                    details[flag] = Boolean(index[flag]);
+                }
+            }
+            const expireAfterSeconds = index["expireAfterSeconds"];
+            if (typeof expireAfterSeconds === "number" && Number.isFinite(expireAfterSeconds)) {
+                details.expireAfterSeconds = expireAfterSeconds;
+            }
+            for (const option of ["partialFilterExpression", "collation", "wildcardProjection"] as const) {
+                if (index[option] !== undefined) {
+                    details[option] = index[option] as Record<string, unknown>;
+                }
+            }
+            return details;
+        });
     }
 
     /**
