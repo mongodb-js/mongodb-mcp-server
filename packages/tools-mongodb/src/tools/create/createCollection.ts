@@ -205,13 +205,16 @@ export class CreateCollectionTool extends MongoDBToolBase {
     }
 
     /**
-     * Best-effort lookup of the source's collation. Any failure returns undefined so that the server
-     * error is returned alone.
+     * Best-effort lookup of the source's collation, for the case where it is what conflicts with the
+     * requested one. Returns undefined, so that the server error is returned alone, when the lookup
+     * fails and when the source's collation is the requested one: the conflict then comes from another
+     * view that the pipeline reads (e.g. through $lookup or $unionWith), which the server message names.
      */
     private async describeSourceCollation({
         connectionId,
         database,
         viewOn,
+        collation,
     }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<{ view: string; collation: unknown } | undefined> {
         if (!viewOn) {
             return undefined;
@@ -226,10 +229,29 @@ export class CreateCollectionTool extends MongoDBToolBase {
             if (!source) {
                 return undefined;
             }
+            if (CreateCollectionTool.sameCollation(collation, source.collation)) {
+                return undefined;
+            }
             return { view: viewOn, collation: source.collation ?? null };
         } catch {
             return undefined;
         }
+    }
+
+    /**
+     * The server stores a collation expanded with defaults (strength, caseLevel, ...), so the requested
+     * one matches when every key the user set has the stored value. Missing counts as none on both sides.
+     */
+    private static sameCollation(
+        requested: Record<string, unknown> | undefined,
+        stored: Record<string, unknown> | undefined
+    ): boolean {
+        // Locale "simple" is binary comparison, the same as no collation.
+        const isNone = (collation?: Record<string, unknown>): boolean => !collation || collation["locale"] === "simple";
+        if (!requested || !stored || isNone(requested) || isNone(stored)) {
+            return isNone(requested) && isNone(stored);
+        }
+        return Object.entries(requested).every(([key, value]) => JSON.stringify(stored[key]) === JSON.stringify(value));
     }
 
     protected override async resolveTelemetryMetadata(

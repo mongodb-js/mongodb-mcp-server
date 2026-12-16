@@ -232,11 +232,60 @@ describe("CreateCollectionTool handleError", () => {
             };
             const { handleError } = setup(provider);
 
-            const result = await handleError(collationMismatch(), baseArgs);
+            const result = await handleError(collationMismatch(), { ...baseArgs, collation: { locale: "fr" } });
 
             expect(textOf(result)).toBe(serverError);
             expect(result.content[1]?.text).toContain(context);
             expect(result.content[2]?.text).toContain(JSON.stringify({ view: "v1", collation: null }));
+        });
+
+        it.each([
+            ["both are none", undefined, { name: "v1", type: "view", options: { viewOn: "src" } }],
+            [
+                "a simple collation is requested and the source has none",
+                { locale: "simple" },
+                { name: "v1", type: "view", options: { viewOn: "src" } },
+            ],
+            [
+                "the source has the requested collation plus the stored defaults",
+                { locale: "fr" },
+                { name: "v1", type: "view", options: { viewOn: "src", collation: { locale: "fr", strength: 3 } } },
+            ],
+        ])(
+            "returns the server error alone when %s, as the conflict is with another view in the pipeline",
+            async (_name, collation, source) => {
+                const provider = { listCollections: vi.fn().mockResolvedValue([source]) };
+                const { handleError } = setup(provider);
+
+                const actual = await handleError(collationMismatch(), {
+                    ...baseArgs,
+                    ...(collation ? { collation } : {}),
+                });
+
+                expect(actual.isError).toBe(true);
+                expect(actual.content).toHaveLength(1);
+                expect(textOf(actual)).toBe(serverError);
+            }
+        );
+
+        it("adds the note when a requested key differs from the stored one", async () => {
+            const provider = {
+                listCollections: vi.fn().mockResolvedValue([
+                    {
+                        name: "v1",
+                        type: "view",
+                        options: { viewOn: "src", collation: { locale: "fr", strength: 3 } },
+                    },
+                ]),
+            };
+            const { handleError } = setup(provider);
+
+            const result = await handleError(collationMismatch(), {
+                ...baseArgs,
+                collation: { locale: "fr", strength: 1 },
+            });
+
+            expect(result.content).toHaveLength(3);
         });
 
         it("returns the server error alone when the lookup throws", async () => {

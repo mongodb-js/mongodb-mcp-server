@@ -269,6 +269,35 @@ describeWithMongoDB({
                 expect((view?.options as { collation?: unknown }).collation).toBeUndefined();
             });
 
+            it("does not blame the source when the conflicting view is read by the pipeline", async () => {
+                await createCaseInsensitiveView();
+                const response = await callCreateView({
+                    collection: "v2",
+                    viewOn: "src",
+                    pipeline: [{ $lookup: { from: "v1", localField: "name", foreignField: "name", as: "m" } }],
+                });
+                expect(response.isError).toBe(true);
+                // The server error alone, which names the view that conflicts.
+                expect(response.content).toHaveLength(1);
+                expect(getResponseContent(response.content)).toContain("conflicting collation");
+                expect(getResponseContent(response.content)).not.toContain("source view and its collation");
+                expect((await listNamespaces()).map((c) => c.name)).not.toContain("v2");
+            });
+
+            it("treats a simple collation as none when the conflicting view is read by the pipeline", async () => {
+                await createCaseInsensitiveView();
+                const response = await callCreateView({
+                    collection: "v2",
+                    viewOn: "src",
+                    pipeline: [{ $lookup: { from: "v1", localField: "name", foreignField: "name", as: "m" } }],
+                    collation: { locale: "simple" },
+                });
+                expect(response.isError).toBe(true);
+                expect(response.content).toHaveLength(1);
+                expect(getResponseContent(response.content)).toContain("conflicting collation");
+                expect(getResponseContent(response.content)).not.toContain("source view and its collation");
+            });
+
             it("surfaces the server error when $lookup targets a view with a different collation", async () => {
                 await createCaseInsensitiveView();
                 const connectionId = await integration.connectMcpClient();
