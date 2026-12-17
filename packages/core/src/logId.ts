@@ -80,6 +80,8 @@ export const LogId = {
     httpServerStarted: mongoLogId(1_006_100),
     httpServerStopping: mongoLogId(1_006_101),
     httpServerStopped: mongoLogId(1_006_102),
+    httpServerRequestRejected: mongoLogId(1_006_103),
+    httpServerHostValidationDisabled: mongoLogId(1_006_104),
 
     exportCleanupError: mongoLogId(1_007_001),
     exportCreationError: mongoLogId(1_007_002),
@@ -96,6 +98,7 @@ export const LogId = {
     atlasPaDropIndexSuggestionsFailure: mongoLogId(1_009_002),
     atlasPaSchemaAdviceFailure: mongoLogId(1_009_003),
     atlasPaSlowQueryLogsFailure: mongoLogId(1_009_004),
+    atlasPaQueryShapeInsightsFailure: mongoLogId(1_009_005),
 
     atlasLocalDockerNotRunning: mongoLogId(1_010_001),
     atlasLocalUnsupportedPlatform: mongoLogId(1_010_002),

@@ -21,14 +21,8 @@ function doesUnset(field: string): Matcher {
     );
 }
 
-const embeddingParameters = {
-    model: "voyage-3-large",
-    outputDimension: Matcher.anyOf(
-        Matcher.undefined,
-        Matcher.number((n) => n === 1024)
-    ),
-    outputDType: Matcher.anyOf(Matcher.undefined, Matcher.value("float")),
-};
+const queryVector = [0.12, -0.34, 0.56, -0.78, 0.91, -0.23, 0.45, -0.67];
+const queryVectorText = JSON.stringify(queryVector);
 
 describeAccuracyTests(
     [
@@ -53,7 +47,7 @@ describeAccuracyTests(
             ],
         },
         {
-            prompt: "Run a vectorSearch query on musicfy.songs on path 'title_embeddings' using the index 'titles' with the model voyage-3-large to find all 'hammer of justice' songs.",
+            prompt: `Run a vectorSearch query on musicfy.songs on path 'title_embeddings' using the index 'titles' with the query vector ${queryVectorText} (the embedding of 'hammer of justice') to find matching songs.`,
             expectedToolCalls: [
                 {
                     toolName: "collection-indexes",
@@ -74,10 +68,10 @@ describeAccuracyTests(
                                     exact: Matcher.anyOf(Matcher.undefined, Matcher.boolean(false)),
                                     index: "titles",
                                     path: "title_embeddings",
-                                    queryVector: "hammer of justice",
-                                    embeddingParameters,
+                                    queryVector,
                                     filter: Matcher.emptyObjectOrUndefined,
                                     limit: Matcher.anyOf(Matcher.number(), Matcher.undefined),
+                                    numCandidates: Matcher.anyOf(Matcher.number(), Matcher.undefined),
                                 },
                             },
                             doesUnset("title_embeddings"),
@@ -100,7 +94,7 @@ describeAccuracyTests(
                                     latestDefinition: {
                                         type: "vector",
                                         path: "title_embeddings",
-                                        numDimensions: 1024,
+                                        numDimensions: queryVector.length,
                                         quantization: "none",
                                         similarity: "euclidean",
                                     },
@@ -112,7 +106,7 @@ describeAccuracyTests(
             },
         },
         {
-            prompt: "Run a vectorSearch query on musicfy.songs on path 'title_embeddings' using the index 'titles' with the model voyage-3-large to find all 'hammer of justice' songs. Keep the embedding field, do not remove it.",
+            prompt: `Run a vectorSearch query on musicfy.songs on path 'title_embeddings' using the index 'titles' with the query vector ${queryVectorText} (the embedding of 'hammer of justice') to find matching songs. Keep the embedding field, do not remove it.`,
             expectedToolCalls: [
                 {
                     toolName: "collection-indexes",
@@ -133,10 +127,10 @@ describeAccuracyTests(
                                     exact: Matcher.anyOf(Matcher.undefined, Matcher.boolean(false)),
                                     index: "titles",
                                     path: "title_embeddings",
-                                    queryVector: "hammer of justice",
-                                    embeddingParameters,
+                                    queryVector,
                                     filter: Matcher.emptyObjectOrUndefined,
                                     limit: Matcher.anyOf(Matcher.number(), Matcher.undefined),
+                                    numCandidates: Matcher.anyOf(Matcher.number(), Matcher.undefined),
                                 },
                             },
                             Matcher.not(doesUnset("title_embeddings")),
@@ -159,7 +153,7 @@ describeAccuracyTests(
                                     latestDefinition: {
                                         type: "vector",
                                         path: "title_embeddings",
-                                        numDimensions: 1024,
+                                        numDimensions: queryVector.length,
                                         quantization: "none",
                                         similarity: "euclidean",
                                     },
@@ -171,7 +165,7 @@ describeAccuracyTests(
             },
         },
         {
-            prompt: "Run an exact vectorSearch query on musicfy.songs on path 'title_embeddings' using the index 'titles' with the model voyage-3-large to find 10 'hammer of justice' songs in any order.",
+            prompt: `Run an exact vectorSearch query on musicfy.songs on path 'title_embeddings' using the index 'titles' with the query vector ${queryVectorText} (the embedding of 'hammer of justice') to find 10 matching songs in any order.`,
             expectedToolCalls: [
                 {
                     toolName: "collection-indexes",
@@ -192,8 +186,7 @@ describeAccuracyTests(
                                     exact: true,
                                     index: "titles",
                                     path: "title_embeddings",
-                                    queryVector: "hammer of justice",
-                                    embeddingParameters,
+                                    queryVector,
                                     filter: Matcher.emptyObjectOrUndefined,
                                     limit: Matcher.anyOf(Matcher.number(), Matcher.undefined),
                                 },
@@ -218,7 +211,7 @@ describeAccuracyTests(
                                     latestDefinition: {
                                         type: "vector",
                                         path: "title_embeddings",
-                                        numDimensions: 1024,
+                                        numDimensions: queryVector.length,
                                         quantization: "none",
                                         similarity: "euclidean",
                                     },
@@ -230,7 +223,7 @@ describeAccuracyTests(
             },
         },
         {
-            prompt: "Run an approximate vectorSearch query on mflix.movies on path 'plot_embeddings' with the model voyage-3-large to find all 'sci-fi' movies.",
+            prompt: `Run an approximate vectorSearch query on mflix.movies on path 'plot_embeddings' with the query vector ${queryVectorText} (the embedding of 'sci-fi') to find matching movies.`,
             expectedToolCalls: [
                 {
                     toolName: "collection-indexes",
@@ -250,8 +243,7 @@ describeAccuracyTests(
                                     exact: Matcher.anyOf(Matcher.undefined, Matcher.boolean(false)),
                                     index: "my-index",
                                     path: "plot_embeddings",
-                                    queryVector: "sci-fi",
-                                    embeddingParameters,
+                                    queryVector,
                                     filter: Matcher.emptyObjectOrUndefined,
                                     limit: Matcher.anyOf(Matcher.number(), Matcher.undefined),
                                     numCandidates: Matcher.anyOf(Matcher.number(), Matcher.undefined),
@@ -284,7 +276,7 @@ describeAccuracyTests(
                                     latestDefinition: {
                                         type: "vector",
                                         path: "plot_embeddings",
-                                        numDimensions: 1024,
+                                        numDimensions: queryVector.length,
                                         quantization: "none",
                                         similarity: "euclidean",
                                     },
@@ -296,7 +288,7 @@ describeAccuracyTests(
             },
         },
         {
-            prompt: "(Pre-filter) Run a vectorSearch query on mflix.movies on path 'plot_embeddings' with the model voyage-3-large to find all 'sci-fi' movies. I only want movies with the `released` after 1993 (included) and are published in catalan.",
+            prompt: `(Pre-filter) Run a vectorSearch query on mflix.movies on path 'plot_embeddings' with the query vector ${queryVectorText} (the embedding of 'sci-fi') to find matching movies. I only want movies with the \`released\` after 1993 (included) and are published in catalan.`,
             expectedToolCalls: [
                 {
                     toolName: "collection-indexes",
@@ -316,10 +308,9 @@ describeAccuracyTests(
                                     exact: Matcher.anyOf(Matcher.undefined, Matcher.boolean(false)),
                                     index: "my-index",
                                     path: "plot_embeddings",
-                                    queryVector: "sci-fi",
+                                    queryVector,
                                     numCandidates: Matcher.anyOf(Matcher.number(), Matcher.undefined),
                                     limit: Matcher.anyOf(Matcher.number(), Matcher.undefined),
-                                    embeddingParameters,
                                     filter: {
                                         released: Matcher.anyOf(
                                             Matcher.value({ $gte: 1993 }),
@@ -353,7 +344,7 @@ describeAccuracyTests(
                                             {
                                                 type: "vector",
                                                 path: "plot_embeddings",
-                                                numDimensions: 1024,
+                                                numDimensions: queryVector.length,
                                                 quantization: "none",
                                                 similarity: "euclidean",
                                             },
@@ -375,7 +366,7 @@ describeAccuracyTests(
             },
         },
         {
-            prompt: "(No-prefilter) Run a vectorSearch query on mflix.movies on path 'plot_embeddings' with the model voyage-3-large to find all 'sci-fi' movies. I only want movies with `released` after 1993 (included) and are published in catalan.",
+            prompt: `(No-prefilter) Run a vectorSearch query on mflix.movies on path 'plot_embeddings' with the query vector ${queryVectorText} (the embedding of 'sci-fi') to find matching movies. I only want movies with \`released\` after 1993 (included) and are published in catalan.`,
             expectedToolCalls: [
                 {
                     toolName: "collection-indexes",
@@ -395,10 +386,9 @@ describeAccuracyTests(
                                     exact: Matcher.anyOf(Matcher.undefined, Matcher.boolean(false)),
                                     index: "my-index",
                                     path: "plot_embeddings",
-                                    queryVector: "sci-fi",
+                                    queryVector,
                                     numCandidates: Matcher.anyOf(Matcher.number(), Matcher.undefined),
                                     limit: Matcher.anyOf(Matcher.number(), Matcher.undefined),
-                                    embeddingParameters,
                                 },
                             },
                             {
@@ -434,7 +424,7 @@ describeAccuracyTests(
                                             {
                                                 type: "vector",
                                                 path: "plot_embeddings",
-                                                numDimensions: 1024,
+                                                numDimensions: queryVector.length,
                                                 quantization: "none",
                                                 similarity: "euclidean",
                                             },

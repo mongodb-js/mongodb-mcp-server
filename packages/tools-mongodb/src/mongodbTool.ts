@@ -19,8 +19,8 @@ import type { ConnectionEntry, ConnectionRegistry } from "./common/connectionReg
 import { PRECONFIGURED_CONNECTION_ID } from "./common/connectionRegistry.js";
 import { assertNoServerSideJS, assertNoWriteStages, type WriteStageTarget } from "./helpers/mqlGuards.js";
 import { buildWriteStageConfirmationMessage } from "./helpers/writeStageConfirmation.js";
-import { EXPORT_TOOL_NAME } from "./helpers/constants.js";
-import type { AvailableExport, CreateJSONExportParams } from "./common/exportsManager.js";
+import { AGGREGATE_TOOL_NAME, EXPORT_TOOL_NAME } from "./helpers/constants.js";
+import type { ExportsRegistry } from "./common/exportsManager.js";
 import type { ConnectionErrorHandler } from "./connectionErrorHandler.js";
 
 export const DBOperationArgs = {
@@ -69,8 +69,31 @@ export type IMongoDBConfig = IToolConfig & {
 export type MongoDBToolServices = ToolServices<IMongoDBConfig> & {
     connectionRegistry: ConnectionRegistry;
     connectionErrorHandler: ConnectionErrorHandler;
-    exportsManager: { createJSONExport: (params: CreateJSONExportParams) => Promise<AvailableExport> };
-};
+} & (
+        | {
+              /** Creates exports for the `export` tool. */
+              exportsRegistry: Pick<ExportsRegistry, "createJSONExport">;
+              /** @deprecated Use `exportsRegistry`. */
+              exportsManager?: Pick<ExportsRegistry, "createJSONExport">;
+          }
+        | {
+              exportsRegistry?: never;
+              /** @deprecated Use `exportsRegistry`. */
+              exportsManager: Pick<ExportsRegistry, "createJSONExport">;
+          }
+    );
+
+/**
+ * The server's exports: `exportsRegistry`, or the deprecated `exportsManager`
+ * of servers that do not provide it yet.
+ */
+export function exportsRegistryOf(server: MongoDBToolServices): Pick<ExportsRegistry, "createJSONExport"> {
+    const exports = server.exportsRegistry ?? server.exportsManager;
+    if (!exports) {
+        throw new TypeError("The server provides neither exportsRegistry nor exportsManager.");
+    }
+    return exports;
+}
 
 function connectionIdDescription({ hasPreconfiguredConnection }: { hasPreconfiguredConnection: boolean }): string {
     const preconfigured = hasPreconfiguredConnection
@@ -132,6 +155,19 @@ export abstract class MongoDBToolBase extends ToolBase<MongoDBToolServer> {
         const registeredTools = this.server.tools;
         const exportTool = registeredTools.find((tool) => tool.name === EXPORT_TOOL_NAME);
         return exportTool?.isEnabled() ?? false;
+    }
+
+    /**
+     * Whether the `aggregate` tool is disabled by name in the config. Tools that embed an
+     * aggregation pipeline use this to decide whether they can refer to the `aggregate`
+     * tool's pipeline guidance. They share its category and operation type, so a disabled
+     * category, operation type or read-only mode would disable them along with it; only
+     * disabling `aggregate` by name leaves them registered without it. This reads the config
+     * rather than the registered tools because tools register in order, so `aggregate` may
+     * not be registered yet when another tool computes its arguments.
+     */
+    protected get isAggregateToolDisabled(): boolean {
+        return this.server.config.disabledTools.includes(AGGREGATE_TOOL_NAME);
     }
 
     /**

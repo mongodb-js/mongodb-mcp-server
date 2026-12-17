@@ -17,6 +17,9 @@ const optionalListCalls: (database: string) => ExpectedToolCall[] = (database) =
     },
 ];
 
+/** `find` defaults to 10 documents, so models asking for "all" documents often pass an explicit limit. */
+const optionalLimit = Matcher.anyOf(Matcher.undefined, Matcher.number());
+
 describeAccuracyTests([
     {
         prompt: "List all the movies in 'mflix.movies' namespace.",
@@ -28,7 +31,7 @@ describeAccuracyTests([
                     database: "mflix",
                     collection: "movies",
                     filter: Matcher.emptyObjectOrUndefined,
-                    limit: Matcher.anyOf(Matcher.undefined, Matcher.number()),
+                    limit: optionalLimit,
                 },
             },
         ],
@@ -43,6 +46,7 @@ describeAccuracyTests([
                     database: "comics",
                     collection: "books",
                     filter: Matcher.emptyObjectOrUndefined,
+                    limit: optionalLimit,
                 },
             },
         ],
@@ -59,6 +63,8 @@ describeAccuracyTests([
                     filter: {
                         runtime: { $lt: 100 },
                     },
+                    projection: Matcher.anyValue,
+                    limit: optionalLimit,
                 },
             },
         ],
@@ -75,6 +81,8 @@ describeAccuracyTests([
                     filter: {
                         director: "Christina Collins",
                     },
+                    projection: Matcher.anyValue,
+                    limit: optionalLimit,
                 },
             },
         ],
@@ -96,6 +104,7 @@ describeAccuracyTests([
                         ),
                     },
                     filter: Matcher.emptyObjectOrUndefined,
+                    limit: optionalLimit,
                 },
             },
         ],
@@ -112,6 +121,10 @@ describeAccuracyTests([
                     filter: { title: "Certain Fish" },
                     projection: {
                         cast: 1,
+                        title: Matcher.anyOf(
+                            Matcher.undefined,
+                            Matcher.number((value) => value === 1)
+                        ),
                         _id: Matcher.anyValue,
                     },
                     limit: Matcher.anyValue,

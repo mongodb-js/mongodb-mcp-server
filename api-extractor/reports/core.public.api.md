@@ -306,6 +306,8 @@ export const LogId: {
     readonly httpServerStarted: MongoLogId;
     readonly httpServerStopping: MongoLogId;
     readonly httpServerStopped: MongoLogId;
+    readonly httpServerRequestRejected: MongoLogId;
+    readonly httpServerHostValidationDisabled: MongoLogId;
     readonly exportCleanupError: MongoLogId;
     readonly exportCreationError: MongoLogId;
     readonly exportCreationCleanupError: MongoLogId;
@@ -319,6 +321,7 @@ export const LogId: {
     readonly atlasPaDropIndexSuggestionsFailure: MongoLogId;
     readonly atlasPaSchemaAdviceFailure: MongoLogId;
     readonly atlasPaSlowQueryLogsFailure: MongoLogId;
+    readonly atlasPaQueryShapeInsightsFailure: MongoLogId;
     readonly atlasLocalDockerNotRunning: MongoLogId;
     readonly atlasLocalUnsupportedPlatform: MongoLogId;
     readonly assistantListKnowledgeSourcesError: MongoLogId;

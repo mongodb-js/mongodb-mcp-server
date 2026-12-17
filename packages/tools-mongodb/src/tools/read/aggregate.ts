@@ -18,7 +18,13 @@ import { ErrorCodes, MongoDBError } from "../../common/errors.js";
 import { collectCursorUntilMaxBytesLimit } from "../../helpers/collectCursorUntilMaxBytes.js";
 import { operationWithFallback } from "../../helpers/operationWithFallback.js";
 import { LogId } from "@mongodb-js/mcp-core";
-import { ONE_MB, CURSOR_LIMITS_TO_LLM_TEXT, CURSOR_LIMIT_KEYS, type CursorLimitKey } from "../../helpers/constants.js";
+import {
+    AGGREGATE_TOOL_NAME,
+    ONE_MB,
+    CURSOR_LIMITS_TO_LLM_TEXT,
+    CURSOR_LIMIT_KEYS,
+    type CursorLimitKey,
+} from "../../helpers/constants.js";
 import { AnyAggregateStage, VectorSearchStage } from "../../mongodbSchemas.js";
 import {
     assertVectorSearchFilterFieldsAreIndexed,
@@ -140,13 +146,14 @@ const AggregateOutputSchema = {
 
 const AggregatePipeline = z.array(z.union([VectorSearchStage, AnyAggregateStage]));
 
-const AggregateArgs = {
+export const AggregateArgs = {
     pipeline: AggregatePipeline.describe(pipelineDescriptionWithVectorSearch),
 };
 
 /**
  * Same validation as {@link AggregateArgs}, but with a short `pipeline` description that
  * refers to the `aggregate` tool, for tools that embed an aggregation as a nested argument.
+ * Those tools fall back to {@link AggregateArgs} when the `aggregate` tool is disabled.
  */
 export const NestedAggregateArgs = {
     pipeline: AggregatePipeline.describe(
@@ -167,7 +174,7 @@ const AggregateArgsShapeVariants = connectionScopedArgsShape({
 });
 
 export class AggregateTool extends MongoDBToolBase {
-    static toolName = "aggregate";
+    static toolName = AGGREGATE_TOOL_NAME;
     public title = "Run Aggregation";
     public description = "Run an aggregation against a MongoDB collection";
     public argsShape(): typeof AggregateArgsShapeVariants.preconfigured {

@@ -61,6 +61,7 @@ const expectedDefaults = {
     maxDocumentsPerQuery: 100,
     maxBytesPerQuery: 16 * 1024 * 1024, // ~16 mb
     atlasTemporaryDatabaseUserLifetimeMs: 4 * 60 * 60 * 1000, // 4 hours
+    atlasClusterLogMaxScanBytes: 128 * 1024 * 1024,
     voyageApiKey: "",
     previewFeatures: [],
     dryRun: false,
@@ -374,6 +375,83 @@ describe("config", () => {
             const { warnings, parsed } = parseUserConfig({ args: ["--timeoutMs", "30000"] });
             expect(warnings).toHaveLength(0);
             expect(parsed?.timeoutMs).toBe(30000);
+        });
+
+        describe("readPreference and writeConcern", () => {
+            it("leaves both unset by default", () => {
+                const { parsed } = parseUserConfig({ args: [] });
+                expect(parsed?.readPreference).toBeUndefined();
+                expect(parsed?.writeConcern).toBeUndefined();
+            });
+
+            it("parses them from the command line", () => {
+                const { parsed, error } = parseUserConfig({
+                    args: ["--readPreference", "primary", "--writeConcern", "majority"],
+                });
+                expect(error).toBeUndefined();
+                expect(parsed?.readPreference).toBe("primary");
+                expect(parsed?.writeConcern).toBe("majority");
+            });
+
+            it("parses a numeric writeConcern", () => {
+                const { parsed, error } = parseUserConfig({ args: ["--writeConcern", "2"] });
+                expect(error).toBeUndefined();
+                expect(parsed?.writeConcern).toBe(2);
+            });
+
+            it("parses them from environment variables", () => {
+                const { setVariable, clearVariables } = createEnvironment();
+                setVariable("MDB_MCP_READ_PREFERENCE", "nearest");
+                setVariable("MDB_MCP_WRITE_CONCERN", "1");
+                try {
+                    const { parsed, error } = parseUserConfig({ args: [] });
+                    expect(error).toBeUndefined();
+                    expect(parsed?.readPreference).toBe("nearest");
+                    expect(parsed?.writeConcern).toBe(1);
+                } finally {
+                    clearVariables();
+                }
+            });
+
+            it("rejects an unknown readPreference", () => {
+                const { parsed, error } = parseUserConfig({ args: ["--readPreference", "fastest"] });
+                expect(parsed).toBeUndefined();
+                expect(error).toContain("readPreference");
+            });
+
+            it("rejects an invalid writeConcern", () => {
+                const { parsed, error } = parseUserConfig({ args: ["--writeConcern", "most"] });
+                expect(parsed).toBeUndefined();
+                expect(error).toContain("writeConcern");
+            });
+
+            it("rejects an unacknowledged writeConcern from the command line", () => {
+                const { parsed, error } = parseUserConfig({ args: ["--writeConcern", "0"] });
+                expect(parsed).toBeUndefined();
+                expect(error).toContain("writeConcern");
+            });
+
+            it("rejects an unacknowledged writeConcern from an environment variable", () => {
+                const { setVariable, clearVariables } = createEnvironment();
+                setVariable("MDB_MCP_WRITE_CONCERN", "0");
+                try {
+                    const { parsed, error } = parseUserConfig({ args: [] });
+                    expect(parsed).toBeUndefined();
+                    expect(error).toContain("writeConcern");
+                } finally {
+                    clearVariables();
+                }
+            });
+
+            it("rejects an unacknowledged numeric writeConcern", () => {
+                const result = UserConfigSchema.shape.writeConcern.safeParse(0);
+                expect(result.success).toBe(false);
+            });
+
+            it("accepts a positive numeric writeConcern", () => {
+                const result = UserConfigSchema.shape.writeConcern.safeParse(3);
+                expect(result.success && result.data).toBe(3);
+            });
         });
 
         it("warns when --queryCountMaxTimeMsCap is used (deprecated option) and maps it to queryCountTimeoutMs", () => {

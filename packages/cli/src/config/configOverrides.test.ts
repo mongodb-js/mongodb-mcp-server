@@ -313,6 +313,7 @@ describe("configOverrides", () => {
                     "notificationTimeoutMs",
                     "exportTimeoutMs",
                     "atlasTemporaryDatabaseUserLifetimeMs",
+                    "atlasClusterLogMaxScanBytes",
                     "previewFeatures",
                 ]);
             });

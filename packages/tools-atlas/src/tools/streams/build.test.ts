@@ -473,7 +473,40 @@ describe("StreamsBuildTool", () => {
             );
         });
 
-        it("should create Cluster connection and set default dbRoleToExecute", async () => {
+        it("should elicit the db role for a Cluster connection instead of defaulting", async () => {
+            const result = await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster1",
+                connectionType: "Cluster",
+                connectionConfig: {
+                    clusterName: "my-cluster",
+                },
+            });
+
+            // No silent readWriteAnyDatabase default: the role is asked for.
+            expect(result.resultType).toBe("input_required");
+            const prompt = mockElicitation.inputRequired.mock.lastCall?.[0] as {
+                schema: { properties: Record<string, { description: string; enum?: string[] }> };
+            };
+            // clusterName was supplied, so only the missing role is asked for.
+            expect(Object.keys(prompt.schema.properties)).toEqual(["dbRole"]);
+            // Built-in roles are offered as fixed choices, plus the CUSTOM
+            // sentinel that asks for a custom role name.
+            expect(prompt.schema.properties.dbRole?.enum).toEqual([
+                "atlasAdmin",
+                "readAnyDatabase",
+                "readWriteAnyDatabase",
+                "CUSTOM",
+            ]);
+            expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+
+            // Answering the form creates the connection with a BUILT_IN role.
+            mockElicitation.readInput.mockImplementation((_responses: unknown, key: string) =>
+                key === "connection-fields"
+                    ? { accepted: true, fields: { clusterName: "my-cluster", dbRole: "read" } }
+                    : undefined
+            );
             await exec({
                 ...baseArgs,
                 resource: "connection",
@@ -488,7 +521,137 @@ describe("StreamsBuildTool", () => {
                 expect.objectContaining({
                     body: expect.objectContaining({
                         clusterName: "my-cluster",
-                        dbRoleToExecute: { role: "readWriteAnyDatabase", type: "BUILT_IN" },
+                        dbRoleToExecute: { role: "read", type: "BUILT_IN" },
+                    }),
+                }),
+                expect.anything()
+            );
+        });
+
+        it("should ask for the custom role name in a second round when the form's CUSTOM choice is picked", async () => {
+            // Round 1: the form fires.
+            const first = await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster-custom",
+                connectionType: "Cluster",
+                connectionConfig: { clusterName: "my-cluster" },
+            });
+            expect(first.resultType).toBe("input_required");
+
+            // The user picks the CUSTOM sentinel. The retry carries only
+            // round 1's answers, so readInput serves those under round 1's
+            // key and nothing under round 2's.
+            mockElicitation.readInput.mockImplementation((_responses: unknown, key: string) =>
+                key === "connection-fields" ? { accepted: true, fields: { dbRole: "CUSTOM" } } : undefined
+            );
+            const second = await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster-custom",
+                connectionType: "Cluster",
+                connectionConfig: { clusterName: "my-cluster" },
+            });
+            expect(second.resultType).toBe("input_required");
+            const round2 = mockElicitation.inputRequired.mock.lastCall?.[0] as {
+                key: string;
+                schema: { properties: Record<string, { description?: string; default?: string; enum?: string[] }> };
+            };
+            // Round 2 is self-contained: it repeats clusterName prefilled and
+            // asks for the custom role name as free text.
+            expect(round2.key).toBe("cluster-custom-role");
+            expect(Object.keys(round2.schema.properties)).toEqual(["clusterName", "dbRoleCustom"]);
+            expect(round2.schema.properties.clusterName?.default).toBe("my-cluster");
+            expect(round2.schema.properties.dbRoleCustom?.enum).toBeUndefined();
+
+            // Round 2's answer creates the connection with the CUSTOM type.
+            mockElicitation.readInput.mockImplementation((_responses: unknown, key: string) =>
+                key === "cluster-custom-role"
+                    ? { accepted: true, fields: { dbRoleCustom: "streams-analytics-role" } }
+                    : undefined
+            );
+            await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster-custom",
+                connectionType: "Cluster",
+                connectionConfig: { clusterName: "my-cluster" },
+            });
+
+            expect(mockApiClient.createStreamConnection).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: expect.objectContaining({
+                        clusterName: "my-cluster",
+                        dbRoleToExecute: { role: "streams-analytics-role", type: "CUSTOM" },
+                    }),
+                }),
+                expect.anything()
+            );
+        });
+
+        it("should elicit the role when dbRoleToExecute is present but has no role name", async () => {
+            const result = await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster3",
+                connectionType: "Cluster",
+                connectionConfig: {
+                    clusterName: "my-cluster",
+                    dbRoleToExecute: { type: "CUSTOM" },
+                },
+            });
+
+            expect(result.resultType).toBe("input_required");
+            const prompt = mockElicitation.inputRequired.mock.lastCall?.[0] as {
+                schema: { properties: Record<string, { description?: string; default?: string; enum?: string[] }> };
+            };
+            expect(Object.keys(prompt.schema.properties)).toEqual(["dbRole"]);
+            // A custom role is a name the caller defines: free text, no fixed choices.
+            expect(prompt.schema.properties.dbRole?.enum).toBeUndefined();
+            expect(prompt.schema.properties.dbRole?.description).toContain("CUSTOM");
+
+            // The completing answer preserves the explicit CUSTOM type.
+            mockElicitation.readInput.mockImplementation((_responses: unknown, key: string) =>
+                key === "connection-fields" ? { accepted: true, fields: { dbRole: "myCustomRole" } } : undefined
+            );
+            await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster3",
+                connectionType: "Cluster",
+                connectionConfig: {
+                    clusterName: "my-cluster",
+                    dbRoleToExecute: { type: "CUSTOM" },
+                },
+            });
+
+            expect(mockApiClient.createStreamConnection).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: expect.objectContaining({
+                        dbRoleToExecute: { role: "myCustomRole", type: "CUSTOM" },
+                    }),
+                }),
+                expect.anything()
+            );
+        });
+
+        it("should pass an explicit dbRoleToExecute through unchanged (CUSTOM roles)", async () => {
+            await exec({
+                ...baseArgs,
+                resource: "connection",
+                connectionName: "cluster2",
+                connectionType: "Cluster",
+                connectionConfig: {
+                    clusterName: "my-cluster",
+                    dbRoleToExecute: { role: "myCustomRole", type: "CUSTOM" },
+                },
+            });
+
+            expect(mockElicitation.inputRequired).not.toHaveBeenCalled();
+            expect(mockApiClient.createStreamConnection).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: expect.objectContaining({
+                        dbRoleToExecute: { role: "myCustomRole", type: "CUSTOM" },
                     }),
                 }),
                 expect.anything()
@@ -543,7 +706,10 @@ describe("StreamsBuildTool", () => {
             mockElicitation.supportsElicitation.mockReturnValue(false);
             const expectedResult = await exec(args);
             mockElicitation.supportsElicitation.mockReturnValue(true);
-            mockElicitation.readInput.mockReturnValue({ accepted: false });
+            // Only round 1 (the default key) is declined; round 2 has no answer yet.
+            mockElicitation.readInput.mockImplementation((_responses: unknown, key: string) =>
+                key === "connection-fields" ? { accepted: false } : undefined
+            );
             const observe = vi.spyOn(server.metrics.get("toolExecutionDuration"), "observe");
             const emitEvents = vi.spyOn(server.telemetry, "emitEvents");
             const errorLog = vi.spyOn(server.logger, "error");
@@ -618,32 +784,336 @@ describe("StreamsBuildTool", () => {
             expect((result.content[0] as { text: string }).text).toContain("kafka1");
         });
 
-        it("should elicit an IAM role after AWS_MSK_IAM is selected", async () => {
-            // Round 1: the user selects the mechanism (MSK IAM) along with
-            // bootstrapServers and protocol; re-validation then asks for the
-            // IAM role ARN that AWS_MSK_IAM requires instead of SASL credentials.
-            mockElicitation.readInput.mockReturnValueOnce({
-                accepted: true,
-                fields: {
-                    bootstrapServers: "broker:9098",
-                    mechanism: "AWS_MSK_IAM",
-                    protocol: "SASL_SSL",
-                },
+        describe("two-round Kafka elicitation", () => {
+            type Responses = Record<string, { action: string; content?: Record<string, unknown> }>;
+
+            // Mirrors the real Elicitation.readInput: undefined when the round
+            // carries no answer for the key, accepted/declined otherwise.
+            beforeEach(() => {
+                mockElicitation.readInput.mockImplementation((responses: Responses | undefined, key: string) => {
+                    const response = responses?.[key];
+                    if (!response) return undefined;
+                    if (response.action !== "accept") return { accepted: false };
+                    return { accepted: true, fields: response.content };
+                });
             });
+
+            const run = async (
+                connectionConfig: Record<string, unknown>,
+                inputResponses?: Responses
+            ): Promise<CallToolResult> =>
+                (await tool["execute"](
+                    {
+                        ...baseArgs,
+                        resource: "connection",
+                        connectionName: "kafka1",
+                        connectionType: "Kafka",
+                        connectionConfig,
+                    } as never,
+                    { request: { signal: new AbortController().signal, inputResponses } }
+                )) as CallToolResult;
+
+            const lastPrompt = (): { key: string; schema: { properties: Record<string, { default?: string }> } } =>
+                mockElicitation.inputRequired.mock.lastCall?.[0] as never;
+
+            it.each([
+                {
+                    name: "PLAIN",
+                    mechanism: "PLAIN",
+                    secrets: { username: "user", password: "pass" },
+                    expectedAuth: { mechanism: "PLAIN", username: "user", password: "pass" },
+                    expectedFields: ["username", "password"],
+                },
+                {
+                    name: "AWS_MSK_IAM",
+                    mechanism: "AWS_MSK_IAM",
+                    secrets: { roleArn: "arn:aws:iam::123456789012:role/msk-access" },
+                    expectedAuth: {
+                        mechanism: "AWS_MSK_IAM",
+                        aws: { roleArn: "arn:aws:iam::123456789012:role/msk-access" },
+                    },
+                    expectedFields: ["roleArn"],
+                },
+            ])(
+                "should complete the full $name sequence",
+                async ({ mechanism, secrets, expectedAuth, expectedFields }) => {
+                    // Initial call: round 1 prompt for bootstrap servers, mechanism, protocol.
+                    const initial = await run({});
+                    expect(initial.resultType).toBe("input_required");
+                    expect(lastPrompt().key).toBe("connection-fields");
+
+                    // Round 1 retry carries only round 1's answers: ask round 2, not an error.
+                    const round1 = await run(
+                        {},
+                        {
+                            "connection-fields": {
+                                action: "accept",
+                                content: { bootstrapServers: "broker:9092", mechanism, protocol: "SASL_SSL" },
+                            },
+                        }
+                    );
+                    expect(round1.resultType).toBe("input_required");
+                    expect(round1.isError).toBeUndefined();
+                    const prompt = lastPrompt();
+                    expect(prompt.key).not.toBe("connection-fields");
+                    expect(Object.keys(prompt.schema.properties).sort()).toEqual(
+                        [...expectedFields, "bootstrapServers", "mechanism", "protocol"].sort()
+                    );
+                    expect(prompt.schema.properties.bootstrapServers?.default).toBe("broker:9092");
+                    expect(prompt.schema.properties.mechanism?.default).toBe(mechanism);
+                    expect(prompt.schema.properties.protocol?.default).toBe("SASL_SSL");
+                    expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+
+                    // Round 2 retry carries only round 2's answers (the latest round).
+                    const round2 = await run(
+                        {},
+                        {
+                            [prompt.key]: {
+                                action: "accept",
+                                content: {
+                                    bootstrapServers: "broker:9092",
+                                    mechanism,
+                                    protocol: "SASL_SSL",
+                                    ...secrets,
+                                },
+                            },
+                        }
+                    );
+
+                    expect(round2.isError).toBeUndefined();
+                    expect(mockApiClient.createStreamConnection).toHaveBeenCalledExactlyOnceWith(
+                        expect.objectContaining({
+                            body: expect.objectContaining({
+                                bootstrapServers: "broker:9092",
+                                authentication: expectedAuth,
+                                security: { protocol: "SASL_SSL" },
+                            }),
+                        }),
+                        expect.anything()
+                    );
+                }
+            );
+
+            it("should not re-ask round 1 when the user declines round 2", async () => {
+                await expect(run({}, { "kafka-credentials": { action: "cancel" } })).rejects.toThrow(
+                    /declined to provide the Kafka credentials/
+                );
+                expect(mockElicitation.inputRequired).not.toHaveBeenCalled();
+                expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+            });
+
+            it("should re-ask the round 2 form when the answer clears the mechanism", async () => {
+                // Round 2 answered everything but with the mechanism cleared.
+                const incomplete = await run(
+                    {},
+                    {
+                        "kafka-credentials": {
+                            action: "accept",
+                            content: {
+                                bootstrapServers: "broker:9092",
+                                mechanism: "",
+                                protocol: "SASL_SSL",
+                                username: "user",
+                                password: "pass",
+                            },
+                        },
+                    }
+                );
+
+                expect(incomplete.resultType).toBe("input_required");
+                // Round 2 is re-issued self-contained, not round 1: the other
+                // answers are preserved as prefills instead of being dropped.
+                expect(lastPrompt().key).toBe("kafka-credentials");
+                const properties = lastPrompt().schema.properties;
+                expect(Object.keys(properties).sort()).toEqual([
+                    "bootstrapServers",
+                    "mechanism",
+                    "password",
+                    "protocol",
+                    "username",
+                ]);
+                expect(properties.mechanism?.default).toBeUndefined();
+                expect(properties.bootstrapServers?.default).toBe("broker:9092");
+                expect(properties.username?.default).toBe("user");
+                expect(properties.password?.default).toBeUndefined();
+                expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+
+                // The completing retry creates the connection.
+                const done = await run(
+                    {},
+                    {
+                        "kafka-credentials": {
+                            action: "accept",
+                            content: {
+                                bootstrapServers: "broker:9092",
+                                mechanism: "PLAIN",
+                                protocol: "SASL_SSL",
+                                username: "user",
+                                password: "pass",
+                            },
+                        },
+                    }
+                );
+
+                expect(done.isError).toBeUndefined();
+                expect(mockApiClient.createStreamConnection).toHaveBeenCalledExactlyOnceWith(
+                    expect.objectContaining({
+                        body: expect.objectContaining({
+                            authentication: { mechanism: "PLAIN", username: "user", password: "pass" },
+                        }),
+                    }),
+                    expect.anything()
+                );
+            });
+
+            it.each([
+                { name: "mechanism", cleared: "mechanism", original: "PLAIN" },
+                { name: "bootstrap servers", cleared: "bootstrapServers", original: "broker:9092" },
+                { name: "protocol", cleared: "protocol", original: "SASL_SSL" },
+            ])("should re-ask the round 2 form when the prefilled $name is cleared", async ({ cleared, original }) => {
+                // The caller supplied the non-secret fields in the original
+                // config, so round 2 repeats them as prefilled context
+                // fields rather than required form fields. An explicit
+                // empty answer to one of them is a cleared value, not a
+                // keep-the-default.
+                const supplied = {
+                    bootstrapServers: "broker:9092",
+                    authentication: { mechanism: "PLAIN" },
+                    security: { protocol: "SASL_SSL" },
+                };
+                const answers = {
+                    bootstrapServers: "broker:9092",
+                    mechanism: "PLAIN",
+                    protocol: "SASL_SSL",
+                    username: "user",
+                    password: "pass",
+                    [cleared]: "",
+                };
+
+                const incomplete = await run(supplied, {
+                    "kafka-credentials": { action: "accept", content: answers },
+                });
+
+                expect(incomplete.resultType).toBe("input_required");
+                expect(lastPrompt().key).toBe("kafka-credentials");
+                const properties = lastPrompt().schema.properties;
+                expect(Object.keys(properties).sort()).toEqual([
+                    "bootstrapServers",
+                    "mechanism",
+                    "password",
+                    "protocol",
+                    "username",
+                ]);
+                expect(properties[cleared]?.default).toBeUndefined();
+                // The other repeated fields keep their prefills; a cleared
+                // one is re-asked without echoing the cleared value.
+                expect(properties.mechanism?.default).toBe(cleared === "mechanism" ? undefined : "PLAIN");
+                expect(properties.bootstrapServers?.default).toBe(
+                    cleared === "bootstrapServers" ? undefined : "broker:9092"
+                );
+                expect(properties.protocol?.default).toBe(cleared === "protocol" ? undefined : "SASL_SSL");
+                expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+
+                // The completing retry creates the connection with the re-asked value.
+                const done = await run(supplied, {
+                    "kafka-credentials": { action: "accept", content: { ...answers, [cleared]: original } },
+                });
+
+                expect(done.isError).toBeUndefined();
+                expect(mockApiClient.createStreamConnection).toHaveBeenCalledExactlyOnceWith(
+                    expect.objectContaining({
+                        body: expect.objectContaining({
+                            bootstrapServers: "broker:9092",
+                            authentication: { mechanism: "PLAIN", username: "user", password: "pass" },
+                            security: { protocol: "SASL_SSL" },
+                        }),
+                    }),
+                    expect.anything()
+                );
+            });
+
+            it.each([
+                {
+                    name: "password blank",
+                    first: { username: "user" },
+                    // The username is not secret, so it comes back prefilled.
+                    expectDefaults: { username: "user" },
+                },
+                {
+                    name: "username blank",
+                    first: { password: "pass" },
+                    // The password is a secret and is asked for again, never echoed.
+                    expectDefaults: {},
+                },
+            ])(
+                "should re-ask the whole round 2 form and complete creation when $name",
+                async ({ first, expectDefaults }) => {
+                    const credentialsContent = {
+                        bootstrapServers: "broker:9092",
+                        mechanism: "PLAIN",
+                        protocol: "SASL_SSL",
+                    };
+
+                    // Round 2 accepted but incomplete: re-prompt, no creation.
+                    const incomplete = await run(
+                        {},
+                        { "kafka-credentials": { action: "accept", content: { ...credentialsContent, ...first } } }
+                    );
+                    expect(incomplete.resultType).toBe("input_required");
+                    const prompt = lastPrompt();
+                    expect(prompt.key).toBe("kafka-credentials");
+                    expect(Object.keys(prompt.schema.properties)).toEqual(
+                        expect.arrayContaining(["username", "password"])
+                    );
+                    for (const [field, value] of Object.entries(expectDefaults)) {
+                        expect(prompt.schema.properties[field]?.default).toBe(value);
+                    }
+                    expect(prompt.schema.properties.password?.default).toBeUndefined();
+                    expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+
+                    // The retry carries only the latest answers, which now complete the form.
+                    const done = await run(
+                        {},
+                        {
+                            "kafka-credentials": {
+                                action: "accept",
+                                content: { ...credentialsContent, username: "user", password: "pass" },
+                            },
+                        }
+                    );
+
+                    expect(done.isError).toBeUndefined();
+                    expect(mockApiClient.createStreamConnection).toHaveBeenCalledExactlyOnceWith(
+                        expect.objectContaining({
+                            body: expect.objectContaining({
+                                authentication: { mechanism: "PLAIN", username: "user", password: "pass" },
+                            }),
+                        }),
+                        expect.anything()
+                    );
+                }
+            );
+        });
+
+        it("should tell the agent not to collect secrets in chat when elicitation is unsupported", async () => {
+            mockElicitation.supportsElicitation.mockReturnValue(false);
 
             const result = await exec({
                 ...baseArgs,
                 resource: "connection",
-                connectionName: "msk-iam",
+                connectionName: "kafka1",
                 connectionType: "Kafka",
-                connectionConfig: {},
+                connectionConfig: {
+                    bootstrapServers: "broker:9092",
+                    authentication: { mechanism: "PLAIN" },
+                    security: { protocol: "SASL_SSL" },
+                },
             });
 
-            expect(result.resultType).toBe("input_required");
-            const roleElicitationParams = mockElicitation.inputRequired.mock.calls[0]?.[0] as {
-                schema: { required: string[]; properties: Record<string, unknown> };
-            };
-            expect(roleElicitationParams.schema.properties).toEqual({ roleArn: expect.any(Object) });
+            const text = (result.content[0] as { text: string }).text;
+            expect(result.isError).toBe(true);
+            expect(text).toContain("Atlas UI");
+            expect(text).not.toContain("ask the user to provide these values");
         });
 
         it("should throw when connectionName is missing", async () => {
@@ -926,6 +1396,57 @@ describe("StreamsBuildTool", () => {
 
             expect(mockElicitation.readInput).toHaveBeenCalled();
             expect(result.resultType).toBe("input_required");
+        });
+    });
+
+    describe("createConnection - SchemaRegistry incomplete answers", () => {
+        it("should re-ask the whole form and complete creation after an incomplete answer", async () => {
+            type Responses = Record<string, { action: string; content?: Record<string, unknown> }>;
+            mockElicitation.readInput.mockImplementation((responses: Responses | undefined, key: string) => {
+                const response = responses?.[key];
+                if (!response) return undefined;
+                return response.action === "accept"
+                    ? { accepted: true, fields: response.content }
+                    : { accepted: false };
+            });
+            const run = async (inputResponses: Responses): Promise<CallToolResult> =>
+                (await tool["execute"](
+                    {
+                        ...baseArgs,
+                        resource: "connection",
+                        connectionName: "sr-incomplete",
+                        connectionType: "SchemaRegistry",
+                        connectionConfig: {},
+                    } as never,
+                    { request: { signal: new AbortController().signal, inputResponses } }
+                )) as CallToolResult;
+
+            // URL and username answered, password left blank.
+            const incomplete = await run({
+                "connection-fields": {
+                    action: "accept",
+                    content: { schemaRegistryUrl: "https://sr.example.com", username: "user" },
+                },
+            });
+            expect(incomplete.resultType).toBe("input_required");
+            const prompt = mockElicitation.inputRequired.mock.lastCall?.[0] as {
+                schema: { properties: Record<string, { default?: string }> };
+            };
+            expect(Object.keys(prompt.schema.properties).sort()).toEqual(["password", "schemaRegistryUrl", "username"]);
+            expect(prompt.schema.properties.schemaRegistryUrl?.default).toBe("https://sr.example.com");
+            expect(prompt.schema.properties.username?.default).toBe("user");
+            expect(prompt.schema.properties.password?.default).toBeUndefined();
+            expect(mockApiClient.createStreamConnection).not.toHaveBeenCalled();
+
+            // The retry carries only the latest answers, which now complete the form.
+            const done = await run({
+                "connection-fields": {
+                    action: "accept",
+                    content: { schemaRegistryUrl: "https://sr.example.com", username: "user", password: "pass" },
+                },
+            });
+            expect(done.isError).toBeUndefined();
+            expect(mockApiClient.createStreamConnection).toHaveBeenCalledOnce();
         });
     });
 

@@ -1,4 +1,5 @@
 import type { LanguageModel } from "ai";
+import { defaultSettingsMiddleware, wrapLanguageModel } from "ai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createAzure } from "@ai-sdk/azure";
 import { createOpenAI } from "@ai-sdk/openai";
@@ -100,6 +101,56 @@ export class GroveOpenAICompatibleModel implements Model {
     }
 }
 
+/**
+ * OpenAI model served by Grove through the Responses API. Newer reasoning models
+ * (e.g. gpt-6-luna) reject function tools on /chat/completions.
+ */
+export class GroveOpenAIResponsesModel implements Model {
+    readonly provider = "Grove/OpenAI";
+    readonly displayName: string;
+
+    constructor(readonly modelName: string) {
+        this.displayName = `${this.provider} - ${modelName}`;
+    }
+
+    isAvailable(): boolean {
+        return !!process.env.MDB_GROVE_API_KEY;
+    }
+
+    getModel(): LanguageModel {
+        const apiKey = getGroveApiKey();
+        const model = createOpenAI({
+            baseURL: `${GROVE_BASE_URL}/openai/v1`,
+            apiKey,
+            headers: { "api-key": apiKey },
+        }).responses(this.modelName);
+
+        return wrapLanguageModel({
+            model,
+            middleware: [
+                // Don't rely on server-side storage of responses: with store disabled, the
+                // SDK round-trips encrypted reasoning items between tool-calling steps instead.
+                defaultSettingsMiddleware({
+                    settings: { providerOptions: { openai: { store: false } } },
+                }),
+                // The Responses API treats function tools as strict unless told otherwise,
+                // which makes every optional parameter required and has the model invent
+                // placeholder values for them. MCP clients send non-strict tool schemas.
+                {
+                    specificationVersion: "v3",
+                    transformParams: ({ params }) =>
+                        Promise.resolve({
+                            ...params,
+                            tools: params.tools?.map((tool) =>
+                                tool.type === "function" ? { ...tool, strict: false } : tool
+                            ),
+                        }),
+                },
+            ],
+        });
+    }
+}
+
 export class GroveAnthropicModel implements Model {
     readonly provider = "Grove/Anthropic";
     readonly displayName: string;
@@ -131,12 +182,11 @@ function getGroveApiKey(): string {
 }
 
 const ALL_TESTABLE_MODELS: Model[] = [
-    new AzureOpenAIModel("gpt-4o"),
-    new GroveOpenAICompatibleModel("gpt-4o", "OpenAI"),
+    new GroveOpenAIResponsesModel("gpt-6-luna"),
     //new GroveOpenAICompatibleModel("DeepSeek-V4-Pro", "DeepSeek"),
     //new GroveOpenAICompatibleModel("Kimi-K2.6", "Kimi"),
     //new GroveOpenAICompatibleModel("grok-4-20-reasoning", "Grok"),
-    new GroveAnthropicModel("claude-sonnet-4-6"),
+    //new GroveAnthropicModel("claude-sonnet-4-6"),
 ];
 
 export function getAvailableModels(): Model[] {

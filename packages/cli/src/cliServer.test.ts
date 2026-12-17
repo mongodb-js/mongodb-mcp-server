@@ -3,7 +3,12 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/server";
 import { CompositeLogger, Elicitation, Keychain, LoggerBase } from "@mongodb-js/mcp-core";
 import type { LogLevel, LogPayload } from "@mongodb-js/mcp-types";
-import type { ConnectionRegistry, ExportsManager, ConnectionErrorHandler } from "@mongodb-js/mcp-tools-mongodb";
+import type {
+    ConnectionRegistry,
+    ExportsManager,
+    ExportsRegistry,
+    ConnectionErrorHandler,
+} from "@mongodb-js/mcp-tools-mongodb";
 import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import type { AtlasTelemetry } from "@mongodb-js/mcp-atlas-telemetry";
 import type { IMetrics, DefaultMetricDefinitions } from "@mongodb-js/mcp-types";
@@ -43,7 +48,18 @@ function makeApiClient(): { apiClient: ApiClient; validateAuthConfig: ReturnType
     return { apiClient, validateAuthConfig };
 }
 
-function makeServer(config: UserConfig, apiClient: ApiClient): CliServer {
+type ExportsOptions =
+    | { exportsRegistry: ExportsRegistry; exportsManager?: never }
+    | { exportsRegistry?: never; exportsManager: ExportsRegistry | ExportsManager };
+
+function makeServer(
+    config: UserConfig,
+    apiClient: ApiClient,
+    {
+        connectionRegistry = {} as unknown as ConnectionRegistry,
+        exports = { exportsRegistry: {} as unknown as ExportsRegistry },
+    }: { connectionRegistry?: ConnectionRegistry; exports?: ExportsOptions } = {}
+): CliServer {
     const mcpServer = new McpServer({ name: "test-server", version: "1.0.0" });
     // `register()` wraps the SDK's existing `tools/call` handler, which a tool's
     // `register` normally installs. Register one minimal tool so the handler and
@@ -55,8 +71,8 @@ function makeServer(config: UserConfig, apiClient: ApiClient): CliServer {
         config,
         logger: new CompositeLogger({ loggers: [] }),
         keychain: new Keychain(),
-        connectionRegistry: {} as unknown as ConnectionRegistry,
-        exportsManager: {} as unknown as ExportsManager,
+        connectionRegistry,
+        ...exports,
         apiClient,
         connectionErrorHandler: {} as unknown as ConnectionErrorHandler,
         mcpServer,
@@ -126,5 +142,65 @@ describe("validateAppConfig", () => {
                     )
             )
         ).toBe(true);
+    });
+});
+
+describe("CliServer close", () => {
+    it("closes the exports view together with the connection registry, once", async () => {
+        const { apiClient } = makeApiClient();
+        const closeConnections = vi.fn().mockResolvedValue(undefined);
+        const connectionRegistry = { close: closeConnections } as unknown as ConnectionRegistry;
+        const closeExports = vi.fn().mockResolvedValue(undefined);
+        const exportsRegistry = { close: closeExports } as unknown as ExportsRegistry;
+        const server = makeServer(makeConfig({ connectionString: "mongodb://localhost:27017" }), apiClient, {
+            connectionRegistry,
+            exports: { exportsRegistry },
+        });
+
+        await server.close();
+        await server.close();
+
+        expect(closeConnections).toHaveBeenCalledTimes(1);
+        expect(closeExports).toHaveBeenCalledTimes(1);
+    });
+
+    it("uses an unscoped view when given the deprecated ExportsManager, and never closes the manager", async () => {
+        const { apiClient } = makeApiClient();
+        const connectionRegistry = { close: vi.fn().mockResolvedValue(undefined) } as unknown as ConnectionRegistry;
+        const closeView = vi.fn().mockResolvedValue(undefined);
+        const view = { close: closeView } as unknown as ExportsRegistry;
+        const createView = vi.fn().mockReturnValue(view);
+        const closeManager = vi.fn().mockResolvedValue(undefined);
+        const manager = { view: createView, close: closeManager } as unknown as ExportsManager;
+        const server = makeServer(makeConfig({ connectionString: "mongodb://localhost:27017" }), apiClient, {
+            connectionRegistry,
+            exports: { exportsManager: manager },
+        });
+
+        expect(createView).toHaveBeenCalledExactlyOnceWith();
+        expect(server.exportsRegistry).toBe(view);
+        expect(server.exportsManager).toBe(view);
+
+        await server.close();
+
+        expect(closeView).toHaveBeenCalledTimes(1);
+        expect(closeManager).not.toHaveBeenCalled();
+    });
+
+    it("uses a view passed as the deprecated exportsManager as is", () => {
+        const { apiClient } = makeApiClient();
+        const view = { close: vi.fn() } as unknown as ExportsRegistry;
+        const server = makeServer(makeConfig({}), apiClient, { exports: { exportsManager: view } });
+
+        expect(server.exportsRegistry).toBe(view);
+        expect(server.exportsManager).toBe(view);
+    });
+
+    it("throws when given no exports", () => {
+        const { apiClient } = makeApiClient();
+
+        expect(() => makeServer(makeConfig({}), apiClient, { exports: {} as unknown as ExportsOptions })).toThrow(
+            /exportsRegistry/
+        );
     });
 });

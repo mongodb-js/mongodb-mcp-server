@@ -10,9 +10,9 @@ import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData, ToolArgumentValidationE
 import { z } from "zod";
 import { zSingleDiscriminatedUnion } from "../../args.js";
 import type { Document } from "mongodb";
-import { NestedAggregateArgs } from "../read/aggregate.js";
-import { FindArgs } from "../read/find.js";
-import { CountArgs } from "../read/count.js";
+import { AggregateArgs, NestedAggregateArgs } from "./aggregate.js";
+import { FindArgs } from "./find.js";
+import { CountArgs } from "./count.js";
 import { assertNoWriteStages } from "../../helpers/mqlGuards.js";
 
 const verbosityEnum = z.enum(["queryPlanner", "queryPlannerExtended", "executionStats", "allPlansExecution"]);
@@ -25,29 +25,35 @@ const ExplainOutputSchema = {
 
 export type ExplainOutput = z.infer<z.ZodObject<typeof ExplainOutputSchema>>;
 
-const ExplainArgsShapeVariants = connectionScopedArgsShape({
-    ...CollOperationArgs,
-    method: zSingleDiscriminatedUnion("name", [
-        z.object({
-            name: z.literal("aggregate"),
-            arguments: z.object(NestedAggregateArgs),
-        }),
-        z.object({
-            name: z.literal("find"),
-            arguments: z.object(FindArgs),
-        }),
-        z.object({
-            name: z.literal("count"),
-            arguments: z.object(CountArgs),
-        }),
-    ]).describe("The method and its arguments to run"),
-    verbosity: verbosityEnum
-        .optional()
-        .default("queryPlanner")
-        .describe(
-            "The verbosity of the explain plan, defaults to queryPlanner. If the user wants to know how fast is a query in execution time, use executionStats. It supports all verbosities as defined in the MongoDB Driver."
-        ),
-});
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+function explainArgsShapeVariants(aggregateArgs: typeof NestedAggregateArgs) {
+    return connectionScopedArgsShape({
+        ...CollOperationArgs,
+        method: zSingleDiscriminatedUnion("name", [
+            z.object({
+                name: z.literal("aggregate"),
+                arguments: z.object(aggregateArgs),
+            }),
+            z.object({
+                name: z.literal("find"),
+                arguments: z.object(FindArgs),
+            }),
+            z.object({
+                name: z.literal("count"),
+                arguments: z.object(CountArgs),
+            }),
+        ]).describe("The method and its arguments to run"),
+        verbosity: verbosityEnum
+            .optional()
+            .default("queryPlanner")
+            .describe(
+                "The verbosity of the explain plan, defaults to queryPlanner. If the user wants to know how fast is a query in execution time, use executionStats. It supports all verbosities as defined in the MongoDB Driver."
+            ),
+    });
+}
+
+const ExplainArgsShapeVariants = explainArgsShapeVariants(NestedAggregateArgs);
+const ExplainArgsShapeVariantsWithPipelineGuidance = explainArgsShapeVariants(AggregateArgs);
 
 export class ExplainTool extends MongoDBToolBase {
     static toolName = "explain";
@@ -56,13 +62,15 @@ export class ExplainTool extends MongoDBToolBase {
         "Returns statistics describing the execution of the winning plan chosen by the query optimizer for the evaluated method. Pipelines with $out or $merge stages are not accepted, because explain never writes.";
 
     public argsShape(): typeof ExplainArgsShapeVariants.preconfigured {
-        return this.selectConnectionScopedArgsShape(ExplainArgsShapeVariants);
+        return this.selectConnectionScopedArgsShape(
+            this.isAggregateToolDisabled ? ExplainArgsShapeVariantsWithPipelineGuidance : ExplainArgsShapeVariants
+        );
     }
     public override outputSchema(): typeof ExplainOutputSchema {
         return ExplainOutputSchema;
     }
 
-    static operationType: OperationType = "metadata";
+    static operationType: OperationType = "read";
 
     protected async execute(
         { connectionId, database, collection, method: methods, verbosity }: ToolArgs<ReturnType<typeof this.argsShape>>,

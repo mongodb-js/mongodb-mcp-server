@@ -27,6 +27,7 @@ import { McpHttpHandler } from '@modelcontextprotocol/server';
 import { McpServer } from '@modelcontextprotocol/server';
 import { MongoClient } from 'mongodb';
 import { NodeDriverServiceProvider } from '@mongosh/service-provider-node-driver';
+import { ReadPreferenceMode } from 'mongodb';
 import type { ReadResourceCallback } from '@modelcontextprotocol/server';
 import { Registry } from 'prom-client';
 import type { RequestMeta } from '@modelcontextprotocol/server';
@@ -36,6 +37,7 @@ import type { ServerContext } from '@modelcontextprotocol/server';
 import { NodeStreamableHTTPServerTransport as StreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import { ToolAnnotations } from '@modelcontextprotocol/server';
 import type { Transport } from '@modelcontextprotocol/server';
+import { WriteConcernSettings } from 'mongodb';
 import { z } from 'zod';
 import { ZodRawShape } from 'zod';
 
@@ -108,19 +110,29 @@ export class ApiClient {
     // (undocumented)
     deleteVpcPeeringConnection(options: FetchOptions<operations["deleteGroupStreamVpcPeeringConnection"]>, context?: ApiClientRequestContext): Promise<void>;
     // (undocumented)
-    downloadAuditLogs(options: FetchOptions<operations["downloadGroupStreamAuditLogs"]>, context?: ApiClientRequestContext): Promise<string>;
+    downloadAuditLogs(options: FetchOptions<operations["downloadGroupStreamAuditLogs"]>, context?: ApiClientRequestContext): Promise<ReadableStream<Uint8Array>>;
     // (undocumented)
-    downloadOperationalLogs(options: FetchOptions<operations["downloadGroupStreamOperationalLogs"]>, context?: ApiClientRequestContext): Promise<string>;
+    downloadClusterLog(options: FetchOptions<operations["downloadGroupClusterLog"]>, context?: ApiClientRequestContext): Promise<ReadableStream<Uint8Array>>;
+    // (undocumented)
+    downloadOperationalLogs(options: FetchOptions<operations["downloadGroupStreamOperationalLogs"]>, context?: ApiClientRequestContext): Promise<ReadableStream<Uint8Array>>;
+    // (undocumented)
+    getAccessHistoryCluster(options: FetchOptions<operations["getGroupDbAccessHistoryCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
+    // (undocumented)
+    getAccessHistoryProcess(options: FetchOptions<operations["getGroupDbAccessHistoryProcess"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
     // (undocumented)
     getAccountDetails(options: FetchOptions<operations["getGroupStreamAccountDetails"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["AccountDetails"]>;
     // (undocumented)
     getCluster(options: FetchOptions<operations["getGroupCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ClusterDescription20240805"]>;
+    // (undocumented)
+    getDatabaseMeasurements(options: FetchOptions<operations["getGroupProcessDatabaseMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]>;
     // (undocumented)
     getEncryptionAtRest(options: FetchOptions<operations["getGroupEncryptionAtRest"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EncryptionAtRest"]>;
     // (undocumented)
     getFlexCluster(options: FetchOptions<operations["getGroupFlexCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["FlexClusterDescription20241113"]>;
     // (undocumented)
     getGroup(options: FetchOptions<operations["getGroup"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["Group"]>;
+    // (undocumented)
+    getIndexMeasurements(options: FetchOptions<operations["getGroupHostFtsMetricIndexMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MeasurementsIndexes"]>;
     // (undocumented)
     getIpInfo(): Promise<{
         currentIpv4Address: string;
@@ -129,6 +141,10 @@ export class ApiClient {
     getOrgGroups(options: FetchOptions<operations["getOrgGroups"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedAtlasGroupView"]>;
     // (undocumented)
     getPrivateLinkConnection(options: FetchOptions<operations["getGroupStreamPrivateLinkConnection"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["StreamsPrivateLinkConnection"]>;
+    // (undocumented)
+    getProcessDiskMeasurements(options: FetchOptions<operations["getGroupProcessDiskMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]>;
+    // (undocumented)
+    getProcessMeasurements(options: FetchOptions<operations["getGroupProcessMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]>;
     // (undocumented)
     getSampleDatasetLoad(options: FetchOptions<operations["getGroupSampleDatasetLoad"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["SampleDatasetStatus"]>;
     // (undocumented)
@@ -152,17 +168,29 @@ export class ApiClient {
     // (undocumented)
     listClusterSuggestedIndexes(options: FetchOptions<operations["listGroupClusterPerformanceAdvisorSuggestedIndexes"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EnvelopedPerformanceAdvisorResponse"]>;
     // (undocumented)
+    listCollStatMeasurements(options: FetchOptions<operations["listGroupClusterCollStatMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MeasurementsCollStatsLatencyCluster"]>;
+    // (undocumented)
+    listDatabases(options: FetchOptions<operations["listGroupProcessDatabases"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedDatabaseView"]>;
+    // (undocumented)
     listDatabaseUsers(options: FetchOptions<operations["listGroupDatabaseUsers"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedApiAtlasDatabaseUserView"]>;
     // (undocumented)
     listDropIndexSuggestions(options: FetchOptions<operations["listGroupClusterPerformanceAdvisorDropIndexSuggestions"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EnvelopedDropIndexSuggestionsResponse"]>;
     // (undocumented)
     listFlexClusters(options: FetchOptions<operations["listGroupFlexClusters"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedFlexClusters20241113"]>;
     // (undocumented)
+    listGroupEvents(options: FetchOptions<operations["listGroupEvents"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["GroupPaginatedEventView"]>;
+    // (undocumented)
+    listGroupProcesses(options: FetchOptions<operations["listGroupProcesses"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedHostView_Atlas"]>;
+    // (undocumented)
     listGroups(options?: FetchOptions<operations["listGroups"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedAtlasGroupView"]>;
     // (undocumented)
     listOrgs(options?: FetchOptions<operations["listOrgs"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedOrganizationView"]>;
     // (undocumented)
     listPrivateLinkConnections(options: FetchOptions<operations["listGroupStreamPrivateLinkConnections"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedApiStreamsPrivateLinkView"]>;
+    // (undocumented)
+    listProcessDisks(options: FetchOptions<operations["listGroupProcessDisks"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedDiskPartitionView"]>;
+    // (undocumented)
+    listQueryShapeSummaries(options: FetchOptions<operations["listGroupClusterQueryShapeInsightSummaries"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["QueryStatsSummaryListResponse"]>;
     // (undocumented)
     listSchemaAdvice(options: FetchOptions<operations["listGroupClusterPerformanceAdvisorSchemaAdvice"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EnvelopedSchemaAdvisorResponse"]>;
     // (undocumented)
@@ -297,8 +325,9 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
     readonly connectionRegistry: ConnectionRegistry;
     // (undocumented)
     readonly elicitation: Elicitation;
-    // (undocumented)
-    readonly exportsManager: ExportsManager;
+    // @deprecated (undocumented)
+    get exportsManager(): ExportsRegistry;
+    readonly exportsRegistry: ExportsRegistry;
     // (undocumented)
     isToolCategoryAvailable(name: ToolCategory): boolean;
     // (undocumented)
@@ -331,38 +360,30 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
 }
 
 // @public (undocumented)
-export interface CliServerOptions<TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions> {
-    // (undocumented)
-    apiClient: ApiClient;
-    // (undocumented)
-    atlasLocalClient?: Client;
+export type CliServerOptions<TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions> = {
     config: UserConfig;
-    // (undocumented)
-    connectionErrorHandler: ConnectionErrorHandler;
-    // (undocumented)
-    connectionRegistry: ConnectionRegistry;
-    // (undocumented)
-    elicitation: Elicitation;
-    // (undocumented)
-    exportsManager: ExportsManager;
-    // (undocumented)
-    keychain: Keychain;
-    // (undocumented)
     logger: CompositeLogger;
-    // (undocumented)
+    keychain: Keychain;
+    connectionRegistry: ConnectionRegistry;
+    apiClient: ApiClient;
+    connectionErrorHandler: ConnectionErrorHandler;
+    atlasLocalClient?: Client;
     mcpServer: McpServer;
-    // (undocumented)
-    metrics: IMetrics<TMetrics>;
-    readonly resources?: ResourceRegistry;
-    // (undocumented)
-    readonly serverMetadata: ServerMetadata;
-    // (undocumented)
     telemetry: AtlasTelemetry;
-    tools?: ToolRegistry;
-    transportRequest?: TransportRequestContext;
-    // (undocumented)
+    elicitation: Elicitation;
     uiRegistry?: IUIRegistry;
-}
+    metrics: IMetrics<TMetrics>;
+    transportRequest?: TransportRequestContext;
+    tools?: ToolRegistry;
+    readonly resources?: ResourceRegistry;
+    readonly serverMetadata: ServerMetadata;
+} & ({
+    exportsRegistry: ExportsRegistry;
+    exportsManager?: never;
+} | {
+    exportsRegistry?: never;
+    exportsManager: ExportsRegistry | ExportsManager;
+});
 
 // @public (undocumented)
 export class CompositeLogger extends LoggerBase {
@@ -628,14 +649,14 @@ export class ExportedData {
     register(server: CliServer): void;
 }
 
-// @public (undocumented)
+// @public
 export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
     // (undocumented)
     get availableExports(): AvailableExport[];
     // (undocumented)
     close(): Promise<void>;
     // (undocumented)
-    createJSONExport(input: CreateJSONExportParams): Promise<AvailableExport>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
     // (undocumented)
     protected init(): void;
     // (undocumented)
@@ -645,6 +666,22 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         sessionId?: string;
     }): ExportsManager;
     // (undocumented)
+    readExport(exportName: string): Promise<{
+        content: string;
+        docsTransformed: number;
+    }>;
+    view(input?: {
+        scope?: string;
+        owned?: boolean;
+    }): ExportsRegistry;
+}
+
+// @public
+export interface ExportsRegistry {
+    readonly availableExports: AvailableExport[];
+    close(): Promise<void>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
+    readonly events: Pick<EventEmitter<ExportsManagerEvents>, "on" | "off" | "once">;
     readExport(exportName: string): Promise<{
         content: string;
         docsTransformed: number;
@@ -732,6 +769,8 @@ export class MCPConnectionManager extends ConnectionManager {
     close(): Promise<void>;
     connect(settings: ConnectionSettings): Promise<AnyConnectionState>;
     disconnect(): Promise<ConnectionStateDisconnected | ConnectionStateErrored>;
+    protected readonly readPreference: ReadPreferenceMode | undefined;
+    protected readonly writeConcern: WriteConcernSettings | undefined;
 }
 
 // @public
@@ -811,6 +850,8 @@ export type MonitoringServerOptions<TMetrics extends DefaultMetricDefinitions = 
             host: string;
             port: number;
             dangerousHostBinding?: boolean;
+            allowedHosts?: string[];
+            allowedOrigins?: string[];
         };
         features: MonitoringServerFeature_2[];
         version?: string;
@@ -1126,6 +1167,8 @@ export const UserConfigSchema: z.ZodObject<{
     httpHost: z.ZodDefault<z.ZodString>;
     httpHeaders: z.ZodDefault<z.ZodObject<{}, z.core.$catchall<z.ZodString>>>;
     dangerousHostBinding: z.ZodDefault<z.ZodPreprocess<z.ZodBoolean, unknown>>;
+    httpAllowedHosts: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
+    httpAllowedOrigins: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
     httpBodyLimit: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     maxActiveConnections: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     connectionIdleTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
@@ -1143,6 +1186,16 @@ export const UserConfigSchema: z.ZodObject<{
     maxDocumentsPerQuery: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     timeoutMs: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
     maxTimeMS: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
+    readPreference: z.ZodOptional<z.ZodEnum<{
+        primary: "primary";
+        primaryPreferred: "primaryPreferred";
+        secondary: "secondary";
+        secondaryPreferred: "secondaryPreferred";
+        nearest: "nearest";
+    }>>;
+    writeConcern: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
+        majority: "majority";
+    }>, z.ZodPipe<z.ZodString, z.ZodTransform<number, string>>, z.ZodNumber]>>;
     queryCountTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     queryCountMaxTimeMsCap: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
     aggregationCountTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
@@ -1151,6 +1204,7 @@ export const UserConfigSchema: z.ZodObject<{
     exportTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     exportCleanupIntervalMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     atlasTemporaryDatabaseUserLifetimeMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+    atlasClusterLogMaxScanBytes: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     voyageApiKey: z.ZodDefault<z.ZodString>;
     previewFeatures: z.ZodDefault<z.ZodPreprocess<z.ZodArray<z.ZodEnum<{
         mcpUI: "mcpUI";
@@ -1170,6 +1224,8 @@ export const UserConfigSchema: z.ZodObject<{
         metrics: "metrics";
         "process-metrics": "process-metrics";
     }>>, string | string[] | undefined>>;
+    monitoringServerAllowedHosts: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
+    monitoringServerAllowedOrigins: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
     gssapiHostName: z.ZodOptional<z.ZodString>;
     sslFIPSMode: z.ZodOptional<z.ZodBoolean>;
     ssl: z.ZodOptional<z.ZodBoolean>;

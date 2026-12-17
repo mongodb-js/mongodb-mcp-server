@@ -165,6 +165,7 @@ describe("mocked atlas-get-performance-advisor", () => {
     let mockSchemaAdvice: Mock;
     let mockSlowQueries: Mock;
     let mockGetCluster: Mock;
+    let mockQueryShapeSummaries: Mock;
 
     beforeEach(() => {
         mockEmitEvents = vi.spyOn(integration.mcpServer()["telemetry"], "emitEvents");
@@ -235,7 +236,14 @@ describe("mocked atlas-get-performance-advisor", () => {
             ],
         });
 
+        mockQueryShapeSummaries = vi.fn().mockResolvedValue({
+            summaries: [{ namespace: "testdb.testcollection", queryShapeHash: "abc123" }],
+        });
+
         mockGetCluster = vi.fn().mockResolvedValue({
+            mongoDBVersion: "8.0.4",
+            paused: false,
+            replicationSpecs: [{ regionConfigs: [{ providerName: "AWS", electableSpecs: { instanceSize: "M10" } }] }],
             connectionStrings: {
                 standard: "mongodb://test-cluster.mongodb.net:27017",
             },
@@ -245,6 +253,7 @@ describe("mocked atlas-get-performance-advisor", () => {
         session.apiClient.listDropIndexSuggestions = mockDropIndexSuggestions;
         session.apiClient.listSchemaAdvice = mockSchemaAdvice;
         session.apiClient.listSlowQueryLogs = mockSlowQueries;
+        session.apiClient.listQueryShapeSummaries = mockQueryShapeSummaries;
         session.apiClient.getCluster = mockGetCluster;
     });
 
@@ -280,6 +289,24 @@ describe("mocked atlas-get-performance-advisor", () => {
         expect(mockSchemaAdvice).toHaveBeenCalled();
         expect(mockSlowQueries).toHaveBeenCalled();
         expect(mockGetCluster).toHaveBeenCalled();
+    });
+
+    it("returns query shape insights when requested", async () => {
+        const response = await integration.mcpClient().callTool({
+            name: "atlas-get-performance-advisor",
+            arguments: {
+                projectId,
+                clusterName: "mockClusterName",
+                operations: ["queryShapeInsights"],
+            },
+        });
+
+        expect(response.isError).toBeUndefined();
+        const elements = getResponseElements(response.content);
+        expect(elements[1]?.text).toContain("## Query Shape Insights");
+        expect(elements[1]?.text).toContain("abc123");
+        expect(mockQueryShapeSummaries).toHaveBeenCalled();
+        expect(mockSuggestedIndexes).not.toHaveBeenCalled();
     });
 
     it("emits operations when not supplied", async () => {

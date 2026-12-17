@@ -11,50 +11,59 @@ import {
     MongoDBToolBase,
     type IMongoDBConfig,
     type OperationOptions,
+    exportsRegistryOf,
 } from "../../mongodbTool.js";
 import { FindArgs } from "./find.js";
 import { jsonExportFormat } from "../../common/exportsManager.js";
-import { NestedAggregateArgs } from "./aggregate.js";
+import { AggregateArgs, NestedAggregateArgs } from "./aggregate.js";
 import { EXPORT_TOOL_NAME } from "../../helpers/constants.js";
 import { assertNoWriteStages } from "../../helpers/mqlGuards.js";
 
-const ExportArgsShapeVariants = connectionScopedArgsShape({
-    ...CollOperationArgs,
-    exportTitle: z.string().describe("A short description to uniquely identify the export."),
-    exportTarget: zSingleDiscriminatedUnion("name", [
-        z.object({
-            name: z.literal("find").describe("The literal name 'find' to represent a find cursor as target."),
-            arguments: z
-                .object({
-                    ...FindArgs,
-                    limit: FindArgs.limit.removeDefault(),
-                })
-                .describe("The arguments for 'find' operation."),
-        }),
-        z.object({
-            name: z
-                .literal("aggregate")
-                .describe("The literal name 'aggregate' to represent an aggregation cursor as target."),
-            arguments: z.object(NestedAggregateArgs).describe("The arguments for 'aggregate' operation."),
-        }),
-    ]).describe("The export target along with its arguments."),
-    jsonExportFormat: jsonExportFormat
-        .default("relaxed")
-        .describe(
-            [
-                "The format to be used when exporting collection data as EJSON with default being relaxed.",
-                "relaxed: A string format that emphasizes readability and interoperability at the expense of type preservation. That is, conversion from relaxed format to BSON can lose type information.",
-                "canonical: A string format that emphasizes type preservation at the expense of readability and interoperability. That is, conversion from canonical to BSON will generally preserve type information except in certain specific cases.",
-            ].join("\n")
-        ),
-});
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+function exportArgsShapeVariants(aggregateArgs: typeof NestedAggregateArgs) {
+    return connectionScopedArgsShape({
+        ...CollOperationArgs,
+        exportTitle: z.string().describe("A short description to uniquely identify the export."),
+        exportTarget: zSingleDiscriminatedUnion("name", [
+            z.object({
+                name: z.literal("find").describe("The literal name 'find' to represent a find cursor as target."),
+                arguments: z
+                    .object({
+                        ...FindArgs,
+                        limit: FindArgs.limit.removeDefault(),
+                    })
+                    .describe("The arguments for 'find' operation."),
+            }),
+            z.object({
+                name: z
+                    .literal("aggregate")
+                    .describe("The literal name 'aggregate' to represent an aggregation cursor as target."),
+                arguments: z.object(aggregateArgs).describe("The arguments for 'aggregate' operation."),
+            }),
+        ]).describe("The export target along with its arguments."),
+        jsonExportFormat: jsonExportFormat
+            .default("relaxed")
+            .describe(
+                [
+                    "The format to be used when exporting collection data as EJSON with default being relaxed.",
+                    "relaxed: A string format that emphasizes readability and interoperability at the expense of type preservation. That is, conversion from relaxed format to BSON can lose type information.",
+                    "canonical: A string format that emphasizes type preservation at the expense of readability and interoperability. That is, conversion from canonical to BSON will generally preserve type information except in certain specific cases.",
+                ].join("\n")
+            ),
+    });
+}
+
+const ExportArgsShapeVariants = exportArgsShapeVariants(NestedAggregateArgs);
+const ExportArgsShapeVariantsWithPipelineGuidance = exportArgsShapeVariants(AggregateArgs);
 
 export class ExportTool extends MongoDBToolBase {
     static toolName = EXPORT_TOOL_NAME;
     public title = "Export Query Results";
     public description = "Export a query or aggregation results in the specified EJSON format.";
     public argsShape(): typeof ExportArgsShapeVariants.preconfigured {
-        return this.selectConnectionScopedArgsShape(ExportArgsShapeVariants);
+        return this.selectConnectionScopedArgsShape(
+            this.isAggregateToolDisabled ? ExportArgsShapeVariantsWithPipelineGuidance : ExportArgsShapeVariants
+        );
     }
     static operationType: OperationType = "read";
 
@@ -108,7 +117,7 @@ export class ExportTool extends MongoDBToolBase {
 
         const exportName = `${new ObjectId().toString()}.json`;
 
-        const { exportURI, exportPath } = await this.server.exportsManager.createJSONExport({
+        const { exportURI, exportPath } = await exportsRegistryOf(this.server).createJSONExport({
             input: cursor,
             exportName,
             exportTitle:
@@ -149,21 +158,24 @@ export class ExportTool extends MongoDBToolBase {
     }
 
     /**
-     * The connection's operation options, with `exportTimeoutMs` (when
-     * configured) replacing the connection's time limit for the export cursor.
-     * A non-positive `exportTimeoutMs` removes the limit.
+     * The export cursor's time limit: `exportTimeoutMs` (when configured)
+     * replacing the connection's time limit. A non-positive `exportTimeoutMs`
+     * removes the limit.
+     *
+     * The request's abort signal is deliberately left out: the export keeps
+     * streaming after this tool call has returned, and on the sessionless HTTP
+     * path the request's signal fires as soon as the request ends, which would
+     * cut every export short. The exports manager aborts exports itself (when
+     * an owned scope is released, and on shutdown).
      */
     private async getExportTimeoutOptions(
         context: ToolExecutionContext<IMongoDBConfig>,
         connectionId: string
     ): Promise<OperationOptions> {
-        const { maxTimeMS, ...operationOptions } = await this.getOperationOptions(context.request, connectionId);
+        const { maxTimeMS } = await this.getOperationOptions(context.request, connectionId);
         const { exportTimeoutMs } = this.resolveConfig(context);
         const exportMaxTimeMS = exportTimeoutMs ?? maxTimeMS;
-        return {
-            ...operationOptions,
-            ...(exportMaxTimeMS !== undefined && exportMaxTimeMS > 0 && { maxTimeMS: exportMaxTimeMS }),
-        };
+        return exportMaxTimeMS !== undefined && exportMaxTimeMS > 0 ? { maxTimeMS: exportMaxTimeMS } : {};
     }
 
     private isServerRunningLocally(config: IMongoDBConfig): boolean {

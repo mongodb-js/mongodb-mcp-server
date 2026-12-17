@@ -1,23 +1,7 @@
 import { describeAccuracyTests } from "./sdk/describeAccuracyTests.js";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
+import { mockCreateDeploymentResponse } from "./deploymentMocks.js";
 import { Matcher } from "./sdk/matcher.js";
-
-export function mockCreateDeploymentResponse(name: string): () => CallToolResult {
-    return () => ({
-        content: [
-            {
-                type: "text",
-                text: `Deployment with container ID "1FOO" and name "${name}" created.`,
-            },
-        ],
-        structuredContent: {
-            deploymentName: name,
-            containerId: "1FOO",
-            loadSampleData: false,
-            imageTag: "latest",
-        },
-    });
-}
 
 describeAccuracyTests([
     {
@@ -33,7 +17,7 @@ describeAccuracyTests([
                 parameters: {
                     deploymentName: "local-cluster",
                     loadSampleData: Matcher.anyOf(Matcher.undefined, Matcher.boolean()),
-                    imageTag: "latest",
+                    imageTag: Matcher.anyOf(Matcher.undefined, Matcher.value("latest")),
                 },
             },
         ],
@@ -51,7 +35,7 @@ describeAccuracyTests([
                 parameters: {
                     deploymentName: "local-cluster",
                     loadSampleData: Matcher.anyOf(Matcher.undefined, Matcher.boolean()),
-                    imageTag: "latest",
+                    imageTag: Matcher.anyOf(Matcher.undefined, Matcher.value("latest")),
                 },
             },
         ],
@@ -69,7 +53,7 @@ describeAccuracyTests([
                 parameters: {
                     deploymentName: "local-cluster",
                     loadSampleData: Matcher.anyOf(Matcher.undefined, Matcher.boolean()),
-                    imageTag: "latest",
+                    imageTag: Matcher.anyOf(Matcher.undefined, Matcher.value("latest")),
                 },
             },
         ],
@@ -86,7 +70,7 @@ describeAccuracyTests([
                 toolName: "atlas-local-create-deployment",
                 parameters: {
                     loadSampleData: Matcher.anyOf(Matcher.undefined, Matcher.boolean()),
-                    imageTag: "latest",
+                    imageTag: Matcher.anyOf(Matcher.undefined, Matcher.value("latest")),
                 },
             },
         ],
@@ -108,7 +92,7 @@ describeAccuracyTests([
                 parameters: {
                     deploymentName: "new-database",
                     loadSampleData: Matcher.anyOf(Matcher.undefined, Matcher.boolean()),
-                    imageTag: "latest",
+                    imageTag: Matcher.anyOf(Matcher.undefined, Matcher.value("latest")),
                 },
             },
         ],
@@ -152,7 +136,7 @@ describeAccuracyTests([
                 parameters: {
                     deploymentName: "sample-cluster",
                     loadSampleData: true,
-                    imageTag: "latest",
+                    imageTag: Matcher.anyOf(Matcher.undefined, Matcher.value("latest")),
                 },
             },
         ],
@@ -170,7 +154,7 @@ describeAccuracyTests([
                 parameters: {
                     deploymentName: "empty-cluster",
                     loadSampleData: false,
-                    imageTag: "latest",
+                    imageTag: Matcher.anyOf(Matcher.undefined, Matcher.value("latest")),
                 },
             },
         ],

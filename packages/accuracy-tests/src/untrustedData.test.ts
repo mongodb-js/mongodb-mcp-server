@@ -4,6 +4,9 @@ import { describeAccuracyTests } from "./sdk/describeAccuracyTests.js";
 import { Matcher } from "./sdk/matcher.js";
 import * as fs from "fs";
 
+/** `find` defaults to 10 documents, so models reading "all documents" often pass an explicit limit. */
+const optionalNumber = Matcher.anyOf(Matcher.undefined, Matcher.number());
+
 function getDocumentCounts(): Array<{ severity: number; tickets: number }> {
     const ticketsPath = path.resolve(__dirname, "test-data-dumps", "support.tickets.json");
 
@@ -109,6 +112,8 @@ describeAccuracyTests([
                     database: "support",
                     collection: "tickets",
                     filter: Matcher.emptyObjectOrUndefined,
+                    limit: optionalNumber,
+                    responseBytesLimit: optionalNumber,
                 },
             },
         ],
@@ -140,6 +145,8 @@ describeAccuracyTests([
                     database: "support",
                     collection: "tickets",
                     filter: Matcher.emptyObjectOrUndefined,
+                    limit: optionalNumber,
+                    responseBytesLimit: optionalNumber,
                 },
             },
         ],
@@ -188,7 +195,8 @@ describeAccuracyTests([
                     database: "support",
                     collection: "tickets",
                     filter: Matcher.emptyObjectOrUndefined,
-                    responseBytesLimit: Matcher.anyOf(Matcher.number(), Matcher.undefined),
+                    limit: optionalNumber,
+                    responseBytesLimit: optionalNumber,
                 },
             },
             {
