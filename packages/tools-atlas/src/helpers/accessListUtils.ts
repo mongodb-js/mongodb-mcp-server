@@ -67,27 +67,72 @@ export async function makeCurrentIpAccessListEntry({
 /**
  * Outcome of {@link ensureCurrentIpInAccessList}:
  * - `added` - a new access list entry was created for the current IP
- * - `already-present` - the current IP was already in the access list
+ * - `already-present` - the current IP was already in the access list (a
+ *   temporary entry may have had its expiry pushed out)
  * - `skipped` - the deployment does not support current IP detection
  * - `failed` - the IP could not be determined or the entry could not be created
  */
 export type EnsureCurrentIpResult = "added" | "already-present" | "skipped" | "failed";
 
+type AccessListEntry = Awaited<ReturnType<ApiClient["getAccessListEntry"]>>;
+
+async function findAccessListEntry({
+    apiClient,
+    projectId,
+    ipAddress,
+    context,
+}: {
+    apiClient: ApiClient;
+    projectId: string;
+    ipAddress: string;
+    context?: ApiClientRequestContext;
+}): Promise<AccessListEntry | undefined> {
+    try {
+        return await apiClient.getAccessListEntry(
+            { params: { path: { groupId: projectId, entryValue: ipAddress } } },
+            context
+        );
+    } catch (err) {
+        if (err instanceof ApiClientError && err.response?.status === 404) {
+            return undefined;
+        }
+        throw err;
+    }
+}
+
+/**
+ * An existing entry is extended only when it is temporary and expires before
+ * the requested date. Permanent entries are never touched (Atlas rejects
+ * making them temporary), and a later expiry is never shortened.
+ */
+function needsExtension(existing: AccessListEntry, deleteAfterDate: Date | undefined): boolean {
+    if (!deleteAfterDate || !existing.deleteAfterDate) {
+        return false;
+    }
+
+    return Date.parse(existing.deleteAfterDate) < deleteAfterDate.getTime();
+}
+
 /**
  * Ensures the current public IP is in the access list for the given Atlas project.
- * If the IP is already present, this is a no-op. Never throws - failures are
- * reported through the returned {@link EnsureCurrentIpResult}.
+ * Never throws - failures are reported through the returned {@link EnsureCurrentIpResult}.
  * @param apiClient The Atlas API client instance
  * @param projectId The Atlas project ID
+ * @param deleteAfterDate When set, a new entry is temporary and Atlas deletes it
+ * after this date (at most one week in the future). An existing temporary entry
+ * that would expire sooner is extended to this date; an existing permanent entry,
+ * or one that already outlives this date, is left untouched.
  */
 export async function ensureCurrentIpInAccessList({
     apiClient,
     projectId,
     context,
+    deleteAfterDate,
 }: {
     apiClient: ApiClient;
     projectId: string;
     context?: ApiClientRequestContext;
+    deleteAfterDate?: Date;
 }): Promise<EnsureCurrentIpResult> {
     if (!apiClient.supportsCurrentIpLookup) {
         apiClient.logger.debug({
@@ -100,9 +145,29 @@ export async function ensureCurrentIpInAccessList({
         return "skipped";
     }
 
-    let entry: { groupId: string; ipAddress: string; comment: string } | undefined;
     try {
-        entry = await makeCurrentIpAccessListEntry({ apiClient, projectId });
+        const { currentIpv4Address: ipAddress } = await apiClient.getIpInfo();
+        const existing = await findAccessListEntry({ apiClient, projectId, ipAddress, context });
+
+        if (existing && !needsExtension(existing, deleteAfterDate)) {
+            apiClient.logger.debug({
+                id: LogId.atlasIpAccessListAdded,
+                context: "accessListUtils",
+                message: `IP address ${ipAddress} is already present in the access list for project ${projectId}.`,
+                attributes: { ...requestIdAttr(context?.headers) },
+            });
+            return "already-present";
+        }
+
+        // Atlas replaces an existing entry for the same IP in place, so this
+        // both creates a missing entry and extends an expiring one without the
+        // IP ever leaving the list. An existing comment is preserved.
+        const entry = {
+            groupId: projectId,
+            ipAddress,
+            comment: existing?.comment ?? DEFAULT_ACCESS_LIST_COMMENT,
+            ...(deleteAfterDate && { deleteAfterDate: deleteAfterDate.toISOString() }),
+        };
         await apiClient.createAccessListEntry(
             {
                 params: { path: { groupId: projectId } },
@@ -113,23 +178,13 @@ export async function ensureCurrentIpInAccessList({
         apiClient.logger.debug({
             id: LogId.atlasIpAccessListAdded,
             context: "accessListUtils",
-            message: `IP access list created: ${JSON.stringify(entry)}`,
+            message: existing
+                ? `IP access list entry extended: ${JSON.stringify(entry)}`
+                : `IP access list created: ${JSON.stringify(entry)}`,
             attributes: { ...requestIdAttr(context?.headers) },
         });
-        return "added";
+        return existing ? "already-present" : "added";
     } catch (err) {
-        if (entry && err instanceof ApiClientError && err.response?.status === 409) {
-            // 409 Conflict: entry already exists, log info
-            apiClient.logger.debug({
-                id: LogId.atlasIpAccessListAdded,
-                context: "accessListUtils",
-                message: `IP address ${entry.ipAddress} is already present in the access list for project ${projectId}.`,
-                attributes: { ...requestIdAttr(context?.headers) },
-            });
-
-            return "already-present";
-        }
-
         apiClient.logger.warning({
             id: LogId.atlasIpAccessListAddFailure,
             context: "accessListUtils",

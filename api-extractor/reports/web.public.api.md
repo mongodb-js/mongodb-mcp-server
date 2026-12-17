@@ -96,6 +96,8 @@ export class ApiClient {
     // (undocumented)
     getAccessHistoryProcess(options: FetchOptions<operations["getGroupDbAccessHistoryProcess"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
     // (undocumented)
+    getAccessListEntry(options: FetchOptions<operations["getGroupAccessListEntry"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["NetworkPermissionEntry"]>;
+    // (undocumented)
     getAccountDetails(options: FetchOptions<operations["getGroupStreamAccountDetails"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["AccountDetails"]>;
     // (undocumented)
     getCluster(options: FetchOptions<operations["getGroupCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ClusterDescription20240805"]>;
