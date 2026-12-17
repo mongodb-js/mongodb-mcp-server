@@ -912,6 +912,14 @@ export abstract class ToolBase<
         this.registeredTool.enable();
     }
 
+    /**
+     * Whether the config's `disabledTools` lists the given tool by name. Does not
+     * consider tools disabled by their category, operation type or read-only mode.
+     */
+    protected isToolDisabledByName(toolName: string): boolean {
+        return this.server.config.disabledTools.includes(toolName);
+    }
+
     // Checks if a tool is allowed to run based on the config
     protected verifyAllowed(): boolean {
         let errorClarification: string | undefined;
@@ -923,7 +931,7 @@ export abstract class ToolBase<
             errorClarification = `its category, \`${this.category}\`,`;
         } else if (this.server.config.disabledTools.includes(this.operationType)) {
             errorClarification = `its operation type, \`${this.operationType}\`,`;
-        } else if (this.server.config.disabledTools.includes(this.name)) {
+        } else if (this.isToolDisabledByName(this.name)) {
             errorClarification = `it`;
         }
 

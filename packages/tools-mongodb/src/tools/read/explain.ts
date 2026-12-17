@@ -10,7 +10,7 @@ import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData, ToolArgumentValidationE
 import { z } from "zod";
 import { zSingleDiscriminatedUnion } from "../../args.js";
 import type { Document } from "mongodb";
-import { AggregateArgs, NestedAggregateArgs } from "./aggregate.js";
+import { AggregateArgs, AggregateTool, NestedAggregateArgs } from "./aggregate.js";
 import { FindArgs } from "./find.js";
 import { CountArgs } from "./count.js";
 import { assertNoWriteStages } from "../../helpers/mqlGuards.js";
@@ -63,7 +63,9 @@ export class ExplainTool extends MongoDBToolBase {
 
     public argsShape(): typeof ExplainArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(
-            this.isAggregateToolDisabled ? ExplainArgsShapeVariantsWithPipelineGuidance : ExplainArgsShapeVariants
+            this.isToolDisabledByName(AggregateTool.toolName)
+                ? ExplainArgsShapeVariantsWithPipelineGuidance
+                : ExplainArgsShapeVariants
         );
     }
     public override outputSchema(): typeof ExplainOutputSchema {

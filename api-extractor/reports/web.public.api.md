@@ -833,6 +833,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
     isEnabled(): boolean;
     // (undocumented)
     protected isFeatureEnabled(feature: PreviewFeature_2): boolean;
+    protected isToolDisabledByName(toolName: string): boolean;
     readonly name: string;
     normalizeRawArgs(args: Record<string, unknown>): Record<string, unknown>;
     readonly operationType: OperationType;

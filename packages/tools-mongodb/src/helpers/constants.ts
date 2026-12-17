@@ -35,12 +35,6 @@ export const ONE_MB: number = 1 * 1024 * 1024;
  */
 export const EXPORT_TOOL_NAME = "export";
 
-/**
- * The name of the `aggregate` tool. Defined here so `MongoDBToolBase` can check
- * whether it is disabled without importing `AggregateTool`.
- */
-export const AGGREGATE_TOOL_NAME = "aggregate";
-
 export const CURSOR_LIMIT_KEYS = z.enum([
     "config.maxDocumentsPerQuery",
     "config.maxBytesPerQuery",

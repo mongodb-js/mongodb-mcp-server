@@ -15,7 +15,7 @@ import {
 } from "../../mongodbTool.js";
 import { FindArgs } from "./find.js";
 import { jsonExportFormat } from "../../common/exportsManager.js";
-import { AggregateArgs, NestedAggregateArgs } from "./aggregate.js";
+import { AggregateArgs, NestedAggregateArgs, AggregateTool } from "./aggregate.js";
 import { EXPORT_TOOL_NAME } from "../../helpers/constants.js";
 import { assertNoWriteStages } from "../../helpers/mqlGuards.js";
 
@@ -62,7 +62,9 @@ export class ExportTool extends MongoDBToolBase {
     public description = "Export a query or aggregation results in the specified EJSON format.";
     public argsShape(): typeof ExportArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(
-            this.isAggregateToolDisabled ? ExportArgsShapeVariantsWithPipelineGuidance : ExportArgsShapeVariants
+            this.isToolDisabledByName(AggregateTool.toolName)
+                ? ExportArgsShapeVariantsWithPipelineGuidance
+                : ExportArgsShapeVariants
         );
     }
     static operationType: OperationType = "read";

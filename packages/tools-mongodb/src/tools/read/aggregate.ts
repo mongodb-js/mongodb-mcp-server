@@ -18,13 +18,7 @@ import { ErrorCodes, MongoDBError } from "../../common/errors.js";
 import { collectCursorUntilMaxBytesLimit } from "../../helpers/collectCursorUntilMaxBytes.js";
 import { operationWithFallback } from "../../helpers/operationWithFallback.js";
 import { LogId } from "@mongodb-js/mcp-core";
-import {
-    AGGREGATE_TOOL_NAME,
-    ONE_MB,
-    CURSOR_LIMITS_TO_LLM_TEXT,
-    CURSOR_LIMIT_KEYS,
-    type CursorLimitKey,
-} from "../../helpers/constants.js";
+import { ONE_MB, CURSOR_LIMITS_TO_LLM_TEXT, CURSOR_LIMIT_KEYS, type CursorLimitKey } from "../../helpers/constants.js";
 import { AnyAggregateStage, VectorSearchStage } from "../../mongodbSchemas.js";
 import {
     assertVectorSearchFilterFieldsAreIndexed,
@@ -153,7 +147,13 @@ export const AggregateArgs = {
 /**
  * Same validation as {@link AggregateArgs}, but with a short `pipeline` description that
  * refers to the `aggregate` tool, for tools that embed an aggregation as a nested argument.
- * Those tools fall back to {@link AggregateArgs} when the `aggregate` tool is disabled.
+ *
+ * Such tools use {@link AggregateArgs} instead when `disabledTools` lists the `aggregate`
+ * tool by name, so the guidance stays available. The by-name check is enough: these tools
+ * share the `aggregate` tool's category and operation type, so any other setting that
+ * disables `aggregate` disables them too. It reads the config rather than the registered
+ * tools because tools register in order, and `aggregate` may not be registered yet when
+ * another tool computes its arguments.
  */
 export const NestedAggregateArgs = {
     pipeline: AggregatePipeline.describe(
@@ -174,7 +174,7 @@ const AggregateArgsShapeVariants = connectionScopedArgsShape({
 });
 
 export class AggregateTool extends MongoDBToolBase {
-    static toolName = AGGREGATE_TOOL_NAME;
+    static toolName = "aggregate";
     public title = "Run Aggregation";
     public description = "Run an aggregation against a MongoDB collection";
     public argsShape(): typeof AggregateArgsShapeVariants.preconfigured {

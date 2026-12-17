@@ -19,7 +19,7 @@ import type { ConnectionEntry, ConnectionRegistry } from "./common/connectionReg
 import { PRECONFIGURED_CONNECTION_ID } from "./common/connectionRegistry.js";
 import { assertNoServerSideJS, assertNoWriteStages, type WriteStageTarget } from "./helpers/mqlGuards.js";
 import { buildWriteStageConfirmationMessage } from "./helpers/writeStageConfirmation.js";
-import { AGGREGATE_TOOL_NAME, EXPORT_TOOL_NAME } from "./helpers/constants.js";
+import { EXPORT_TOOL_NAME } from "./helpers/constants.js";
 import type { ExportsRegistry } from "./common/exportsManager.js";
 import type { ConnectionErrorHandler } from "./connectionErrorHandler.js";
 
@@ -155,19 +155,6 @@ export abstract class MongoDBToolBase extends ToolBase<MongoDBToolServer> {
         const registeredTools = this.server.tools;
         const exportTool = registeredTools.find((tool) => tool.name === EXPORT_TOOL_NAME);
         return exportTool?.isEnabled() ?? false;
-    }
-
-    /**
-     * Whether the `aggregate` tool is disabled by name in the config. Tools that embed an
-     * aggregation pipeline use this to decide whether they can refer to the `aggregate`
-     * tool's pipeline guidance. They share its category and operation type, so a disabled
-     * category, operation type or read-only mode would disable them along with it; only
-     * disabling `aggregate` by name leaves them registered without it. This reads the config
-     * rather than the registered tools because tools register in order, so `aggregate` may
-     * not be registered yet when another tool computes its arguments.
-     */
-    protected get isAggregateToolDisabled(): boolean {
-        return this.server.config.disabledTools.includes(AGGREGATE_TOOL_NAME);
     }
 
     /**
