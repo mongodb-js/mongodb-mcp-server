@@ -340,7 +340,7 @@ describeAccuracyTests([
     },
     {
         // Verify the model resolves the project ID when the project name is given in the prompt.
-        // gpt-4o is the only model that tends to do an initial atlas-list-orgs call in this case.
+        // gpt-6-luna is the only model that tends to do an initial atlas-list-orgs call in this case.
         // Leaving altas-list-orgs un-mocked on purpose.
         prompt: `I need a new cluster called "${CLUSTER_NAME}" in my project "${PROJECT_NAME}" on AWS US_EAST_1`,
         mockedTools: {
