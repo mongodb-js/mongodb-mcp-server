@@ -512,7 +512,7 @@ importers:
     dependencies:
       '@mcp-ui/server':
         specifier: ^6.1.0
-        version: 6.1.0(@cfworker/json-schema@4.1.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(zod@4.6.6)
+        version: 6.1.0(@cfworker/json-schema@4.1.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(zod@4.6.6)
       '@modelcontextprotocol/server':
         specifier: ^2.4.0
         version: 2.4.0
@@ -594,7 +594,7 @@ importers:
         version: 7.0.111(zod@4.6.6)
       braintrust:
         specifier: ^3.37.2
-        version: 3.37.2(@aws-sdk/credential-provider-web-identity@3.972.91)(@types/react@19.2.14)(supports-color@10.2.2)(zod@4.6.6)
+        version: 3.37.2(@aws-sdk/credential-provider-web-identity@3.972.91)(@types/react@19.3.3)(supports-color@10.2.2)(zod@4.6.6)
       bson:
         specifier: ^7.2.0
         version: 7.3.1
@@ -1321,10 +1321,10 @@ importers:
     devDependencies:
       '@lg-mcp/embeddable-uis':
         specifier: ^0.1.0
-        version: 0.1.0(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2))(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)
+        version: 0.1.0(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       '@lg-mcp/hooks':
         specifier: ^0.2.0
-        version: 0.2.0(@cfworker/json-schema@4.1.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(zod@4.6.6)
+        version: 0.2.0(@cfworker/json-schema@4.1.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(zod@4.6.6)
       '@microsoft/api-extractor':
         specifier: ^7.59.0
         version: 7.59.0(@types/node@25.6.0)
@@ -1339,16 +1339,16 @@ importers:
         version: 7.0.1(@testing-library/dom@10.4.1)(vitest@5.1.2)
       '@testing-library/react':
         specifier: ^16.3.2
-        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/node':
         specifier: ^25.6.0
         version: 25.6.0
       '@types/react':
-        specifier: ^19.2.0
-        version: 19.2.14
+        specifier: ^19.3.3
+        version: 19.3.3
       '@types/react-dom':
         specifier: ^19.2.3
-        version: 19.2.3(@types/react@19.2.14)
+        version: 19.2.3(@types/react@19.3.3)
       '@vitejs/plugin-react':
         specifier: ^6.1.1
         version: 6.1.1(vite@8.3.4(@types/node@25.6.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.1))
@@ -1356,11 +1356,11 @@ importers:
         specifier: ^21.0.4
         version: 21.0.4
       react:
-        specifier: ^18.3.0
-        version: 18.3.1
+        specifier: ^19.3.1
+        version: 19.3.1
       react-dom:
-        specifier: ^18.3.0
-        version: 18.3.1(react@18.3.1)
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
       tsx:
         specifier: ^4.23.12
         version: 4.23.12
@@ -3745,8 +3745,8 @@ packages:
     peerDependencies:
       '@types/react': ^19.2.0
 
-  '@types/react@19.2.14':
-    resolution: {integrity: sha512-ilcTH/UniCkMdtexkoCN0bI7pMcJDvmQFPvuPvmEaYA/NSfFTAgdUSLAoVjaRJm7+6PvcM+q1zYOwS4wTYMF9w==}
+  '@types/react@19.3.3':
+    resolution: {integrity: sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==}
 
   '@types/responselike@1.0.3':
     resolution: {integrity: sha512-H/+L+UkTV33uf49PH5pCAUBVPNj2nDBXTN+qS1dOwyyg24l3CcicicCA7ca+HMvJBZcFgl5r8e+RR6elsb4Lyw==}
@@ -6335,10 +6335,10 @@ packages:
     resolution: {integrity: sha512-y3bGgqKj3QBdxLbLkomlohkvsA8gdAiUQlSBJnBhfn+BPxg4bc62d8TcBW15wavDfgexCgccckhcZvywyQYPOw==}
     hasBin: true
 
-  react-dom@18.3.1:
-    resolution: {integrity: sha512-5m4nQKp+rZRb09LNH59GM4BxTh9251/ylbKIbpe7TpGxfJ+9kv6BLkLBXIjjspbgbnIBNqlI23tRnTWT0snUIw==}
+  react-dom@19.3.1:
+    resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
     peerDependencies:
-      react: ^18.3.1
+      react: ^19.3.1
 
   react-fast-compare@3.2.2:
     resolution: {integrity: sha512-nsO+KSNgo1SbJqJEYRE9ERzo7YtYbou/OqjSQKxV7jcKox7+usiUVZOAC+XnDOABXggQTno0Y1CpVnuWEc1boQ==}
@@ -6360,8 +6360,8 @@ packages:
       react: '>=16.6.0'
       react-dom: '>=16.6.0'
 
-  react@18.3.1:
-    resolution: {integrity: sha512-wS+hAgJShR0KhEvPJArfuPVN1+Hz1t0Y6n5jLrGQbkb4urgPE/0Rve+1kMB1v/oWgHgm4WIcV+i7F2pTVj+2iQ==}
+  react@19.3.1:
+    resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
     engines: {node: '>=0.10.0'}
 
   readable-stream@1.0.34:
@@ -6487,8 +6487,8 @@ packages:
     resolution: {integrity: sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==}
     engines: {node: '>=v12.22.7'}
 
-  scheduler@0.23.2:
-    resolution: {integrity: sha512-UOShsPwz7NrMUqhR6t0hWjFduvOzbtv7toDH1/hIrfRNIDBnnBWd0CwJTGvTpngVlmwGCdP9/Zl/tVrDqcuYzQ==}
+  scheduler@0.28.0:
+    resolution: {integrity: sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==}
 
   seek-bzip@2.0.0:
     resolution: {integrity: sha512-SMguiTnYrhpLdk3PwfzHeotrcwi8bNV4iemL9tx9poR/yeaMYwB9VzR1w7b57DuWpuqR8n6oZboi0hj3AxZxQg==}
@@ -7931,19 +7931,19 @@ snapshots:
 
   '@emotion/memoize@0.9.0': {}
 
-  '@emotion/react@11.14.0(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)':
+  '@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
       '@babel/runtime': 7.29.10
       '@emotion/babel-plugin': 11.13.5(supports-color@10.2.2)
       '@emotion/cache': 11.14.0
       '@emotion/serialize': 1.3.3
-      '@emotion/use-insertion-effect-with-fallbacks': 1.2.0(react@18.3.1)
+      '@emotion/use-insertion-effect-with-fallbacks': 1.2.0(react@19.3.1)
       '@emotion/utils': 1.4.2
       '@emotion/weak-memoize': 0.4.0
       hoist-non-react-statics: 3.3.2
-      react: 18.3.1
+      react: 19.3.1
     optionalDependencies:
-      '@types/react': 19.2.14
+      '@types/react': 19.3.3
     transitivePeerDependencies:
       - supports-color
 
@@ -7968,9 +7968,9 @@ snapshots:
 
   '@emotion/unitless@0.10.0': {}
 
-  '@emotion/use-insertion-effect-with-fallbacks@1.2.0(react@18.3.1)':
+  '@emotion/use-insertion-effect-with-fallbacks@1.2.0(react@19.3.1)':
     dependencies:
-      react: 18.3.1
+      react: 19.3.1
 
   '@emotion/utils@1.4.2': {}
 
@@ -8469,162 +8469,162 @@ snapshots:
 
   '@kwsites/promise-deferred@1.1.1': {}
 
-  '@leafygreen-ui/a11y@3.0.5(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)':
+  '@leafygreen-ui/a11y@3.0.5(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
-      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/hooks': 9.3.2(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/lib': 15.7.1(react@18.3.1)
+      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/hooks': 9.3.2(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/lib': 15.7.1(react@19.3.1)
     transitivePeerDependencies:
       - '@types/react'
       - react
       - supports-color
 
-  '@leafygreen-ui/checkbox@18.1.5(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2))(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)':
+  '@leafygreen-ui/checkbox@18.1.5(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
-      '@leafygreen-ui/a11y': 3.0.5(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/hooks': 9.3.2(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/leafygreen-provider': 5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/lib': 15.7.1(react@18.3.1)
+      '@leafygreen-ui/a11y': 3.0.5(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/hooks': 9.3.2(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/leafygreen-provider': 5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/lib': 15.7.1(react@19.3.1)
       '@leafygreen-ui/palette': 5.0.3
-      '@leafygreen-ui/tokens': 4.2.3(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/typography': 22.2.4(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2))(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/tokens': 4.2.3(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/typography': 22.2.4(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
       '@lg-tools/test-harnesses': 0.3.4
-      react-transition-group: 4.4.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      react-transition-group: 4.4.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     transitivePeerDependencies:
       - '@types/react'
       - react
       - react-dom
       - supports-color
 
-  '@leafygreen-ui/emotion@5.2.1(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)':
+  '@leafygreen-ui/emotion@5.2.1(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
       '@emotion/css': 11.13.5(supports-color@10.2.2)
-      '@emotion/react': 11.14.0(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
+      '@emotion/react': 11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
       '@emotion/server': 11.11.0(@emotion/css@11.13.5(supports-color@10.2.2))
     transitivePeerDependencies:
       - '@types/react'
       - react
       - supports-color
 
-  '@leafygreen-ui/hooks@9.3.2(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)':
+  '@leafygreen-ui/hooks@9.3.2(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
-      '@leafygreen-ui/lib': 15.7.1(react@18.3.1)
-      '@leafygreen-ui/tokens': 4.2.3(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/lib': 15.7.1(react@19.3.1)
+      '@leafygreen-ui/tokens': 4.2.3(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
       lodash: 4.18.1
     transitivePeerDependencies:
       - '@types/react'
       - react
       - supports-color
 
-  '@leafygreen-ui/icon-button@17.1.5(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2))(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)':
+  '@leafygreen-ui/icon-button@17.1.5(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
-      '@leafygreen-ui/a11y': 3.0.5(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/icon': 14.8.0(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/leafygreen-provider': 5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/lib': 15.7.1(react@18.3.1)
+      '@leafygreen-ui/a11y': 3.0.5(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/icon': 14.8.0(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/leafygreen-provider': 5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/lib': 15.7.1(react@19.3.1)
       '@leafygreen-ui/palette': 5.0.3
-      '@leafygreen-ui/polymorphic': 3.1.0(react@18.3.1)
-      '@leafygreen-ui/tokens': 4.2.3(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/polymorphic': 3.1.0(react@19.3.1)
+      '@leafygreen-ui/tokens': 4.2.3(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
       polished: 4.3.1
     transitivePeerDependencies:
       - '@types/react'
       - react
       - supports-color
 
-  '@leafygreen-ui/icon@14.8.0(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)':
+  '@leafygreen-ui/icon@14.8.0(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
-      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/hooks': 9.3.2(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/hooks': 9.3.2(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
       lodash: 4.18.1
     transitivePeerDependencies:
       - '@types/react'
       - react
       - supports-color
 
-  '@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)':
+  '@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
-      '@leafygreen-ui/hooks': 9.3.2(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/lib': 15.7.1(react@18.3.1)
-      react-transition-group: 4.4.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@leafygreen-ui/hooks': 9.3.2(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/lib': 15.7.1(react@19.3.1)
+      react-transition-group: 4.4.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     transitivePeerDependencies:
       - '@types/react'
       - react
       - react-dom
       - supports-color
 
-  '@leafygreen-ui/lib@15.7.1(react@18.3.1)':
+  '@leafygreen-ui/lib@15.7.1(react@19.3.1)':
     dependencies:
       lodash: 4.18.1
-      react: 18.3.1
+      react: 19.3.1
 
   '@leafygreen-ui/palette@5.0.3': {}
 
-  '@leafygreen-ui/polymorphic@3.1.0(react@18.3.1)':
+  '@leafygreen-ui/polymorphic@3.1.0(react@19.3.1)':
     dependencies:
-      '@leafygreen-ui/lib': 15.7.1(react@18.3.1)
+      '@leafygreen-ui/lib': 15.7.1(react@19.3.1)
       lodash: 4.18.1
     transitivePeerDependencies:
       - react
 
-  '@leafygreen-ui/table@15.2.3(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2))(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)':
+  '@leafygreen-ui/table@15.2.3(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
-      '@leafygreen-ui/checkbox': 18.1.5(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2))(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/hooks': 9.3.2(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/icon': 14.8.0(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/icon-button': 17.1.5(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2))(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/leafygreen-provider': 5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/lib': 15.7.1(react@18.3.1)
+      '@leafygreen-ui/checkbox': 18.1.5(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/hooks': 9.3.2(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/icon': 14.8.0(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/icon-button': 17.1.5(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/leafygreen-provider': 5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/lib': 15.7.1(react@19.3.1)
       '@leafygreen-ui/palette': 5.0.3
-      '@leafygreen-ui/polymorphic': 3.1.0(react@18.3.1)
-      '@leafygreen-ui/tokens': 4.2.3(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/typography': 22.2.4(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2))(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/polymorphic': 3.1.0(react@19.3.1)
+      '@leafygreen-ui/tokens': 4.2.3(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/typography': 22.2.4(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
       '@lg-tools/test-harnesses': 0.3.4
-      '@tanstack/react-table': 8.21.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@tanstack/react-virtual': 3.13.12(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@tanstack/react-table': 8.21.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tanstack/react-virtual': 3.13.12(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lodash: 4.18.1
       polished: 4.3.1
       react-fast-compare: 3.2.2
-      react-intersection-observer: 8.34.0(react@18.3.1)
+      react-intersection-observer: 8.34.0(react@19.3.1)
     transitivePeerDependencies:
       - '@types/react'
       - react
       - react-dom
       - supports-color
 
-  '@leafygreen-ui/tokens@4.2.3(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)':
+  '@leafygreen-ui/tokens@4.2.3(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
-      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/lib': 15.7.1(react@18.3.1)
+      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/lib': 15.7.1(react@19.3.1)
       '@leafygreen-ui/palette': 5.0.3
     transitivePeerDependencies:
       - '@types/react'
       - react
       - supports-color
 
-  '@leafygreen-ui/typography@22.2.4(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2))(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)':
+  '@leafygreen-ui/typography@22.2.4(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
-      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/icon': 14.8.0(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/leafygreen-provider': 5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/lib': 15.7.1(react@18.3.1)
+      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/icon': 14.8.0(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/leafygreen-provider': 5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/lib': 15.7.1(react@19.3.1)
       '@leafygreen-ui/palette': 5.0.3
-      '@leafygreen-ui/polymorphic': 3.1.0(react@18.3.1)
-      '@leafygreen-ui/tokens': 4.2.3(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/polymorphic': 3.1.0(react@19.3.1)
+      '@leafygreen-ui/tokens': 4.2.3(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
     transitivePeerDependencies:
       - '@types/react'
       - react
       - supports-color
 
-  '@lg-mcp/embeddable-uis@0.1.0(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2))(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)':
+  '@lg-mcp/embeddable-uis@0.1.0(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
-      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/lib': 15.7.1(react@18.3.1)
-      '@leafygreen-ui/table': 15.2.3(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2))(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/tokens': 4.2.3(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
-      '@leafygreen-ui/typography': 22.2.4(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2))(@types/react@19.2.14)(react@18.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/emotion': 5.2.1(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/lib': 15.7.1(react@19.3.1)
+      '@leafygreen-ui/table': 15.2.3(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/tokens': 4.2.3(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
+      '@leafygreen-ui/typography': 22.2.4(@leafygreen-ui/leafygreen-provider@5.0.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2)
     transitivePeerDependencies:
       - '@leafygreen-ui/leafygreen-provider'
       - '@types/react'
@@ -8632,9 +8632,9 @@ snapshots:
       - react-dom
       - supports-color
 
-  '@lg-mcp/hooks@0.2.0(@cfworker/json-schema@4.1.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(zod@4.6.6)':
+  '@lg-mcp/hooks@0.2.0(@cfworker/json-schema@4.1.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(zod@4.6.6)':
     dependencies:
-      '@mcp-ui/server': 5.16.3(@cfworker/json-schema@4.1.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(zod@4.6.6)
+      '@mcp-ui/server': 5.16.3(@cfworker/json-schema@4.1.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(zod@4.6.6)
     transitivePeerDependencies:
       - '@cfworker/json-schema'
       - react
@@ -8646,9 +8646,9 @@ snapshots:
     dependencies:
       '@testing-library/dom': 9.3.1
 
-  '@mcp-ui/server@5.16.3(@cfworker/json-schema@4.1.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(zod@4.6.6)':
+  '@mcp-ui/server@5.16.3(@cfworker/json-schema@4.1.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(zod@4.6.6)':
     dependencies:
-      '@modelcontextprotocol/ext-apps': 0.2.2(@modelcontextprotocol/sdk@1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(zod@4.6.6)
+      '@modelcontextprotocol/ext-apps': 0.2.2(@modelcontextprotocol/sdk@1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.6)
       '@modelcontextprotocol/sdk': 1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6)
     transitivePeerDependencies:
       - '@cfworker/json-schema'
@@ -8657,9 +8657,9 @@ snapshots:
       - supports-color
       - zod
 
-  '@mcp-ui/server@6.1.0(@cfworker/json-schema@4.1.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(zod@4.6.6)':
+  '@mcp-ui/server@6.1.0(@cfworker/json-schema@4.1.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(zod@4.6.6)':
     dependencies:
-      '@modelcontextprotocol/ext-apps': 0.3.1(@modelcontextprotocol/sdk@1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(zod@4.6.6)
+      '@modelcontextprotocol/ext-apps': 0.3.1(@modelcontextprotocol/sdk@1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.6)
       '@modelcontextprotocol/sdk': 1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6)
     transitivePeerDependencies:
       - '@cfworker/json-schema'
@@ -8748,7 +8748,7 @@ snapshots:
     dependencies:
       zod: 4.6.6
 
-  '@modelcontextprotocol/ext-apps@0.2.2(@modelcontextprotocol/sdk@1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(zod@4.6.6)':
+  '@modelcontextprotocol/ext-apps@0.2.2(@modelcontextprotocol/sdk@1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.6)':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6)
       prettier: 3.8.3
@@ -8770,10 +8770,10 @@ snapshots:
       '@rollup/rollup-linux-arm64-gnu': 4.60.3
       '@rollup/rollup-linux-x64-gnu': 4.60.3
       '@rollup/rollup-win32-x64-msvc': 4.60.3
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
-  '@modelcontextprotocol/ext-apps@0.3.1(@modelcontextprotocol/sdk@1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(zod@4.6.6)':
+  '@modelcontextprotocol/ext-apps@0.3.1(@modelcontextprotocol/sdk@1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.6)':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6)
       zod: 4.6.6
@@ -8795,8 +8795,8 @@ snapshots:
       '@rollup/rollup-linux-x64-gnu': 4.60.3
       '@rollup/rollup-win32-arm64-msvc': 4.60.3
       '@rollup/rollup-win32-x64-msvc': 4.60.3
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@modelcontextprotocol/node@2.1.1(@modelcontextprotocol/server@2.4.0)':
     dependencies:
@@ -9757,17 +9757,17 @@ snapshots:
     dependencies:
       defer-to-connect: 2.0.1
 
-  '@tanstack/react-table@8.21.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@tanstack/react-table@8.21.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@tanstack/table-core': 8.21.3
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
-  '@tanstack/react-virtual@3.13.12(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@tanstack/react-virtual@3.13.12(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@tanstack/virtual-core': 3.13.12
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@tanstack/table-core@8.21.3': {}
 
@@ -9807,15 +9807,15 @@ snapshots:
     optionalDependencies:
       vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@8.3.4(@types/node@25.6.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.1))
 
-  '@testing-library/react@16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@testing-library/react@16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@babel/runtime': 7.29.10
       '@testing-library/dom': 10.4.1
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
     optionalDependencies:
-      '@types/react': 19.2.14
-      '@types/react-dom': 19.2.3(@types/react@19.2.14)
+      '@types/react': 19.3.3
+      '@types/react-dom': 19.2.3(@types/react@19.3.3)
 
   '@tokenizer/inflate@0.4.1(supports-color@10.2.2)':
     dependencies:
@@ -9932,11 +9932,11 @@ snapshots:
 
   '@types/range-parser@1.2.7': {}
 
-  '@types/react-dom@19.2.3(@types/react@19.2.14)':
+  '@types/react-dom@19.2.3(@types/react@19.3.3)':
     dependencies:
-      '@types/react': 19.2.14
+      '@types/react': 19.3.3
 
-  '@types/react@19.2.14':
+  '@types/react@19.3.3':
     dependencies:
       csstype: 3.2.3
 
@@ -10546,7 +10546,7 @@ snapshots:
     dependencies:
       fill-range: 7.1.1
 
-  braintrust@3.37.2(@aws-sdk/credential-provider-web-identity@3.972.91)(@types/react@19.2.14)(supports-color@10.2.2)(zod@4.6.6):
+  braintrust@3.37.2(@aws-sdk/credential-provider-web-identity@3.972.91)(@types/react@19.3.3)(supports-color@10.2.2)(zod@4.6.6):
     dependencies:
       '@next/env': 14.2.35
       '@vercel/functions': 1.6.0(@aws-sdk/credential-provider-web-identity@3.972.91)
@@ -10585,7 +10585,7 @@ snapshots:
       '@braintrust/bt-linux-x64-musl': 0.12.0
       '@braintrust/bt-win32-arm64': 0.12.0
       '@braintrust/bt-win32-x64': 0.12.0
-      '@types/react': 19.2.14
+      '@types/react': 19.3.3
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-web-identity'
       - supports-color
@@ -12924,34 +12924,31 @@ snapshots:
       strip-json-comments: 2.0.1
     optional: true
 
-  react-dom@18.3.1(react@18.3.1):
+  react-dom@19.3.1(react@19.3.1):
     dependencies:
-      loose-envify: 1.4.0
-      react: 18.3.1
-      scheduler: 0.23.2
+      react: 19.3.1
+      scheduler: 0.28.0
 
   react-fast-compare@3.2.2: {}
 
-  react-intersection-observer@8.34.0(react@18.3.1):
+  react-intersection-observer@8.34.0(react@19.3.1):
     dependencies:
-      react: 18.3.1
+      react: 19.3.1
 
   react-is@16.13.1: {}
 
   react-is@17.0.2: {}
 
-  react-transition-group@4.4.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  react-transition-group@4.4.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@babel/runtime': 7.29.10
       dom-helpers: 5.2.1
       loose-envify: 1.4.0
       prop-types: 15.8.1
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
-  react@18.3.1:
-    dependencies:
-      loose-envify: 1.4.0
+  react@19.3.1: {}
 
   readable-stream@1.0.34:
     dependencies:
@@ -13158,9 +13155,7 @@ snapshots:
       xmlchars: 2.2.0
     optional: true
 
-  scheduler@0.23.2:
-    dependencies:
-      loose-envify: 1.4.0
+  scheduler@0.28.0: {}
 
   seek-bzip@2.0.0:
     dependencies:
