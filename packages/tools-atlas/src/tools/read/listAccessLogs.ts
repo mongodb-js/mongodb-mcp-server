@@ -81,6 +81,7 @@ function topCounts(values: string[]): { key: string; count: number }[] {
 
 export class ListAccessLogsTool extends AtlasToolBase {
     static toolName = "atlas-list-access-logs";
+    public title = "List Atlas Access Logs";
     public description =
         "List database authentication attempts (access logs) for an Atlas cluster, with a summary of failed logins by user and source IP. Use it to investigate failed connections or unexpected access.";
     static operationType: OperationType = "read";

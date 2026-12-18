@@ -30,6 +30,13 @@ import {
 
 export const configRegistry = z.registry<ConfigFieldMeta>();
 
+function optionalStringArray(): z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined> {
+    return z.preprocess(
+        (val: string | string[] | undefined) => commaSeparatedToArray(val),
+        z.array(z.string()).optional()
+    );
+}
+
 const ServerConfigSchema = z.object({
     apiBaseUrl: z
         .string()
@@ -224,6 +231,16 @@ const ServerConfigSchema = z.object({
             "When set to true, allows binding the HTTP server (and monitoring server) to a non-loopback host such as 0.0.0.0, a LAN IP, or an empty host (all interfaces). Binding to a non-loopback host exposes the server to the entire network and can allow unauthorized access. Off by default: the server refuses to start on a non-loopback host unless this is true."
         )
         .register(configRegistry, { overrideBehavior: "not-allowed" }),
+    httpAllowedHosts: optionalStringArray()
+        .describe(
+            "Hostnames (without port) the HTTP server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Only used when transport is 'http'. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated."
+        )
+        .register(configRegistry, { defaultValueDescription: "see description", overrideBehavior: "not-allowed" }),
+    httpAllowedOrigins: optionalStringArray()
+        .describe(
+            "Hostnames (without scheme or port) the HTTP server accepts in the Origin header of incoming requests. Requests without an Origin header (non-browser clients) are always accepted. Only used when transport is 'http'. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated."
+        )
+        .register(configRegistry, { defaultValueDescription: "see description", overrideBehavior: "not-allowed" }),
     httpBodyLimit: z.coerce
         .number()
         .int()
@@ -345,6 +362,33 @@ const ServerConfigSchema = z.object({
         )
         .register(configRegistry, { overrideBehavior: "not-allowed" })
         .register(argMetadata, { deprecationReplacement: "timeoutMs" }),
+    readPreference: z
+        .enum(["primary", "primaryPreferred", "secondary", "secondaryPreferred", "nearest"])
+        .optional()
+        .describe(
+            "The read preference used for MongoDB connections. Defaults to 'secondaryPreferred' when unset. A readPreference set in the connection string takes precedence."
+        )
+        .register(configRegistry, { overrideBehavior: "not-allowed" }),
+    writeConcern: z
+        .union([
+            // An enum rather than a literal: the argument parser registers a union
+            // as a string option only when it has a string or enum member, and the
+            // transformed string member below does not count.
+            z.enum(["majority"]),
+            // Command line arguments and environment variables arrive as strings.
+            // Unacknowledged writes (w: 0) are rejected: the write tools report
+            // counts that the server only returns for acknowledged writes.
+            z
+                .string()
+                .regex(/^[1-9]\d*$/, "writeConcern must be 'majority' or a positive integer")
+                .transform(Number),
+            z.number().int().min(1, "writeConcern must be 'majority' or a positive integer"),
+        ])
+        .optional()
+        .describe(
+            "The write concern 'w' value used for MongoDB connections: 'majority' or the number of members (at least 1) that must acknowledge a write. Defaults to 'majority' when unset. A 'w' set in the connection string takes precedence."
+        )
+        .register(configRegistry, { overrideBehavior: "not-allowed" }),
     queryCountTimeoutMs: z.coerce
         .number()
         .int()
@@ -496,6 +540,16 @@ const ServerConfigSchema = z.object({
             "Features to expose on the monitoring server: health-check, metrics, and process-metrics. process-metrics exposes /metrics with Node.js process metrics (only used when transport is 'http' and monitoringServerHost/monitoringServerPort are set)."
         )
         .register(configRegistry, { overrideBehavior: "not-allowed" }),
+    monitoringServerAllowedHosts: optionalStringArray()
+        .describe(
+            "Hostnames (without port) the monitoring server accepts in the Host header of incoming requests, to protect against DNS rebinding attacks. For IPv6, include brackets (e.g. [::1]). Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Host header is not validated."
+        )
+        .register(configRegistry, { defaultValueDescription: "see description", overrideBehavior: "not-allowed" }),
+    monitoringServerAllowedOrigins: optionalStringArray()
+        .describe(
+            "Hostnames (without scheme or port) the monitoring server accepts in the Origin header of incoming requests. Requests without an Origin header are always accepted. Defaults to localhost, 127.0.0.1 and [::1] when bound to a loopback host; when bound to a non-loopback host and not set, the Origin header is not validated."
+        )
+        .register(configRegistry, { defaultValueDescription: "see description", overrideBehavior: "not-allowed" }),
 });
 
 /**

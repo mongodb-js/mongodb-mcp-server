@@ -142,10 +142,10 @@ export const ConnectionConfig = z
         dbRoleToExecute: z
             .object({
                 role: z.string().optional(),
-                type: DBRoleType.optional(),
+                type: DBRoleType.optional().describe("Optional; defaults to BUILT_IN. Pass CUSTOM for custom roles."),
             })
             .optional()
-            .describe("Database role. Defaults to {role: 'readWriteAnyDatabase', type: 'BUILT_IN'}."),
+            .describe("Database role to execute with. If omitted, the tool asks for the role name."),
         // AWS (S3, Kinesis, Lambda)
         aws: z
             .object({

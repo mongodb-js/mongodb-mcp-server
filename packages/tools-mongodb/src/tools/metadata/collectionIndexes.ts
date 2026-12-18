@@ -9,6 +9,8 @@ import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types"
 import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData, LogId } from "@mongodb-js/mcp-core";
 import { z } from "zod";
 import { isUnauthorizedError } from "../../helpers/isUnauthorizedError.js";
+import { bsonToJson } from "../../helpers/bsonToJson.js";
+import { Long } from "bson";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
 
 const CollectionIndexesOutputSchema = {
@@ -16,6 +18,13 @@ const CollectionIndexesOutputSchema = {
         z.object({
             name: z.string(),
             key: z.record(z.string(), z.unknown()).meta(ANY_ADDITIONAL_PROPERTIES),
+            unique: z.boolean().optional(),
+            sparse: z.boolean().optional(),
+            hidden: z.boolean().optional(),
+            expireAfterSeconds: z.number().optional(),
+            partialFilterExpression: z.record(z.string(), z.unknown()).meta(ANY_ADDITIONAL_PROPERTIES).optional(),
+            collation: z.record(z.string(), z.unknown()).meta(ANY_ADDITIONAL_PROPERTIES).optional(),
+            wildcardProjection: z.record(z.string(), z.unknown()).meta(ANY_ADDITIONAL_PROPERTIES).optional(),
         })
     ),
     searchIndexes: z.array(
@@ -36,10 +45,16 @@ export type CollectionIndexesOutput = z.infer<z.ZodObject<typeof CollectionIndex
 type SearchIndexStatus = CollectionIndexesOutput["searchIndexes"][number];
 type IndexStatus = CollectionIndexesOutput["classicIndexes"][number];
 
+// The service provider reads with `promoteLongs: false`, so int64 values arrive as `Long`.
+function unwrapLong(value: unknown): unknown {
+    return Long.isLong(value) ? value.toNumber() : value;
+}
+
 const CollectionIndexesArgsShapeVariants = connectionScopedArgsShape(CollOperationArgs);
 
 export class CollectionIndexesTool extends MongoDBToolBase {
     static toolName = "collection-indexes";
+    public title = "List Collection Indexes";
     public description = "Describe the indexes for a collection";
     public argsShape(): typeof CollectionIndexesArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(CollectionIndexesArgsShapeVariants);
@@ -59,10 +74,7 @@ export class CollectionIndexesTool extends MongoDBToolBase {
         const [classicIndexes, searchIndexes] = await Promise.all([
             (async (): Promise<IndexStatus[]> => {
                 const indexes = await provider.getIndexes(database, collection, operationOptions);
-                return indexes.map((index) => ({
-                    name: index.name as string,
-                    key: index.key as Record<string, unknown>,
-                }));
+                return this.extractClassicIndexDetails(indexes);
             })(),
             (async (): Promise<SearchIndexStatus[]> => {
                 if (!(await this.isSearchSupported(connectionId))) return [];
@@ -139,6 +151,35 @@ export class CollectionIndexesTool extends MongoDBToolBase {
         }
 
         return super.handleError(error, args);
+    }
+
+    /**
+     * Keeps the general index options and drops internal and type-specific fields, like `v` and
+     * text index weights, which are mostly noise for the agent.
+     **/
+    protected extractClassicIndexDetails(indexes: Record<string, unknown>[]): IndexStatus[] {
+        return indexes.map((index) => {
+            const details: IndexStatus = {
+                name: index["name"] as string,
+                key: index["key"] as Record<string, unknown>,
+            };
+            // Legacy index specs can store these flags as numbers, e.g. `sparse: 1`.
+            for (const flag of ["unique", "sparse", "hidden"] as const) {
+                if (index[flag] !== undefined) {
+                    details[flag] = Boolean(unwrapLong(index[flag]));
+                }
+            }
+            const expireAfterSeconds = unwrapLong(index["expireAfterSeconds"]);
+            if (typeof expireAfterSeconds === "number" && Number.isFinite(expireAfterSeconds)) {
+                details.expireAfterSeconds = expireAfterSeconds;
+            }
+            for (const option of ["partialFilterExpression", "collation", "wildcardProjection"] as const) {
+                if (index[option] !== undefined) {
+                    details[option] = bsonToJson(index[option] as Record<string, unknown>);
+                }
+            }
+            return details;
+        });
     }
 
     /**

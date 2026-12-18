@@ -54,6 +54,7 @@ function pickEvent(event: object): EventSummary {
 
 export class ListEventsTool extends AtlasToolBase {
     static toolName = "atlas-list-events";
+    public title = "List Atlas Project Events";
     public description =
         "List the activity feed (events) of an Atlas project: cluster changes, user and access changes, alerts, maintenance, and more. Filter by event type, cluster, or date range.";
     static operationType: OperationType = "read";

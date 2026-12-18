@@ -33,7 +33,7 @@ function makeFindTool(config: Partial<IMongoDBConfig>): TestTool {
         keychain: { redact: (value: unknown) => value } as never,
         connectionRegistry: {} as never,
         connectionErrorHandler: (() => ({ errorHandled: false, result: undefined })) as never,
-        exportsManager: { createJSONExport: vi.fn() },
+        exportsRegistry: { createJSONExport: vi.fn() },
         telemetry: { isTelemetryEnabled: () => false, emitEvents: vi.fn() } as unknown as ITelemetry,
         elicitation: createMockElicitation(),
         metrics: new MockMetrics(),
@@ -57,12 +57,16 @@ function makeTool(config: Partial<IMongoDBConfig>): (...values: unknown[]) => vo
 }
 
 const jsProjection = { computed: { $function: { body: "function() { return 1; }", args: [], lang: "js" } } };
+const internalJsProjection = {
+    computed: { $_internalJsEmit: { this: "$$ROOT", eval: "function () { emit('k', 1); }" } },
+};
 
 describe("assertMqlIsAllowed", () => {
     describe("with disableServerSideJs enabled", () => {
         it("rejects a server-side JS operator found in any of the passed fragments", () => {
             const assert = makeTool({ disableServerSideJs: true });
             expect(() => assert({ age: { $gt: 8 } }, jsProjection)).toThrow(/\$function/);
+            expect(() => assert({ age: { $gt: 8 } }, internalJsProjection)).toThrow(/\$_internalJsEmit/);
         });
 
         it("does not reject when no fragment contains a server-side JS operator", () => {

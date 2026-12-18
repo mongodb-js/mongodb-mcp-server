@@ -20,6 +20,7 @@ const CollectionStorageSizeArgsShapeVariants = connectionScopedArgsShape(CollOpe
 
 export class CollectionStorageSizeTool extends MongoDBToolBase {
     static toolName = "collection-storage-size";
+    public title = "Get Collection Storage Size";
     public description = "Gets the size of the collection";
     public argsShape(): typeof CollectionStorageSizeArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(CollectionStorageSizeArgsShapeVariants);

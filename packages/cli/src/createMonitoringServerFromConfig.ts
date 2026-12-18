@@ -41,6 +41,8 @@ export function createMonitoringServerFromConfig({
                 host,
                 port,
                 dangerousHostBinding: config.dangerousHostBinding,
+                allowedHosts: config.monitoringServerAllowedHosts,
+                allowedOrigins: config.monitoringServerAllowedOrigins,
             },
             features: config.monitoringServerFeatures,
         },

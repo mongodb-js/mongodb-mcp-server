@@ -100,6 +100,8 @@ export class ApiClient {
     // (undocumented)
     getAccessHistoryProcess(options: FetchOptions<operations["getGroupDbAccessHistoryProcess"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
     // (undocumented)
+    getAccessListEntry(options: FetchOptions<operations["getGroupAccessListEntry"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["NetworkPermissionEntry"]>;
+    // (undocumented)
     getAccountDetails(options: FetchOptions<operations["getGroupStreamAccountDetails"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["AccountDetails"]>;
     // (undocumented)
     getCluster(options: FetchOptions<operations["getGroupCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ClusterDescription20240805"]>;
@@ -561,14 +563,14 @@ export class EventCache<T extends TelemetryBaseEvent = TelemetryBaseEvent> {
 // @public (undocumented)
 export type EventMap<T> = Record<keyof T, any[]>;
 
-// @public (undocumented)
+// @public
 export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
     // (undocumented)
     get availableExports(): AvailableExport[];
     // (undocumented)
     close(): Promise<void>;
     // (undocumented)
-    createJSONExport(input: CreateJSONExportParams): Promise<AvailableExport>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
     // (undocumented)
     protected init(): void;
     // (undocumented)
@@ -582,6 +584,10 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         content: string;
         docsTransformed: number;
     }>;
+    view(input?: {
+        scope?: string;
+        owned?: boolean;
+    }): ExportsRegistry;
 }
 
 // @public (undocumented)
@@ -598,6 +604,18 @@ export type ExportsManagerOptions = {
     exportTimeoutMs: number;
     exportCleanupIntervalMs: number;
 };
+
+// @public
+export interface ExportsRegistry {
+    readonly availableExports: AvailableExport[];
+    close(): Promise<void>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
+    readonly events: Pick<EventEmitter<ExportsManagerEvents>, "on" | "off" | "once">;
+    readExport(exportName: string): Promise<{
+        content: string;
+        docsTransformed: number;
+    }>;
+}
 
 // @public
 export function getRandomUUID(): string;
@@ -843,6 +861,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
     isEnabled(): boolean;
     // (undocumented)
     protected isFeatureEnabled(feature: PreviewFeature_2): boolean;
+    protected isToolDisabledByName(toolName: string): boolean;
     readonly name: string;
     normalizeRawArgs(args: Record<string, unknown>): Record<string, unknown>;
     readonly operationType: OperationType;
@@ -855,6 +874,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
         result: CallToolResult;
     }): TelemetryToolMetadata_2 | Promise<TelemetryToolMetadata_2>;
     protected readonly server: TServer;
+    title?: string;
     protected get toolMeta(): Record<string, unknown>;
     protected readonly transportRequest?: TransportRequestContext;
     // (undocumented)

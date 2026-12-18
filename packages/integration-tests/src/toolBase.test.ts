@@ -2,7 +2,7 @@ import type { Mock } from "vitest";
 import { describe, it, expect, vi, beforeEach, type MockedFunction } from "vitest";
 import type { ZodRawShape } from "zod";
 import type { ToolExecutionContext } from "@mongodb-js/mcp-types";
-import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/server";
+import type { CallToolResult, StandardSchemaWithJSON, ToolAnnotations } from "@modelcontextprotocol/server";
 
 /**
  * The callback shape `ToolBase.register` passes to `McpServer.registerTool` in
@@ -867,8 +867,20 @@ describe("ToolBase", () => {
         });
     });
 
+    describe("annotations.title", () => {
+        it("falls back to the tool name when no title is set", () => {
+            expect(testTool.title).toBeUndefined();
+            expect(testTool.annotations.title).toBe(testTool.name);
+        });
+
+        it("uses the tool's title when set", () => {
+            testTool.title = "Test Tool";
+            expect(testTool.annotations.title).toBe("Test Tool");
+        });
+    });
+
     describe("strict argument validation", () => {
-        function registeredInputSchema(tool: ToolBase): { safeParse: (value: unknown) => { success: boolean } } {
+        function registeredInputSchema(tool: ToolBase): StandardSchemaWithJSON {
             let inputSchema: unknown;
             (mockServer.mcpServer as unknown as { registerTool: unknown }).registerTool = (
                 _name: string,
@@ -878,34 +890,47 @@ describe("ToolBase", () => {
                 return { enabled: true, disable: vi.fn(), enable: vi.fn() };
             };
             tool.register();
-            return inputSchema as { safeParse: (value: unknown) => { success: boolean } };
+            return inputSchema as StandardSchemaWithJSON;
         }
 
-        it("rejects an unrecognized argument name instead of silently dropping it", () => {
+        async function isValid(schema: StandardSchemaWithJSON, value: unknown): Promise<boolean> {
+            const result = await schema["~standard"].validate(value);
+            return result.issues === undefined;
+        }
+
+        it("rejects an unrecognized argument name instead of silently dropping it", async () => {
             const schema = registeredInputSchema(testTool);
 
             // register() must hand the SDK a built schema (not a raw shape) so unknown keys are rejected
-            expect(typeof schema.safeParse).toBe("function");
-            expect(schema.safeParse({ param1: "ok" }).success).toBe(true);
-            expect(schema.safeParse({ param1: "ok", param3: "typo" }).success).toBe(false);
+            expect(typeof schema["~standard"].validate).toBe("function");
+            expect(await isValid(schema, { param1: "ok" })).toBe(true);
+            expect(await isValid(schema, { param1: "ok", param3: "typo" })).toBe(false);
         });
 
-        it("rejects unknown arguments for tools with no declared parameters", () => {
+        it("rejects unknown arguments for tools with no declared parameters", async () => {
             const noArgTool = new ErrorTool({ server: mockServer });
             const schema = registeredInputSchema(noArgTool);
 
-            expect(typeof schema.safeParse).toBe("function");
-            expect(schema.safeParse({}).success).toBe(true);
-            expect(schema.safeParse({ bogus: 1 }).success).toBe(false);
+            expect(typeof schema["~standard"].validate).toBe("function");
+            expect(await isValid(schema, {})).toBe(true);
+            expect(await isValid(schema, { bogus: 1 })).toBe(false);
+        });
+
+        it("emits a strict JSON Schema without a $schema dialect key", () => {
+            const jsonSchema = registeredInputSchema(testTool)["~standard"].jsonSchema.input({
+                target: "draft-2020-12",
+            });
+
+            expect(jsonSchema).not.toHaveProperty("$schema");
+            expect(jsonSchema.additionalProperties).toBe(false);
+            expect(jsonSchema.properties).toHaveProperty("param1");
         });
     });
 
     describe("static argsShape/outputSchema", () => {
-        type CapturedSchema = {
-            safeParseAsync: (value: unknown) => Promise<{ success: boolean; error?: { issues: unknown[] } }>;
-        };
-
-        function register<T extends ToolBase>(tool: T): { inputSchema: CapturedSchema; outputSchema: unknown } {
+        function register<T extends ToolBase>(
+            tool: T
+        ): { inputSchema: StandardSchemaWithJSON; outputSchema: StandardSchemaWithJSON | undefined } {
             let captured: { inputSchema?: unknown; outputSchema?: unknown } = {};
             (mockServer.mcpServer as unknown as { registerTool: unknown }).registerTool = (
                 _name: string,
@@ -915,7 +940,10 @@ describe("ToolBase", () => {
                 return { enabled: true, disable: vi.fn(), enable: vi.fn() };
             };
             tool.register();
-            return { inputSchema: captured.inputSchema as CapturedSchema, outputSchema: captured.outputSchema };
+            return {
+                inputSchema: captured.inputSchema as StandardSchemaWithJSON,
+                outputSchema: captured.outputSchema as StandardSchemaWithJSON | undefined,
+            };
         }
 
         function newTestTool(): TestTool {
@@ -945,14 +973,14 @@ describe("ToolBase", () => {
             // reflecting its own input, with no cross-talk.
             const schema = register(newTestTool()).inputSchema;
             const [wrongType, unknownKey] = await Promise.all([
-                schema.safeParseAsync({ param1: 123 }),
-                schema.safeParseAsync({ param1: "ok", bogus: 1 }),
+                schema["~standard"].validate({ param1: 123 }),
+                schema["~standard"].validate({ param1: "ok", bogus: 1 }),
             ]);
 
-            expect(wrongType.success).toBe(false);
-            expect(unknownKey.success).toBe(false);
-            expect(JSON.stringify(wrongType.error?.issues)).toContain("param1");
-            expect(JSON.stringify(unknownKey.error?.issues)).toContain("bogus");
+            expect(wrongType.issues).toBeDefined();
+            expect(unknownKey.issues).toBeDefined();
+            expect(JSON.stringify(wrongType.issues)).toContain("param1");
+            expect(JSON.stringify(unknownKey.issues)).toContain("bogus");
         });
 
         it("does not mutate the shared shape in place across registrations", () => {
@@ -960,6 +988,15 @@ describe("ToolBase", () => {
             const t = newTestTool();
             register(t);
             expect(Object.keys(t.argsShape()).sort()).toEqual(["param1", "param2"]);
+        });
+
+        it("emits the output JSON Schema without a $schema dialect key", () => {
+            const { outputSchema } = register(newToolWithOutput());
+            expectDefined(outputSchema);
+
+            const jsonSchema = outputSchema["~standard"].jsonSchema.output({ target: "draft-2020-12" });
+            expect(jsonSchema).not.toHaveProperty("$schema");
+            expect(jsonSchema.type).toBe("object");
         });
     });
 });

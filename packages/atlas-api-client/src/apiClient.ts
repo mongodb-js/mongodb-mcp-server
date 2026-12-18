@@ -410,6 +410,20 @@ export class ApiClient {
         }
     }
 
+    async getAccessListEntry(
+        options: FetchOptions<operations["getGroupAccessListEntry"]>,
+        context?: ApiClientRequestContext
+    ): Promise<components["schemas"]["NetworkPermissionEntry"]> {
+        const { data, error, response } = await this.client.GET(
+            "/api/atlas/v2/groups/{groupId}/accessList/{entryValue}",
+            this.applyRequestContext(options, context)
+        );
+        if (error) {
+            throw ApiClientError.fromError({ response, error });
+        }
+        return data;
+    }
+
     async listAlerts(
         options: FetchOptions<operations["listGroupAlerts"]>,
         context?: ApiClientRequestContext

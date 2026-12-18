@@ -68,6 +68,7 @@ const GetClusterLogsOutputSchema = {
 
 export class GetClusterLogsTool extends AtlasToolBase {
     static toolName = "atlas-get-cluster-logs";
+    public title = "Get Atlas Cluster Logs";
     public description =
         "Download and search a dedicated Atlas cluster's mongod/mongos or audit log for a time window. Returns the most recent matching lines, filtered by severity, component or text. Use it to investigate errors, slow operations or crashes. Doesn't need a database connection; for a quick look at the connected node's latest entries, mongodb-logs is enough.";
     static operationType: OperationType = "read";

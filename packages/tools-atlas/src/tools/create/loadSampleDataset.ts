@@ -35,6 +35,7 @@ export type LoadSampleDatasetOutput = z.infer<z.ZodObject<typeof LoadSampleDatas
 
 export class LoadSampleDatasetTool extends AtlasToolBase {
     static toolName = "atlas-load-sample-dataset";
+    public title = "Load Atlas Sample Dataset";
     public description =
         "Load a MongoDB sample dataset into an Atlas cluster, or check the status of a previously-initiated load. " +
         "To start a new load, provide `clusterName` — the load runs asynchronously and the response includes a " +

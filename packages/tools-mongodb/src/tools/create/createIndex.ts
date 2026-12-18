@@ -232,6 +232,7 @@ const CreateIndexArgsShapeVariants = connectionScopedArgsShape({
 
 export class CreateIndexTool extends MongoDBToolBase {
     static toolName = "create-index";
+    public title = "Create Index";
     public description = "Create an index for a collection";
     public argsShape(): typeof CreateIndexArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(CreateIndexArgsShapeVariants);

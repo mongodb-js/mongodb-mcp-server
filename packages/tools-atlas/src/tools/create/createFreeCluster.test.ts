@@ -13,6 +13,7 @@ describe("CreateFreeClusterTool", () => {
         supportsCurrentIpLookup: boolean;
         createCluster: ReturnType<typeof vi.fn>;
         getIpInfo: ReturnType<typeof vi.fn>;
+        getAccessListEntry: ReturnType<typeof vi.fn>;
         createAccessListEntry: ReturnType<typeof vi.fn>;
         logger: ICompositeLogger;
     };
@@ -36,6 +37,12 @@ describe("CreateFreeClusterTool", () => {
             supportsCurrentIpLookup: true,
             createCluster: vi.fn().mockResolvedValue({}),
             getIpInfo: vi.fn().mockResolvedValue({ currentIpv4Address: "127.0.0.1" }),
+            getAccessListEntry: vi.fn().mockRejectedValue(
+                ApiClientError.fromError({
+                    response: { status: 404, statusText: "Not Found" } as Response,
+                    error: { message: "Not Found" } as never,
+                })
+            ),
             createAccessListEntry: vi.fn().mockResolvedValue({}),
             logger: mockLogger,
         };
@@ -77,12 +84,7 @@ describe("CreateFreeClusterTool", () => {
     });
 
     it("does not mention the access list when the current IP is already present", async () => {
-        mockApiClient.createAccessListEntry.mockRejectedValue(
-            ApiClientError.fromError({
-                response: { status: 409, statusText: "Conflict" } as Response,
-                error: { message: "Conflict" } as never,
-            })
-        );
+        mockApiClient.getAccessListEntry.mockResolvedValue({ groupId: "proj1", ipAddress: "127.0.0.1" });
 
         const result = await exec();
 

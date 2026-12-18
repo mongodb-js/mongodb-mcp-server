@@ -27,6 +27,7 @@ import { McpHttpHandler } from '@modelcontextprotocol/server';
 import { McpServer } from '@modelcontextprotocol/server';
 import { MongoClient } from 'mongodb';
 import { NodeDriverServiceProvider } from '@mongosh/service-provider-node-driver';
+import { ReadPreferenceMode } from 'mongodb';
 import type { ReadResourceCallback } from '@modelcontextprotocol/server';
 import { Registry } from 'prom-client';
 import type { RequestMeta } from '@modelcontextprotocol/server';
@@ -36,6 +37,7 @@ import type { ServerContext } from '@modelcontextprotocol/server';
 import { NodeStreamableHTTPServerTransport as StreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import { ToolAnnotations } from '@modelcontextprotocol/server';
 import type { Transport } from '@modelcontextprotocol/server';
+import { WriteConcernSettings } from 'mongodb';
 import { z } from 'zod';
 import { ZodRawShape } from 'zod';
 
@@ -121,6 +123,8 @@ export class ApiClient {
     getAccessHistoryCluster(options: FetchOptions<operations["getGroupDbAccessHistoryCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
     // (undocumented)
     getAccessHistoryProcess(options: FetchOptions<operations["getGroupDbAccessHistoryProcess"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
+    // (undocumented)
+    getAccessListEntry(options: FetchOptions<operations["getGroupAccessListEntry"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["NetworkPermissionEntry"]>;
     // (undocumented)
     getAccountDetails(options: FetchOptions<operations["getGroupStreamAccountDetails"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["AccountDetails"]>;
     // (undocumented)
@@ -349,8 +353,9 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
     readonly connectionRegistry: ConnectionRegistry;
     // (undocumented)
     readonly elicitation: Elicitation;
-    // (undocumented)
-    readonly exportsManager: ExportsManager;
+    // @deprecated (undocumented)
+    get exportsManager(): ExportsRegistry;
+    readonly exportsRegistry: ExportsRegistry;
     // (undocumented)
     isToolCategoryAvailable(name: ToolCategory): boolean;
     // (undocumented)
@@ -383,38 +388,30 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
 }
 
 // @public (undocumented)
-export interface CliServerOptions<TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions> {
-    // (undocumented)
-    apiClient: ApiClient;
-    // (undocumented)
-    atlasLocalClient?: Client;
+export type CliServerOptions<TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions> = {
     config: UserConfig;
-    // (undocumented)
-    connectionErrorHandler: ConnectionErrorHandler;
-    // (undocumented)
-    connectionRegistry: ConnectionRegistry;
-    // (undocumented)
-    elicitation: Elicitation;
-    // (undocumented)
-    exportsManager: ExportsManager;
-    // (undocumented)
-    keychain: Keychain;
-    // (undocumented)
     logger: CompositeLogger;
-    // (undocumented)
+    keychain: Keychain;
+    connectionRegistry: ConnectionRegistry;
+    apiClient: ApiClient;
+    connectionErrorHandler: ConnectionErrorHandler;
+    atlasLocalClient?: Client;
     mcpServer: McpServer;
-    // (undocumented)
-    metrics: IMetrics<TMetrics>;
-    readonly resources?: ResourceRegistry;
-    // (undocumented)
-    readonly serverMetadata: ServerMetadata;
-    // (undocumented)
     telemetry: AtlasTelemetry;
-    tools?: ToolRegistry;
-    transportRequest?: TransportRequestContext;
-    // (undocumented)
+    elicitation: Elicitation;
     uiRegistry?: IUIRegistry;
-}
+    metrics: IMetrics<TMetrics>;
+    transportRequest?: TransportRequestContext;
+    tools?: ToolRegistry;
+    readonly resources?: ResourceRegistry;
+    readonly serverMetadata: ServerMetadata;
+} & ({
+    exportsRegistry: ExportsRegistry;
+    exportsManager?: never;
+} | {
+    exportsRegistry?: never;
+    exportsManager: ExportsRegistry | ExportsManager;
+});
 
 // @public (undocumented)
 export class CompositeLogger extends LoggerBase {
@@ -680,14 +677,14 @@ export class ExportedData {
     register(server: CliServer): void;
 }
 
-// @public (undocumented)
+// @public
 export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
     // (undocumented)
     get availableExports(): AvailableExport[];
     // (undocumented)
     close(): Promise<void>;
     // (undocumented)
-    createJSONExport(input: CreateJSONExportParams): Promise<AvailableExport>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
     // (undocumented)
     protected init(): void;
     // (undocumented)
@@ -697,6 +694,22 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         sessionId?: string;
     }): ExportsManager;
     // (undocumented)
+    readExport(exportName: string): Promise<{
+        content: string;
+        docsTransformed: number;
+    }>;
+    view(input?: {
+        scope?: string;
+        owned?: boolean;
+    }): ExportsRegistry;
+}
+
+// @public
+export interface ExportsRegistry {
+    readonly availableExports: AvailableExport[];
+    close(): Promise<void>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
+    readonly events: Pick<EventEmitter<ExportsManagerEvents>, "on" | "off" | "once">;
     readExport(exportName: string): Promise<{
         content: string;
         docsTransformed: number;
@@ -784,6 +797,8 @@ export class MCPConnectionManager extends ConnectionManager {
     close(): Promise<void>;
     connect(settings: ConnectionSettings): Promise<AnyConnectionState>;
     disconnect(): Promise<ConnectionStateDisconnected | ConnectionStateErrored>;
+    protected readonly readPreference: ReadPreferenceMode | undefined;
+    protected readonly writeConcern: WriteConcernSettings | undefined;
 }
 
 // @public
@@ -863,6 +878,8 @@ export type MonitoringServerOptions<TMetrics extends DefaultMetricDefinitions = 
             host: string;
             port: number;
             dangerousHostBinding?: boolean;
+            allowedHosts?: string[];
+            allowedOrigins?: string[];
         };
         features: MonitoringServerFeature_2[];
         version?: string;
@@ -1057,6 +1074,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
     isEnabled(): boolean;
     // (undocumented)
     protected isFeatureEnabled(feature: PreviewFeature): boolean;
+    protected isToolDisabledByName(toolName: string): boolean;
     readonly name: string;
     normalizeRawArgs(args: Record<string, unknown>): Record<string, unknown>;
     readonly operationType: OperationType;
@@ -1069,6 +1087,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
         result: CallToolResult;
     }): TelemetryToolMetadata | Promise<TelemetryToolMetadata>;
     protected readonly server: TServer;
+    title?: string;
     protected get toolMeta(): Record<string, unknown>;
     protected readonly transportRequest?: TransportRequestContext;
     // (undocumented)
@@ -1177,6 +1196,8 @@ export const UserConfigSchema: z.ZodObject<{
     httpHost: z.ZodDefault<z.ZodString>;
     httpHeaders: z.ZodDefault<z.ZodObject<{}, z.core.$catchall<z.ZodString>>>;
     dangerousHostBinding: z.ZodDefault<z.ZodPreprocess<z.ZodBoolean, unknown>>;
+    httpAllowedHosts: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
+    httpAllowedOrigins: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
     httpBodyLimit: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     maxActiveConnections: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     connectionIdleTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
@@ -1194,6 +1215,16 @@ export const UserConfigSchema: z.ZodObject<{
     maxDocumentsPerQuery: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     timeoutMs: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
     maxTimeMS: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
+    readPreference: z.ZodOptional<z.ZodEnum<{
+        primary: "primary";
+        primaryPreferred: "primaryPreferred";
+        secondary: "secondary";
+        secondaryPreferred: "secondaryPreferred";
+        nearest: "nearest";
+    }>>;
+    writeConcern: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
+        majority: "majority";
+    }>, z.ZodPipe<z.ZodString, z.ZodTransform<number, string>>, z.ZodNumber]>>;
     queryCountTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     queryCountMaxTimeMsCap: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
     aggregationCountTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
@@ -1222,6 +1253,8 @@ export const UserConfigSchema: z.ZodObject<{
         metrics: "metrics";
         "process-metrics": "process-metrics";
     }>>, string | string[] | undefined>>;
+    monitoringServerAllowedHosts: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
+    monitoringServerAllowedOrigins: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
     gssapiHostName: z.ZodOptional<z.ZodString>;
     sslFIPSMode: z.ZodOptional<z.ZodBoolean>;
     ssl: z.ZodOptional<z.ZodBoolean>;

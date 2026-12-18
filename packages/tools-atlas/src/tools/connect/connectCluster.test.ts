@@ -1,10 +1,11 @@
 import { createMockLogger, type MockLogger } from "@mongodb-js/mcp-test-utils";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ConnectClusterTool } from "./connectCluster.js";
+import { ACCESS_LIST_ADDED_NOTE } from "../../helpers/accessListUtils.js";
 import type { IAtlasConfig } from "../../atlasTool.js";
 import type { ITelemetry, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { CompositeLogger } from "@mongodb-js/mcp-core";
-import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
+import { ApiClientError, type ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import type { AtlasClusterConnectionInfo } from "@mongodb-js/mcp-types";
 import {
     MCPConnectionStore,
@@ -309,6 +310,107 @@ describe("ConnectClusterTool", () => {
 
             expect(second.structuredContent?.connectionId).not.toBe(first.structuredContent?.connectionId);
             expect(mockApiClient.createDatabaseUser).toHaveBeenCalledTimes(2);
+        });
+
+        describe("IP access list", () => {
+            const request = (): ToolExecutionContext<IAtlasConfig> => ({
+                request: { signal: new AbortController().signal },
+            });
+
+            // The api client the tool sees is a copy of mockApiClient, so the
+            // lookup mock is attached to both to stay inspectable from the test.
+            let getAccessListEntry: ReturnType<typeof vi.fn>;
+
+            beforeEach(() => {
+                getAccessListEntry = vi.fn().mockRejectedValue(
+                    ApiClientError.fromError({
+                        response: { status: 404, statusText: "Not Found" } as Response,
+                        error: { message: "Not Found" } as never,
+                    })
+                );
+                mockApiClient.getAccessListEntry = getAccessListEntry;
+                Object.assign(mockSession.apiClient as object, {
+                    supportsCurrentIpLookup: true,
+                    getAccessListEntry,
+                });
+            });
+
+            const accessListEntry = (): { ipAddress: string; deleteAfterDate?: string } =>
+                (
+                    mockApiClient.createAccessListEntry!.mock.calls[0]?.[0] as {
+                        body: { ipAddress: string; deleteAfterDate?: string }[];
+                    }
+                ).body[0]!;
+            const temporaryUser = (): { deleteAfterDate: string } =>
+                (mockApiClient.createDatabaseUser!.mock.calls[0]?.[0] as { body: { deleteAfterDate: string } }).body;
+
+            it("adds a temporary entry for the current IP that expires with the temporary user", async () => {
+                const before = Date.now();
+                const result = await tool["execute"](args, request());
+
+                expect(mockApiClient.createAccessListEntry).toHaveBeenCalledTimes(1);
+                expect(result.structuredContent?.addedCurrentIp).toBe(true);
+                expect(result.content).toContainEqual({ type: "text", text: ACCESS_LIST_ADDED_NOTE });
+
+                const { ipAddress, deleteAfterDate } = accessListEntry();
+                expect(ipAddress).toBe("1.2.3.4");
+                const expiry = Date.parse(deleteAfterDate ?? "");
+                expect(expiry).toBeGreaterThanOrEqual(before + 14_400_000);
+                expect(Math.abs(expiry - Date.parse(temporaryUser().deleteAfterDate))).toBeLessThan(1_000);
+            });
+
+            it("adds a temporary entry when reusing an existing connection", async () => {
+                await tool["execute"](args, request());
+                mockApiClient.createAccessListEntry!.mockClear();
+                await tool["execute"](args, request());
+
+                expect(mockApiClient.createAccessListEntry).toHaveBeenCalledTimes(1);
+                expect(accessListEntry().deleteAfterDate).toBeDefined();
+            });
+
+            it("extends the entry another connection in the same project created when it would expire first", async () => {
+                // Connecting to a second cluster in the project finds the entry
+                // the first connection created, which expires before the new
+                // temporary user does.
+                getAccessListEntry.mockResolvedValue({
+                    groupId: "proj1",
+                    ipAddress: "1.2.3.4",
+                    comment: "Added by MongoDB MCP Server to enable tool access",
+                    deleteAfterDate: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+                });
+
+                const result = await tool["execute"](args, request());
+
+                expect(mockApiClient.createAccessListEntry).toHaveBeenCalledTimes(1);
+                expect(
+                    Math.abs(
+                        Date.parse(accessListEntry().deleteAfterDate ?? "") -
+                            Date.parse(temporaryUser().deleteAfterDate)
+                    )
+                ).toBeLessThan(1_000);
+                // The IP was already listed, so nothing new was added.
+                expect(result.structuredContent?.addedCurrentIp).toBe(false);
+                expect(result.content).not.toContainEqual({ type: "text", text: ACCESS_LIST_ADDED_NOTE });
+            });
+
+            it("leaves a permanent entry for the current IP untouched", async () => {
+                getAccessListEntry.mockResolvedValue({ groupId: "proj1", ipAddress: "1.2.3.4", comment: "office" });
+
+                const result = await tool["execute"](args, request());
+
+                expect(mockApiClient.createAccessListEntry).not.toHaveBeenCalled();
+                expect(result.structuredContent?.addedCurrentIp).toBe(false);
+            });
+
+            it("still adds the current IP in readOnly mode so the temporary user can connect", async () => {
+                (mockSession.config as { readOnly: boolean }).readOnly = true;
+
+                const result = await tool["execute"](args, request());
+
+                expect(mockApiClient.createAccessListEntry).toHaveBeenCalledTimes(1);
+                expect(accessListEntry().deleteAfterDate).toBeDefined();
+                expect(result.structuredContent?.addedCurrentIp).toBe(true);
+            });
         });
     });
 

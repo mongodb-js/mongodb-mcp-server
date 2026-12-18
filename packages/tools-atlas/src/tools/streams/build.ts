@@ -57,6 +57,8 @@ interface FieldSchema {
     description: string;
     /** True for credentials the agent must never collect from the user in chat. */
     secret?: boolean;
+    /** Fixed choices; the client renders these as a picker instead of free text. */
+    enum?: readonly string[];
 }
 
 const asString = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -98,10 +100,28 @@ const KAFKA_FIELDS = {
     },
 } as const satisfies Record<string, FieldSchema>;
 
+// The only built-in roles Streams authorizes for Cluster connections'
+// dbRoleToExecute; the backend's access validator rejects every other
+// built-in role regardless of the caller's privileges.
+const STREAMS_BUILTIN_CLUSTER_ROLES = ["atlasAdmin", "readAnyDatabase", "readWriteAnyDatabase"] as const;
+
+// The picker value that means "the user wants a CUSTOM role": choosing it
+// asks a second round for the role name.
+const STREAMS_CLUSTER_CUSTOM_SENTINEL = "CUSTOM";
+
 const CLUSTER_FIELDS = {
     clusterName: {
         title: "Cluster Name",
         description: "Name of an Atlas cluster in this project (use `atlas-list-clusters` to see available clusters)",
+    },
+    dbRole: {
+        title: "Database Role",
+        description: "Built-in role to execute with, or pick CUSTOM to enter a custom role name.",
+        enum: [...STREAMS_BUILTIN_CLUSTER_ROLES, STREAMS_CLUSTER_CUSTOM_SENTINEL],
+    },
+    dbRoleCustom: {
+        title: "Database Role",
+        description: "Custom role name to execute with (must exist in this Atlas project; applied as type CUSTOM).",
     },
 } as const satisfies Record<string, FieldSchema>;
 
@@ -345,6 +365,7 @@ export class StreamsBuildTool extends StreamsToolBase {
     static toolName = "atlas-streams-build";
     static operationType: OperationType = "create";
 
+    public title = "Create Atlas Stream Processing Resources";
     public description =
         "Create Atlas Stream Processing resources. " +
         "Use this tool for 'set up a Kafka pipeline', 'create a workspace', 'add a connection', or 'deploy a processor'. " +
@@ -716,14 +737,55 @@ export class StreamsBuildTool extends StreamsToolBase {
         config: Record<string, unknown>,
         request: ToolRequest<IAtlasConfig>
     ): CallToolResult | InputRequiredResult | null {
+        // The role is a privilege grant, so it is never defaulted; it is
+        // elicited like any other missing field. The form offers the three
+        // built-ins plus a CUSTOM sentinel, which asks a second round for the
+        // role name. Round 2 is read first and is self-contained, because a
+        // retry carries only the latest round's answers.
+        const customRole = this.server.elicitation.readInput(
+            request.inputResponses,
+            StreamsBuildTool.CLUSTER_CUSTOM_ROLE_KEY
+        );
+        if (customRole?.accepted === false) {
+            throw new ConfirmationDeclinedError(
+                "Cannot create Cluster connection — the user declined to provide the custom role name. " +
+                    "Do not ask for it in chat; they can create the connection in the Atlas UI or a client that supports elicitation."
+            );
+        }
+        if (customRole) {
+            StreamsBuildTool.applyClusterFields(customRole.fields, config);
+        }
+
+        const dbRoleToExecute = config.dbRoleToExecute as { role?: unknown; type?: unknown } | undefined;
+        const hasDbRole = typeof dbRoleToExecute?.role === "string" && dbRoleToExecute.role.length > 0;
+
+        // Round-1 retry that picked the CUSTOM sentinel: ask for the role name.
+        const elicited = this.server.elicitation.readInput(request.inputResponses, StreamsBuildTool.ELICIT_INPUT_KEY);
+        if (elicited?.accepted && elicited.fields.dbRole === StreamsBuildTool.CLUSTER_CUSTOM_SENTINEL && !customRole) {
+            if (asString(elicited.fields.clusterName)) config.clusterName = elicited.fields.clusterName;
+            return this.elicitOrReportMissing({
+                connectionType: "Cluster",
+                config,
+                missingFields: StreamsBuildTool.collectMissingFields([
+                    { key: "clusterName", present: !!config.clusterName, schema: CLUSTER_FIELDS.clusterName },
+                    { key: "dbRoleCustom", present: false, schema: CLUSTER_FIELDS.dbRoleCustom },
+                ]),
+                request,
+                key: StreamsBuildTool.CLUSTER_CUSTOM_ROLE_KEY,
+                contextFields: config.clusterName
+                    ? [{ key: "clusterName", ...CLUSTER_FIELDS.clusterName, default: asString(config.clusterName) }]
+                    : [],
+                applyFields: StreamsBuildTool.applyClusterFields,
+            });
+        }
+
+        // The elicited role must be described honestly: when the caller already
+        // typed the role as CUSTOM, the answer is applied as a custom role.
+        const dbRoleField = dbRoleToExecute?.type === "CUSTOM" ? CLUSTER_FIELDS.dbRoleCustom : CLUSTER_FIELDS.dbRole;
         const missingFields = StreamsBuildTool.collectMissingFields([
             { key: "clusterName", present: !!config.clusterName, schema: CLUSTER_FIELDS.clusterName },
+            { key: "dbRole", present: hasDbRole, schema: dbRoleField },
         ]);
-
-        // dbRoleToExecute is a config choice, not user-specific data — safe to default
-        if (!config.dbRoleToExecute) {
-            config.dbRoleToExecute = { role: "readWriteAnyDatabase", type: "BUILT_IN" };
-        }
 
         if (missingFields.length === 0) {
             return null;
@@ -736,6 +798,12 @@ export class StreamsBuildTool extends StreamsToolBase {
             request,
             applyFields: (fields, cfg) => {
                 if (fields.clusterName) cfg.clusterName = fields.clusterName;
+                if (fields.dbRole && fields.dbRole !== StreamsBuildTool.CLUSTER_CUSTOM_SENTINEL) {
+                    // Complete a partially-filled dbRoleToExecute without
+                    // silently changing an explicit CUSTOM type.
+                    const type = dbRoleToExecute?.type === "CUSTOM" ? "CUSTOM" : "BUILT_IN";
+                    cfg.dbRoleToExecute = { role: fields.dbRole, type };
+                }
             },
         });
     }
@@ -1128,6 +1196,21 @@ export class StreamsBuildTool extends StreamsToolBase {
     /** Kafka round 1 uses ELICIT_INPUT_KEY (mechanism); round 2 asks for mechanism-specific credentials. */
     private static readonly KAFKA_CREDENTIALS_KEY = "kafka-credentials";
 
+    /** Cluster round 1 offers built-ins plus the CUSTOM sentinel; round 2 asks for the custom role name. */
+    private static readonly CLUSTER_CUSTOM_ROLE_KEY = "cluster-custom-role";
+    private static readonly CLUSTER_CUSTOM_SENTINEL = STREAMS_CLUSTER_CUSTOM_SENTINEL;
+
+    /** Applies Cluster connection answers: the role name arrives as a built-in choice, a sentinel, or a custom name. */
+    private static applyClusterFields(this: void, fields: Record<string, string>, cfg: Record<string, unknown>): void {
+        if (fields.clusterName) cfg.clusterName = fields.clusterName;
+        if (fields.dbRole && fields.dbRole !== STREAMS_CLUSTER_CUSTOM_SENTINEL) {
+            cfg.dbRoleToExecute = { role: fields.dbRole, type: "BUILT_IN" };
+        }
+        if (fields.dbRoleCustom) {
+            cfg.dbRoleToExecute = { role: fields.dbRoleCustom, type: "CUSTOM" };
+        }
+    }
+
     private elicitOrReportMissing({
         connectionType,
         config,
@@ -1235,13 +1318,17 @@ export class StreamsBuildTool extends StreamsToolBase {
     }
 
     private static buildElicitationSchema(_connectionType: string, missingFields: MissingField[]): ElicitRequestSchema {
-        const properties: Record<string, { type: "string"; title: string; description: string; default?: string }> = {};
+        const properties: Record<
+            string,
+            { type: "string"; title: string; description: string; default?: string; enum?: string[] }
+        > = {};
         for (const field of missingFields) {
             properties[field.key] = {
                 type: "string" as const,
                 title: field.title,
                 description: field.description,
                 ...(field.default !== undefined && { default: field.default }),
+                ...(field.enum !== undefined && { enum: [...field.enum] }),
             };
         }
         return {
@@ -1256,7 +1343,9 @@ export class StreamsBuildTool extends StreamsToolBase {
         missingFields,
         additionalNote,
     }: MissingFieldsParams): string {
-        const list = missingFields.map((f) => `  - ${f.title}: ${f.description}`).join("\n");
+        const list = missingFields
+            .map((f) => `  - ${f.title}: ${f.description}${f.enum ? ` One of: ${f.enum.join(", ")}.` : ""}`)
+            .join("\n");
         const note = additionalNote ? `\n\n${additionalNote}` : "";
         return (
             `Cannot create ${connectionType} connection — the following required information is missing:\n${list}\n\n` +

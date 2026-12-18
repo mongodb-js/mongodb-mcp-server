@@ -1,5 +1,5 @@
 The following third-party software is used by and included in **MongoDB MCP Server**.
-This document was automatically generated on Wed Dec 09 2026.
+This document was automatically generated on Thu Dec 17 2026.
 
 ## List of dependencies
 
@@ -220,7 +220,6 @@ Package|Version|License
 **[isnumber](#bc455463940cfdb939affcb3dcd801c0af55f6d51e5ae4609134900aac2ca032)**|1.0.0|MIT
 **[javascript-stringify](#e0d27d21a288d227e51243715c044b3933d9fc0fb025dc16ec79c78af35f85a7)**|2.1.0|MIT
 **[jose](#1444258c77843fb7d4437baefe7ba5da192d7f6b4708a7aa7aec3761c90a5ba6)**|6.2.1|MIT
-**[js-tokens](#f4371f095c6f087cf41433031f8c612e21a4258b18cb4e847ffae73905e146d4)**|4.0.0|MIT
 **[js-yaml](#458dcc67b6fc524bee67304f40407158ce36601fa9f6cc2d6f45b26cbaba263e)**|5.5.0|MIT
 **[json-bigint](#88c834751617826d41739bc9c4eda53c24014d5a030f6265ec4ea569c58cf995)**|1.0.0|MIT
 **[json-schema-traverse](#e830fd7d93f6ebaa303067a25ee40b4b88dce5126f3473b7f80f712ea55d44b8)**|1.0.0|MIT
@@ -229,7 +228,6 @@ Package|Version|License
 **[kerberos](#118e57a43325eba33fbd06ce570305305296ff20b64f9c885d90306d4abce40e)**|7.0.0|Apache-2.0
 **[lodash.merge](#996e40d63a94f1b8693d7c81e0cdfb874c6432d6bbd675976fc1b6b13652c8db)**|4.6.2|MIT
 **[lodash](#02c5607a9d3316c6c04fcbf8d5fb61810668de71f499205765e125fd4829cd17)**|4.18.1|MIT
-**[loose-envify](#ad111a7991710520d4756d1da3b0e32e519d3053b71b5b7b7f4676aaf027590a)**|1.4.0|MIT
 **[lru-cache](#aca9cdd4321dd851dbbfaf788934444ffe451fa027ea25ecda331e53138e9cd6)**|11.5.3|BlueOak-1.0.0
 **[math-intrinsics](#f585fed67bcee1ccc26f6fd0010ab256b0e752435b26949a15143b03495a11d9)**|1.1.0|MIT
 **[media-typer](#a6ed851f3cff7cd032526f44bdf66cce2f57fc33741e56542ab659f9b002faa6)**|1.1.0|MIT
@@ -287,8 +285,8 @@ Package|Version|License
 **[range-parser](#e973789240fef3c00f359e6acc8570dd769b70ee8b29fdcb679897fa2d696bff)**|1.2.1|MIT
 **[raw-body](#6c791d6d9ec7a011e573514432e037b3a1a50a921c494c45b57d79af7f2a3d7b)**|3.0.2|MIT
 **[rc](#0dd705bd5862b4c60ed88e6b4a6f5ece23c627c97f6928233d32aefdd463c3f7)**|1.2.8|(BSD-2-Clause OR MIT OR Apache-2.0)
-**[react-dom](#d9f4605d037c5c1845fffb0d2c13501739f3624568e9fdc5d4060e2496701681)**|18.3.1|MIT
-**[react](#c5be7301bb3ce420275c2bc81a002802dbd61b7c59997464b3c9639d944dae2f)**|18.3.1|MIT
+**[react-dom](#7e691db2ae834e1cbbfd1e1126d1f026c52f261561e0ab010639b18d8d2bb3b4)**|19.3.1|MIT
+**[react](#f4529719455f2af2909b580ae1706b482c3461b99c7cd25268476c7f1fab76db)**|19.3.1|MIT
 **[readable-stream](#fc0849dcbb2c65cee81c4b3de6b4be1d47ef419568569cb048ffa7fe7ab270c6)**|3.6.2|MIT
 **[reflect.getprototypeof](#b0cc06afa6ade3360ff89ce82ac9f7579c82459b6f4b85cec314f6f37c19cb33)**|1.0.10|MIT
 **[regexp.escape](#230eea35573ac514e9445c32e0b0a2aa8284c93d944ae512bf32732d35fbd4db)**|2.0.1|MIT
@@ -303,7 +301,7 @@ Package|Version|License
 **[safe-push-apply](#73bdcfcde76bedc844dc7fd66aed8cfdfc7407496b9cfc693aeb30a1aaac5652)**|1.0.0|MIT
 **[safe-regex-test](#1edeb558d8507fe8b6b46b09e3163c49dbc84c8cda49fdf48b4f4f391d2da6e4)**|1.1.0|MIT
 **[safer-buffer](#2fb14d3728e4ebf313be4634b146bd90cd3ad3559157baec03b64eec0878a0ba)**|2.1.2|MIT
-**[scheduler](#c37719b1d20720b1746f6a67302c724ccccefd9fe1e78baed2cf721d9bec48c0)**|0.23.2|MIT
+**[scheduler](#e06edbe7016d8d031d2dad11c0bbf39ddadfa0baa594a53369cda8972bfc7ece)**|0.28.0|MIT
 **[semver](#82a86616e50ded7925322daf1aa73ade1c2c4b1f4f9ac088bc8cb5b82de067bd)**|7.8.5|ISC
 **[send](#1b29954c091694853ad3454c280ae2131fc5527135a7551588bce2719b54cc70)**|1.2.0|MIT
 **[serve-static](#ae8c8c81ae13ef8d08a78c4e33b04ea28b5ed9f8ccb43ace3850b1c6549fe636)**|2.2.0|MIT
@@ -1453,11 +1451,6 @@ License tags: MIT
 License tags: MIT
 
 
-<a id="f4371f095c6f087cf41433031f8c612e21a4258b18cb4e847ffae73905e146d4"></a>
-### [js-tokens](https://www.npmjs.com/package/js-tokens) (version 4.0.0)
-License tags: MIT
-
-
 <a id="458dcc67b6fc524bee67304f40407158ce36601fa9f6cc2d6f45b26cbaba263e"></a>
 ### [js-yaml](https://www.npmjs.com/package/js-yaml) (version 5.5.0)
 License tags: MIT
@@ -1495,11 +1488,6 @@ License tags: MIT
 
 <a id="02c5607a9d3316c6c04fcbf8d5fb61810668de71f499205765e125fd4829cd17"></a>
 ### [lodash](https://www.npmjs.com/package/lodash) (version 4.18.1)
-License tags: MIT
-
-
-<a id="ad111a7991710520d4756d1da3b0e32e519d3053b71b5b7b7f4676aaf027590a"></a>
-### [loose-envify](https://www.npmjs.com/package/loose-envify) (version 1.4.0)
 License tags: MIT
 
 
@@ -1788,13 +1776,13 @@ License tags: MIT
 License tags: (BSD-2-Clause OR MIT OR Apache-2.0)
 
 
-<a id="d9f4605d037c5c1845fffb0d2c13501739f3624568e9fdc5d4060e2496701681"></a>
-### [react-dom](https://www.npmjs.com/package/react-dom) (version 18.3.1)
+<a id="7e691db2ae834e1cbbfd1e1126d1f026c52f261561e0ab010639b18d8d2bb3b4"></a>
+### [react-dom](https://www.npmjs.com/package/react-dom) (version 19.3.1)
 License tags: MIT
 
 
-<a id="c5be7301bb3ce420275c2bc81a002802dbd61b7c59997464b3c9639d944dae2f"></a>
-### [react](https://www.npmjs.com/package/react) (version 18.3.1)
+<a id="f4529719455f2af2909b580ae1706b482c3461b99c7cd25268476c7f1fab76db"></a>
+### [react](https://www.npmjs.com/package/react) (version 19.3.1)
 License tags: MIT
 
 
@@ -1868,8 +1856,8 @@ License tags: MIT
 License tags: MIT
 
 
-<a id="c37719b1d20720b1746f6a67302c724ccccefd9fe1e78baed2cf721d9bec48c0"></a>
-### [scheduler](https://www.npmjs.com/package/scheduler) (version 0.23.2)
+<a id="e06edbe7016d8d031d2dad11c0bbf39ddadfa0baa594a53369cda8972bfc7ece"></a>
+### [scheduler](https://www.npmjs.com/package/scheduler) (version 0.28.0)
 License tags: MIT
 
 

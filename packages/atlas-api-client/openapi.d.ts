@@ -103,7 +103,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Return One Project IP Access List Entry
+         * @description Returns one access list entry from the specified project's IP access list. Each entry in the project's IP access list contains either one IP address or one CIDR-notated block of IP addresses. MongoDB Cloud only allows client connections to the cluster from entries in the project's IP access list. This resource replaces the whitelist resource. MongoDB Cloud removed whitelists in July 2021. Update your applications to use this new resource. This endpoint (`/groups/{GROUP-ID}/accessList`) manages the Project IP Access List. It doesn't manage the access list for MongoDB Cloud organizations. The Programmatic API Keys endpoint (`/orgs/{ORG-ID}/apiKeys/{API-KEY-ID}/accesslist`) manages those access lists.
+         */
+        get: operations["getGroupAccessListEntry"];
         put?: never;
         post?: never;
         /**
@@ -6950,6 +6954,8 @@ export interface components {
                       | "HOST_SEARCH_NODE_INDEX_FAILED"
                       | "HOST_SEARCH_PROCESS_THROTTLING"
                       | "HOST_EXTERNAL_LOG_SINK_EXPORT_DOWN"
+                      | "HOST_EXTERNAL_LOG_SINK_DROPPING_RECORDS"
+                      | "HOST_EXTERNAL_LOG_SINK_STOPPED_DROPPING_RECORDS"
                       | "HOST_NOT_ENOUGH_DISK_SPACE"
                       | "SSH_KEY_NDS_HOST_ACCESS_REQUESTED"
                       | "SSH_KEY_NDS_HOST_ACCESS_REFRESHED"
@@ -8022,6 +8028,8 @@ export interface components {
                   | "HOST_SEARCH_PROCESS_THROTTLING"
                   | "HOST_EXTERNAL_LOG_SINK_EXPORT_DOWN"
                   | "HOST_EXTERNAL_LOG_SINK_EXPORT_RESUMED"
+                  | "HOST_EXTERNAL_LOG_SINK_DROPPING_RECORDS"
+                  | "HOST_EXTERNAL_LOG_SINK_STOPPED_DROPPING_RECORDS"
                   | "HOST_ENOUGH_DISK_SPACE"
                   | "HOST_NOT_ENOUGH_DISK_SPACE"
                   | "SSH_KEY_NDS_HOST_ACCESS_REQUESTED"
@@ -9801,6 +9809,8 @@ export interface components {
             | "HOST_SEARCH_PROCESS_THROTTLING"
             | "HOST_EXTERNAL_LOG_SINK_EXPORT_DOWN"
             | "HOST_EXTERNAL_LOG_SINK_EXPORT_RESUMED"
+            | "HOST_EXTERNAL_LOG_SINK_DROPPING_RECORDS"
+            | "HOST_EXTERNAL_LOG_SINK_STOPPED_DROPPING_RECORDS"
             | "HOST_ENOUGH_DISK_SPACE"
             | "HOST_NOT_ENOUGH_DISK_SPACE"
             | "SSH_KEY_NDS_HOST_ACCESS_REQUESTED"
@@ -9836,6 +9846,8 @@ export interface components {
             | "HOST_SEARCH_NODE_INDEX_FAILED"
             | "HOST_SEARCH_PROCESS_THROTTLING"
             | "HOST_EXTERNAL_LOG_SINK_EXPORT_DOWN"
+            | "HOST_EXTERNAL_LOG_SINK_DROPPING_RECORDS"
+            | "HOST_EXTERNAL_LOG_SINK_STOPPED_DROPPING_RECORDS"
             | "HOST_NOT_ENOUGH_DISK_SPACE"
             | "SSH_KEY_NDS_HOST_ACCESS_REQUESTED"
             | "SSH_KEY_NDS_HOST_ACCESS_REFRESHED"
@@ -18314,6 +18326,47 @@ export interface operations {
             400: components["responses"]["badRequest"];
             401: components["responses"]["unauthorized"];
             403: components["responses"]["forbiddenOrResourcePolicyViolation"];
+            404: components["responses"]["notFound"];
+            429: components["responses"]["tooManyRequests"];
+            500: components["responses"]["internalServerError"];
+        };
+    };
+    getGroupAccessListEntry: {
+        parameters: {
+            query?: {
+                /** @description Flag that indicates whether Application wraps the response in an `envelope` JSON object. Some API clients cannot access the HTTP response headers or status code. To remediate this, set envelope=true in the query. Endpoints that return a list of results use the results object as an envelope. Application adds the status parameter to the response body. */
+                envelope?: components["parameters"]["envelope"];
+                /** @description Flag that indicates whether the response body should be in the prettyprint format. */
+                pretty?: components["parameters"]["pretty"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique 24-hexadecimal digit string that identifies your project. Use the [/groups](#tag/Projects/operation/listProjects) endpoint to retrieve all projects to which the authenticated user has access.
+                 *
+                 *     **NOTE**: Groups and projects are synonymous terms. Your group id is the same as your project id. For existing groups, your group/project id remains the same. The resource and corresponding endpoints use the term groups.
+                 */
+                groupId: components["parameters"]["groupId"];
+                /** @description Access list entry that you want to return from the project's IP access list. This value can use one of the following: one AWS security group ID, one IP address, or one CIDR block of addresses. For CIDR blocks that use a subnet mask, replace the forward slash (`/`) with its URL-encoded value (`%2F`). */
+                entryValue: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "RateLimit-Limit": components["headers"]["HeaderRateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["HeaderRateLimitRemaining"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.atlas.2023-01-01+json": components["schemas"]["NetworkPermissionEntry"];
+                };
+            };
+            401: components["responses"]["unauthorized"];
+            403: components["responses"]["forbidden"];
             404: components["responses"]["notFound"];
             429: components["responses"]["tooManyRequests"];
             500: components["responses"]["internalServerError"];
