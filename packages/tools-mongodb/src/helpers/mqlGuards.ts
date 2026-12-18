@@ -5,40 +5,46 @@ import { isRecord } from "./isRecord.js";
  * Operators that execute server-side JavaScript. These can be used to run
  * arbitrary code on the MongoDB server and are therefore disallowed by default.
  *
- * `$_internalJsEmit` and `$_internalJsReduce` are the internal aggregation
- * operators that `$function`, `$accumulator` and mapReduce are desugared into
- * server-side, but clients can also specify them directly, so they need to be
- * listed here as well.
+ * The internal operators that `$function`, `$accumulator` and mapReduce are
+ * desugared into server-side (`$_internalJsEmit` and `$_internalJsReduce`)
+ * are not listed here: they are rejected unconditionally by
+ * {@link assertNoInternalOperators}, which matches every operator whose name
+ * starts with `$_internal`.
  */
-const SERVER_SIDE_JS_OPERATORS = [
-    "$where",
-    "$function",
-    "$accumulator",
-    "$_internalJsEmit",
-    "$_internalJsReduce",
-] as const;
+const SERVER_SIDE_JS_OPERATORS = ["$where", "$function", "$accumulator"] as const;
 
-type ServerSideJSOperator = (typeof SERVER_SIDE_JS_OPERATORS)[number];
+/**
+ * Prefix shared by all internal aggregation stages and MQL operators, such as
+ * `$_internalJsEmit`, `$_internalJsReduce` or `$_internalInhibitOptimization`.
+ * These are implementation details of MongoDB — they are undocumented, carry
+ * no compatibility guarantees and may change between server versions — so
+ * clients must not specify them directly.
+ */
+const INTERNAL_OPERATOR_PREFIX = "$_internal";
 
 /**
  * Recursively scans an arbitrary value (typically an aggregation pipeline or a
- * query filter) for the presence of any server-side JavaScript operator.
+ * query filter) for the presence of an operator matching the given predicate.
  *
- * @returns the name of the first server-side JavaScript operator found, or
- * `undefined` if none are present.
+ * Every object key is inspected at every nesting depth, so this covers both
+ * aggregation stage names (the top-level keys of a pipeline stage) and MQL
+ * operators nested inside query filters, projections and expressions.
+ *
+ * @returns the name of the first matching operator found, or `undefined` if
+ * none are present.
  */
-function findServerSideJSOperator(value: unknown): ServerSideJSOperator | undefined {
+function findOperator(value: unknown, isForbidden: (key: string) => boolean): string | undefined {
     if (Array.isArray(value)) {
-        return value.map((item) => findServerSideJSOperator(item)).find((operator) => operator !== undefined);
+        return value.map((item) => findOperator(item, isForbidden)).find((operator) => operator !== undefined);
     }
 
     if (value !== null && typeof value === "object") {
         for (const [key, nested] of Object.entries(value)) {
-            if (SERVER_SIDE_JS_OPERATORS.includes(key as ServerSideJSOperator)) {
-                return key as ServerSideJSOperator;
+            if (isForbidden(key)) {
+                return key;
             }
 
-            const found = findServerSideJSOperator(nested);
+            const found = findOperator(nested, isForbidden);
             if (found) {
                 return found;
             }
@@ -54,13 +60,34 @@ function findServerSideJSOperator(value: unknown): ServerSideJSOperator | undefi
  * the `disableServerSideJs` configuration option is enabled.
  */
 export function assertNoServerSideJS(value: unknown): void {
-    const operator = findServerSideJSOperator(value);
+    const operator = findOperator(value, (key) =>
+        SERVER_SIDE_JS_OPERATORS.includes(key as (typeof SERVER_SIDE_JS_OPERATORS)[number])
+    );
     if (operator) {
         throw new MongoDBError(
             ErrorCodes.ForbiddenServerSideJS,
             `The use of server-side JavaScript operators (such as ${SERVER_SIDE_JS_OPERATORS.join(
                 ", "
             )}) is disabled. The "${operator}" operator is not allowed. To enable it, set the "disableServerSideJs" configuration option to false.`
+        );
+    }
+}
+
+/**
+ * Throws a {@link MongoDBError} when the provided value contains any internal
+ * operator, i.e. any aggregation stage or MQL operator whose name starts with
+ * `$_internal`.
+ *
+ * Unlike {@link assertNoServerSideJS}, this check is unconditional: internal
+ * operators are not part of MongoDB's public API, so they are rejected
+ * regardless of the `disableServerSideJs` configuration option.
+ */
+export function assertNoInternalOperators(value: unknown): void {
+    const operator = findOperator(value, (key) => key.startsWith(INTERNAL_OPERATOR_PREFIX));
+    if (operator) {
+        throw new MongoDBError(
+            ErrorCodes.ForbiddenInternalOperator,
+            `The "${operator}" operator is not allowed. Aggregation stages and MQL operators starting with "${INTERNAL_OPERATOR_PREFIX}" are internal to MongoDB and not part of the public API, so they cannot be used directly.`
         );
     }
 }
