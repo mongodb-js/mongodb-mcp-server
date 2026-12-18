@@ -1,4 +1,4 @@
-import { CommonArgs } from "@mongodb-js/mcp-core";
+import { CommonArgs, NO_CONTROL_CHARACTERS_ERROR, NO_CONTROL_CHARACTERS_REGEX } from "@mongodb-js/mcp-core";
 import { z } from "zod";
 
 export { CommonArgs };
@@ -55,6 +55,16 @@ export const AtlasArgs = {
             .min(1, "Username is required")
             .max(100, "Username must be 100 characters or less")
             .regex(ALLOWED_USERNAME_CHARACTERS_REGEX, ALLOWED_USERNAME_CHARACTERS_ERROR),
+
+    existingUsername: (): z.ZodString =>
+        z
+            .string()
+            .min(1, "Username is required")
+            .max(1024, "Username must be 1024 characters or less")
+            .regex(NO_CONTROL_CHARACTERS_REGEX, NO_CONTROL_CHARACTERS_ERROR)
+            .describe(
+                "Username of the existing user. For $external users this can be an X.509 or LDAP DN, an AWS IAM ARN or an OIDC name"
+            ),
 
     // The advertised JSON Schema keeps `format: "date-time"` but drops the ~300-character regex zod
     // emits alongside it; zod still validates the value when the tool is called.

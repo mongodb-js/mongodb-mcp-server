@@ -1,6 +1,6 @@
 import { z, type ZodRawShape } from "zod";
 import type { ToolArgs, InputRequiredResult } from "@mongodb-js/mcp-core";
-import { ToolBase, ConfirmationDeclinedError } from "@mongodb-js/mcp-core";
+import { CommonArgs, ToolBase, ConfirmationDeclinedError } from "@mongodb-js/mcp-core";
 import type {
     ToolCategory,
     OperationType,
@@ -24,12 +24,12 @@ import type { ExportsRegistry } from "./common/exportsManager.js";
 import type { ConnectionErrorHandler } from "./connectionErrorHandler.js";
 
 export const DBOperationArgs = {
-    database: z.string().describe("Database name"),
+    database: CommonArgs.databaseName().describe("Database name"),
 };
 
 export const CollOperationArgs = {
     ...DBOperationArgs,
-    collection: z.string().describe("Collection name"),
+    collection: CommonArgs.collectionName().describe("Collection name"),
 };
 
 /** MongoDB tool subset of server config. */
