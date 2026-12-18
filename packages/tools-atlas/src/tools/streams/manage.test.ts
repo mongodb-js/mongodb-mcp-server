@@ -11,6 +11,21 @@ import { UIRegistry } from "@mongodb-js/mcp-ui";
 import { MockMetrics, createMockElicitation } from "@mongodb-js/mcp-test-utils";
 import type { AtlasToolServer } from "../../atlasTool.js";
 
+/** A promise the test can settle manually, for holding a mock mid-flight. */
+const deferred = (): {
+    promise: Promise<unknown>;
+    resolve: (value: unknown) => void;
+    reject: (reason?: unknown) => void;
+} => {
+    let resolve!: (value: unknown) => void;
+    let reject!: (reason?: unknown) => void;
+    const promise = new Promise<unknown>((res, rej) => {
+        resolve = res;
+        reject = rej;
+    });
+    return { promise, resolve, reject };
+};
+
 describe("StreamsManageTool", () => {
     let mockApiClient: Record<string, ReturnType<typeof vi.fn>>;
     let mockLogger: Record<string, ReturnType<typeof vi.fn>>;
@@ -576,7 +591,11 @@ describe("StreamsManageTool", () => {
             expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
                 {
                     params: { path: { groupId: "proj1", tenantName: "ws1" } },
-                    body: { cloudProvider: "AWS", region: "OREGON_USA", streamConfig: { tier: "SP30" } },
+                    body: {
+                        cloudProvider: "AWS",
+                        region: "OREGON_USA",
+                        streamConfig: { tier: "SP30", maxTierSize: "SP50" },
+                    },
                 },
                 expect.anything()
             );
@@ -584,33 +603,11 @@ describe("StreamsManageTool", () => {
             expect(result.structuredContent).toEqual({
                 region: "AWS/OREGON_USA",
                 tier: "SP30",
+                maxTier: "SP50",
             });
         });
 
-        it("should update workspace with region only, including cloudProvider from current workspace", async () => {
-            mockApiClient.updateStreamWorkspace!.mockResolvedValue({
-                dataProcessRegion: { cloudProvider: "AWS", region: "DUBLIN_IRL" },
-            });
-
-            const result = await exec({
-                ...baseArgs,
-                action: "update-workspace",
-                newRegion: "DUBLIN_IRL",
-            });
-
-            expect(mockApiClient.getStreamWorkspace).toHaveBeenCalled();
-            expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
-                {
-                    params: { path: { groupId: "proj1", tenantName: "ws1" } },
-                    body: { cloudProvider: "AWS", region: "DUBLIN_IRL" },
-                },
-                expect.anything()
-            );
-            expect((result.content[0] as { text: string }).text).toContain("updated");
-            expect(result.structuredContent).toEqual({ region: "AWS/DUBLIN_IRL" });
-        });
-
-        it("should update workspace with tier only without fetching cloudProvider", async () => {
+        it("should update workspace with tier only, preserving the stored max tier", async () => {
             mockApiClient.updateStreamWorkspace!.mockResolvedValue({
                 dataProcessRegion: { cloudProvider: "AWS", region: "VIRGINIA_USA" },
                 streamConfig: { tier: "SP30" },
@@ -622,16 +619,18 @@ describe("StreamsManageTool", () => {
                 newTier: "SP30",
             });
 
-            expect(mockApiClient.getStreamWorkspace).not.toHaveBeenCalled();
+            // The tier update must carry the stored cap back, because the endpoint
+            // reads an omitted maxTierSize as "clear it".
+            expect(mockApiClient.getStreamWorkspace).toHaveBeenCalled();
             expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
                 {
                     params: { path: { groupId: "proj1", tenantName: "ws1" } },
-                    body: { streamConfig: { tier: "SP30" } },
+                    body: { streamConfig: { tier: "SP30", maxTierSize: "SP50" } },
                 },
                 expect.anything()
             );
             expect((result.content[0] as { text: string }).text).toContain("updated");
-            expect(result.structuredContent).toEqual({ tier: "SP30" });
+            expect(result.structuredContent).toEqual({ tier: "SP30", maxTier: "SP50" });
         });
 
         it("should include maxTier in structuredContent when API returns maxTierSize", async () => {
@@ -646,6 +645,134 @@ describe("StreamsManageTool", () => {
             });
 
             expect(result.structuredContent).toEqual({ tier: "SP30", maxTier: "SP50" });
+        });
+
+        it("should let newMaxTierSize override the stored max tier", async () => {
+            mockApiClient.updateStreamWorkspace!.mockResolvedValue({
+                streamConfig: { maxTierSize: "SP50" },
+            });
+
+            const result = await exec({
+                ...baseArgs,
+                action: "update-workspace",
+                newMaxTierSize: "SP50",
+            });
+
+            expect(mockApiClient.getStreamWorkspace).toHaveBeenCalled();
+            expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
+                {
+                    params: { path: { groupId: "proj1", tenantName: "ws1" } },
+                    body: { streamConfig: { maxTierSize: "SP50" } },
+                },
+                expect.anything()
+            );
+            // The confirmed cap is echoed back even on a cap-only update.
+            expect(result.structuredContent).toEqual({ maxTier: "SP50" });
+        });
+
+        it("should reject a tier above the max tier with an actionable error", async () => {
+            mockApiClient.getStreamWorkspace!.mockResolvedValue({
+                streamConfig: { tier: "SP30", maxTierSize: "SP30" },
+            });
+
+            for (const args of [{ newTier: "SP50" }, { newMaxTierSize: "SP5" }]) {
+                const result = await exec({ ...baseArgs, action: "update-workspace", ...args });
+
+                expect(result.isError).toBe(true);
+                const text = (result.content[0] as { text: string }).text;
+                expect(text).toContain("maximum tier of '");
+                expect(text).toContain("newMaxTierSize");
+            }
+            expect(mockApiClient.updateStreamWorkspace).not.toHaveBeenCalled();
+        });
+
+        it("should error without updating when the workspace read returns nothing", async () => {
+            mockApiClient.getStreamWorkspace!.mockResolvedValue(undefined);
+
+            const result = await exec({
+                ...baseArgs,
+                action: "update-workspace",
+                newTier: "SP30",
+            });
+
+            expect(result.isError).toBe(true);
+            expect((result.content[0] as { text: string }).text).toContain("Could not read workspace");
+            expect(mockApiClient.updateStreamWorkspace).not.toHaveBeenCalled();
+        });
+
+        it("should clear the max tier when the deployment supports clearing", async () => {
+            // First GET reads the stored tier for the PATCH body; the
+            // verification GET reads back after the write and finds no cap.
+            mockApiClient
+                .getStreamWorkspace!.mockResolvedValueOnce({
+                    streamConfig: { tier: "SP30", maxTierSize: "SP50" },
+                    dataProcessRegion: { cloudProvider: "AWS", region: "VIRGINIA_USA" },
+                })
+                .mockResolvedValueOnce({
+                    streamConfig: { tier: "SP30" },
+                    dataProcessRegion: { cloudProvider: "AWS", region: "VIRGINIA_USA" },
+                });
+            mockApiClient.updateStreamWorkspace!.mockResolvedValue({});
+
+            const result = await exec({
+                ...baseArgs,
+                action: "update-workspace",
+                newMaxTierSize: null,
+            });
+
+            expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledWith(
+                {
+                    params: { path: { groupId: "proj1", tenantName: "ws1" } },
+                    // The clear attempt sends an explicit null on the wire.
+                    body: { streamConfig: { tier: "SP30", maxTierSize: null } },
+                },
+                expect.anything()
+            );
+            expect((result.content[0] as { text: string }).text).toContain("Maximum tier cap removed");
+            expect(result.structuredContent).toEqual({});
+        });
+
+        it("should report a clear attempt the deployment did not honor", async () => {
+            // The verification GET still sees the cap: this deployment
+            // preserves an omitted maxTierSize (the backend fix).
+            mockApiClient.getStreamWorkspace!.mockResolvedValue({
+                streamConfig: { tier: "SP30", maxTierSize: "SP50" },
+                dataProcessRegion: { cloudProvider: "AWS", region: "VIRGINIA_USA" },
+            });
+            mockApiClient.updateStreamWorkspace!.mockResolvedValue({});
+
+            const result = await exec({
+                ...baseArgs,
+                action: "update-workspace",
+                newMaxTierSize: null,
+            });
+
+            expect(result.isError).toBe(true);
+            expect((result.content[0] as { text: string }).text).toContain("does not support removing the cap");
+            expect((result.content[0] as { text: string }).text).toContain("SP50");
+        });
+
+        it("should not claim success when the post-clear read-back fails", async () => {
+            // The write goes through but the verification read resolves with
+            // nothing: the cap state is unknown, so the tool must not report
+            // the removal as confirmed.
+            mockApiClient
+                .getStreamWorkspace!.mockResolvedValueOnce({
+                    streamConfig: { tier: "SP30", maxTierSize: "SP50" },
+                    dataProcessRegion: { cloudProvider: "AWS", region: "VIRGINIA_USA" },
+                })
+                .mockResolvedValueOnce(undefined);
+            mockApiClient.updateStreamWorkspace!.mockResolvedValue({});
+
+            const result = await exec({
+                ...baseArgs,
+                action: "update-workspace",
+                newMaxTierSize: null,
+            });
+
+            expect(result.isError).toBe(true);
+            expect((result.content[0] as { text: string }).text).toContain("Could not confirm");
+            expect((result.content[0] as { text: string }).text).not.toContain("Maximum tier cap removed");
         });
 
         it("should return error when workspace has no cloudProvider", async () => {
@@ -676,7 +803,7 @@ describe("StreamsManageTool", () => {
 
             expect(result.isError).toBeUndefined();
             expect((result.content[0] as { text: string }).text).toContain("updated");
-            expect(result.structuredContent).toEqual({});
+            expect(result.structuredContent).toEqual({ maxTier: "SP50" });
         });
 
         it("should return error when API response shows region did not change", async () => {
@@ -705,6 +832,82 @@ describe("StreamsManageTool", () => {
             expect(result.isError).toBe(true);
             expect((result.content[0] as { text: string }).text).toContain("No updates specified");
             expect(result.structuredContent).toBeUndefined();
+            expect(mockApiClient.getStreamWorkspace).not.toHaveBeenCalled();
+            expect(mockApiClient.updateStreamWorkspace).not.toHaveBeenCalled();
+        });
+
+        it("should serialize overlapping updates to the same workspace", async () => {
+            // A tier-only update reads the stored cap and
+            // re-sends it. If a concurrent update lowers the cap in between,
+            // the tier-only PATCH would resurrect the stale cap. The updates
+            // must not interleave.
+            const firstGet = deferred();
+            const firstPatch = deferred();
+            // The first read and the first write are held until the test
+            // releases them; any later call resolves immediately.
+            mockApiClient.getStreamWorkspace!.mockResolvedValueOnce(firstGet.promise).mockResolvedValue({
+                streamConfig: { tier: "SP10", maxTierSize: "SP50" },
+            });
+            mockApiClient.updateStreamWorkspace!.mockResolvedValueOnce(firstPatch.promise).mockResolvedValue({
+                streamConfig: { tier: "SP30", maxTierSize: "SP10" },
+            });
+            const patchBodies = mockApiClient.updateStreamWorkspace!.mock.calls as unknown as [{ body: unknown }][];
+            // Fire a tier-raising update and a cap-lowering update
+            // concurrently.
+            const tierUpdate = exec({ ...baseArgs, action: "update-workspace", newTier: "SP30" });
+            const capUpdate = exec({ ...baseArgs, action: "update-workspace", newMaxTierSize: "SP10" });
+            // The lock defers each update onto a promise chain, so wait for
+            // the tier-only update's GET to fire before resolving it.
+            await vi.waitFor(() => expect(mockApiClient.getStreamWorkspace).toHaveBeenCalledTimes(1));
+            expect(mockApiClient.updateStreamWorkspace).not.toHaveBeenCalled();
+            firstGet.resolve({ streamConfig: { tier: "SP10", maxTierSize: "SP50" } });
+            await vi.waitFor(() => expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledTimes(1));
+            expect(patchBodies[0]?.[0]?.body).toEqual({
+                streamConfig: { tier: "SP30", maxTierSize: "SP50" },
+            });
+            // While the tier-only update's PATCH is mid-flight, the cap
+            // update has not written yet.
+            expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledTimes(1);
+            // Only after the first PATCH completes does the cap update run,
+            // so the final write is the explicit cap change, not the stale
+            // value the tier-only update read.
+            firstPatch.resolve({ streamConfig: { tier: "SP30", maxTierSize: "SP50" } });
+            await Promise.all([tierUpdate, capUpdate]);
+            expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledTimes(2);
+            expect(patchBodies[1]?.[0]?.body).toEqual({
+                streamConfig: { tier: "SP10", maxTierSize: "SP10" },
+            });
+        });
+
+        it("should serialize overlapping updates across separate tool instances", async () => {
+            // HTTP servers construct a fresh tool per request, so the lock
+            // must live at module scope: two instances updating the same
+            // workspace still must not interleave.
+            const secondTool = new StreamsManageTool({
+                server: {
+                    ...tool["server"],
+                },
+            });
+            // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+            const exec2 = (args: Record<string, unknown>) =>
+                secondTool["execute"](args as never, {
+                    request: {
+                        signal: new AbortController().signal,
+                    },
+                });
+            const firstGet = deferred();
+            mockApiClient.getStreamWorkspace!.mockResolvedValueOnce(firstGet.promise).mockResolvedValue({
+                streamConfig: { tier: "SP10", maxTierSize: "SP50" },
+            });
+            mockApiClient.updateStreamWorkspace!.mockResolvedValue({});
+            const tierUpdate = exec({ ...baseArgs, action: "update-workspace", newTier: "SP30" });
+            const capUpdate = exec2({ ...baseArgs, action: "update-workspace", newMaxTierSize: "SP10" });
+            await vi.waitFor(() => expect(mockApiClient.getStreamWorkspace).toHaveBeenCalledTimes(1));
+            // The second instance's update waits for the first instance's
+            // whole read-write cycle: no PATCH until the held GET resolves.
+            firstGet.resolve({ streamConfig: { tier: "SP10", maxTierSize: "SP50" } });
+            await Promise.all([tierUpdate, capUpdate]);
+            expect(mockApiClient.updateStreamWorkspace).toHaveBeenCalledTimes(2);
         });
     });
 
@@ -803,6 +1006,74 @@ describe("StreamsManageTool", () => {
                     expect(output).not.toContain(JSON.stringify(escaped).slice(1, -1));
                 }
             });
+        });
+
+        it("should serialize overlapping updates to the same connection", async () => {
+            // The update merges fields read from the stored
+            // connection into the PATCH body. If a secret rotation and a
+            // metadata change overlap and interleave, the metadata change
+            // would merge values read before the rotation and overwrite the
+            // rotation's write. The updates must run one after the other.
+            const storedConnection = {
+                type: "DataCatalog",
+                state: "PENDING",
+                catalogProvider: "DATABRICKS_UNITY",
+                catalogUrl: "https://old.cloud.databricks.com",
+                databricks: { authentication: { clientId: "service-principal" } },
+            };
+            const firstGet = deferred();
+            const firstPatch = deferred();
+            // The first read and the first write are held until the test
+            // releases them; any later call resolves immediately — with reads
+            // after the first write seeing the rotated secret.
+            mockApiClient.getStreamConnection!.mockResolvedValueOnce(firstGet.promise).mockResolvedValue({
+                ...storedConnection,
+                databricks: { authentication: { clientId: "service-principal", clientSecret: "rotated-secret" } },
+            });
+            mockApiClient.updateStreamConnection!.mockResolvedValueOnce(firstPatch.promise).mockResolvedValue({
+                state: "READY",
+            });
+            const patchBodies = mockApiClient.updateStreamConnection!.mock.calls as unknown as [{ body: unknown }][];
+            const secretRotation = exec({
+                ...baseArgs,
+                action: "update-connection",
+                resourceName: "catalog",
+                connectionConfig: { databricks: { authentication: { clientSecret: "rotated-secret" } } },
+            });
+            const principalChange = exec({
+                ...baseArgs,
+                action: "update-connection",
+                resourceName: "catalog",
+                connectionConfig: { databricks: { authentication: { clientId: "new-principal" } } },
+            });
+            // The lock defers each update onto a promise chain, so wait for
+            // the rotation's GET to fire before resolving it.
+            await vi.waitFor(() => expect(mockApiClient.getStreamConnection).toHaveBeenCalledTimes(1));
+            firstGet.resolve(storedConnection);
+            await vi.waitFor(() => expect(mockApiClient.updateStreamConnection).toHaveBeenCalledTimes(1));
+            // The rotation sends the incoming secret; the stored secret is
+            // never re-sent.
+            expect(patchBodies[0]?.[0]?.body).toEqual(
+                expect.objectContaining({
+                    databricks: { authentication: { clientId: "service-principal", clientSecret: "rotated-secret" } },
+                })
+            );
+            // While the rotation's PATCH is mid-flight, the metadata change
+            // has not read yet.
+            expect(mockApiClient.getStreamConnection).toHaveBeenCalledTimes(1);
+            firstPatch.resolve({ state: "READY" });
+            await Promise.all([secretRotation, principalChange]);
+            // The metadata change read only after the rotation's write
+            // completed.
+            expect(mockApiClient.getStreamConnection).toHaveBeenCalledTimes(2);
+            expect(mockApiClient.updateStreamConnection).toHaveBeenCalledTimes(2);
+            // The metadata change merged the post-rotation state (its own
+            // secret field stays empty: stored secrets are never re-sent).
+            expect(patchBodies[1]?.[0]?.body).toEqual(
+                expect.objectContaining({
+                    databricks: { authentication: { clientId: "new-principal", clientSecret: "" } },
+                })
+            );
         });
 
         it("should update connection with new config", async () => {

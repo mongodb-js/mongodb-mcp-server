@@ -13,6 +13,7 @@ import {
     StreamsPipeline,
     StreamsTier,
     lowercaseAzureStorageAccountName,
+    tierExceeds,
     type DataCatalogProviderValue,
     dataCatalogUrlValidationError,
     toStreamsAutoscaling,
@@ -32,6 +33,18 @@ const ManageAction = z.enum([
 const ProcessorState = z.enum(["STARTED", "STOPPED", "CREATED", "FAILED"]);
 const ConnectionState = z.enum(["PENDING", "READY", "DELETING", "FAILED"]);
 const PeeringState = z.enum(["ACCEPTED", "REJECTED"]);
+
+// Workspace updates read the stored maxTierSize and re-send it, and
+// connection updates merge stored authentication into a full PATCH
+// body, so overlapping updates to the same resource can write a stale
+// value back (a resurrected cap or rotated secret). Serialize them per
+// resource across the process: HTTP servers construct a fresh tool per
+// request, so an instance-scoped lock would never engage there.
+const resourceUpdateLocks = new Map<string, Promise<void>>();
+
+/** The lock namespace for a resource: workspace, or one connection inside it. */
+const workspaceLockKey = (resource: { projectId: string; workspaceName: string; connectionName?: string }): string =>
+    `${resource.projectId}/${resource.workspaceName}${resource.connectionName ? `/connection/${resource.connectionName}` : ""}`;
 
 const ManageOutputSchema = z.object({
     processorState: ProcessorState.optional().describe("Processor state after a lifecycle action"),
@@ -56,7 +69,7 @@ const StreamsManageArgsShape = {
             "'start-processor' — begin or resume processing (requires resourceName). " +
             "'stop-processor' — pause processing (requires resourceName). " +
             "'modify-processor' — change pipeline, DLQ, name, baseline tier, or autoscaling (requires resourceName and at least one changed field; processor must be stopped first). " +
-            "'update-workspace' — change workspace tier or region. " +
+            "'update-workspace' — change workspace tier, region, or max tier (newMaxTierSize). " +
             "'update-connection' — update connection config (requires resourceName). " +
             "'accept-peering' — accept a VPC peering request (requires peeringId, requesterAccountId, requesterVpcId). " +
             "'reject-peering' — reject a VPC peering request (requires peeringId). " +
@@ -108,11 +121,19 @@ const StreamsManageArgsShape = {
     // update-workspace options
     newRegion: z
         .string()
+        .min(1)
         .optional()
         .describe(
             "New region for workspace. Only for 'update-workspace'. Use Atlas region names (e.g. AWS: 'VIRGINIA_USA', Azure: 'eastus2', GCP: 'US_CENTRAL1')."
         ),
     newTier: StreamsTier.optional().describe("New default tier for workspace. Only for 'update-workspace'."),
+    newMaxTierSize: StreamsTier.nullable()
+        .optional()
+        .describe(
+            "New workspace maximum tier (the cap for processor tier overrides). Only for 'update-workspace'. " +
+                "Omit to keep the existing max tier unchanged; pass null to remove the cap. " +
+                "The tool verifies the removal afterwards and reports if this Atlas deployment does not support clearing."
+        ),
 
     // update-connection options
     connectionConfig: StreamsConnectionConfig.optional().describe(
@@ -163,9 +184,19 @@ export class StreamsManageTool extends StreamsToolBase {
             case "modify-processor":
                 return this.modifyProcessor(args, request);
             case "update-workspace":
-                return this.updateWorkspace(args, request);
+                return this.withResourceLock(
+                    workspaceLockKey({ projectId: args.projectId, workspaceName: args.workspaceName }),
+                    () => this.updateWorkspace(args, request)
+                );
             case "update-connection":
-                return this.updateConnection(args, request);
+                return this.withResourceLock(
+                    workspaceLockKey({
+                        projectId: args.projectId,
+                        workspaceName: args.workspaceName,
+                        connectionName: args.resourceName,
+                    }),
+                    () => this.updateConnection(args, request)
+                );
             case "accept-peering":
                 return this.acceptPeering(args, request);
             case "reject-peering":
@@ -233,7 +264,12 @@ export class StreamsManageTool extends StreamsToolBase {
                 maxTierSize?: z.infer<typeof StreamsTier>;
             } | null;
         },
-        options: { includeRegion: boolean; includeTier: boolean }
+        options: {
+            includeRegion: boolean;
+            includeTier: boolean;
+            includeMaxTier: boolean;
+            requestedMaxTierSize?: z.infer<typeof StreamsTier>;
+        }
     ): ManageOutput {
         const structuredContent: ManageOutput = {};
         if (options.includeRegion && updated.dataProcessRegion?.cloudProvider && updated.dataProcessRegion.region) {
@@ -242,8 +278,13 @@ export class StreamsManageTool extends StreamsToolBase {
         if (options.includeTier && updated.streamConfig?.tier) {
             structuredContent.tier = updated.streamConfig.tier;
         }
-        if (options.includeTier && updated.streamConfig?.maxTierSize) {
-            structuredContent.maxTier = updated.streamConfig.maxTierSize;
+        // Echo the cap the response confirms, falling back to the value the
+        // tool just sent if the response omits it.
+        if (options.includeMaxTier) {
+            const confirmed = updated.streamConfig?.maxTierSize ?? options.requestedMaxTierSize;
+            if (confirmed) {
+                structuredContent.maxTier = confirmed;
+            }
         }
         return structuredContent;
     }
@@ -273,7 +314,6 @@ export class StreamsManageTool extends StreamsToolBase {
         }
 
         if (args.tier) {
-            const tierOrder = StreamsTier.options;
             try {
                 const ws = await this.server.apiClient.getStreamWorkspace(
                     {
@@ -282,7 +322,7 @@ export class StreamsManageTool extends StreamsToolBase {
                     request
                 );
                 const maxTier = ws?.streamConfig?.maxTierSize;
-                if (maxTier && tierOrder.indexOf(args.tier) > tierOrder.indexOf(maxTier)) {
+                if (maxTier && tierExceeds(args.tier, maxTier)) {
                     return {
                         content: [
                             {
@@ -291,7 +331,7 @@ export class StreamsManageTool extends StreamsToolBase {
                                     `Cannot start processor with tier '${args.tier}' — workspace '${args.workspaceName}' has a maximum tier of '${maxTier}'.\n\n` +
                                     `Options:\n` +
                                     `1. Use a tier ≤ ${maxTier}\n` +
-                                    `2. Raise the workspace max tier first with \`atlas-streams-manage\` action='update-workspace' newTier='${args.tier}'`,
+                                    `2. Raise the workspace max tier first with \`atlas-streams-manage\` action='update-workspace' newMaxTierSize='${args.tier}'`,
                             },
                         ],
                         isError: true,
@@ -483,21 +523,68 @@ export class StreamsManageTool extends StreamsToolBase {
         };
     }
 
+    private withResourceLock<T>(key: string, operation: () => Promise<T>): Promise<T> {
+        const previous = (resourceUpdateLocks.get(key) ?? Promise.resolve()).catch(() => {});
+        const current = previous.then(operation);
+        const tail = current.then(
+            () => undefined,
+            () => undefined
+        );
+        resourceUpdateLocks.set(key, tail);
+        void tail.then(() => {
+            if (resourceUpdateLocks.get(key) === tail) {
+                resourceUpdateLocks.delete(key);
+            }
+        });
+        return current;
+    }
+
     private async updateWorkspace(
         args: ToolArgs<ReturnType<typeof this.argsShape>>,
         request: ToolRequest<IAtlasConfig>
     ): Promise<CallToolResult> {
-        const body: Record<string, unknown> = {};
-        if (args.newRegion) {
-            // The Atlas API requires cloudProvider alongside region in the update request body.
-            // Fetch the current workspace to get the existing cloudProvider.
-            const workspace = await this.server.apiClient.getStreamWorkspace(
+        // `newMaxTierSize: null` means "remove the cap"; undefined means
+        // "keep it", so the null check must come before any ?? coalescing.
+        if (!args.newRegion && !args.newTier && args.newMaxTierSize === undefined) {
+            return {
+                content: [
+                    {
+                        type: "text",
+                        text: "No updates specified. Provide at least one of: newRegion, newTier, or newMaxTierSize.",
+                    },
+                ],
+                isError: true,
+            };
+        }
+        // Read the workspace once: a region change needs the current
+        // cloudProvider, and the stored tier and cap fill in whatever the
+        // caller left out. The API reads an omitted maxTierSize as "clear
+        // it", so the cap must never leave the body.
+        const readWorkspace = (): ReturnType<typeof this.server.apiClient.getStreamWorkspace> =>
+            this.server.apiClient.getStreamWorkspace(
                 {
                     params: { path: { groupId: args.projectId, tenantName: args.workspaceName } },
                 },
                 request
             );
-            const cloudProvider = workspace?.dataProcessRegion?.cloudProvider;
+        const current = await readWorkspace();
+        if (!current) {
+            return {
+                content: [
+                    {
+                        type: "text",
+                        text:
+                            `Could not read workspace '${args.workspaceName}'; nothing was changed. ` +
+                            `Try again, or use \`atlas-streams-discover\` with action 'inspect-workspace'.`,
+                    },
+                ],
+                isError: true,
+            };
+        }
+        const body: Record<string, unknown> = {};
+        if (args.newRegion) {
+            // The Atlas API requires cloudProvider alongside region in the update request body.
+            const cloudProvider = current.dataProcessRegion?.cloudProvider;
             if (!cloudProvider) {
                 return {
                     content: [
@@ -514,21 +601,34 @@ export class StreamsManageTool extends StreamsToolBase {
             body.cloudProvider = cloudProvider;
             body.region = args.newRegion;
         }
-        if (args.newTier) {
-            body.streamConfig = { tier: args.newTier };
-        }
-
-        if (Object.keys(body).length === 0) {
+        const tier = args.newTier ?? current.streamConfig?.tier;
+        const maxTierSize = args.newMaxTierSize === undefined ? current.streamConfig?.maxTierSize : args.newMaxTierSize;
+        // Reject a tier/cap mismatch with an actionable error instead of the API's
+        // raw "Tier must be less than or equal to max tier size" 400.
+        if (tier && maxTierSize && tierExceeds(tier, maxTierSize)) {
             return {
                 content: [
                     {
                         type: "text",
-                        text: "No updates specified. Provide at least one of: newRegion or newTier.",
+                        text:
+                            `Cannot update workspace tier to '${tier}' — workspace '${args.workspaceName}' has a maximum tier of '${maxTierSize}'.\n\n` +
+                            `Options:\n` +
+                            `1. Use a tier ≤ ${maxTierSize}\n` +
+                            `2. Raise the workspace max tier first with \`atlas-streams-manage\` action='update-workspace' newMaxTierSize='${tier}'`,
                     },
                 ],
                 isError: true,
             };
         }
+        // An explicit null rides along as maxTierSize: null on the wire.
+        // Today's API deserializes it like an omitted field, which clears;
+        // if the backend later distinguishes an explicit null ("clear") from
+        // an omission ("preserve"), this same body already speaks that
+        // dialect.
+        body.streamConfig = {
+            ...(tier !== undefined && { tier }),
+            ...(maxTierSize !== undefined && { maxTierSize }),
+        };
 
         const updated = await this.server.apiClient.updateStreamWorkspace(
             {
@@ -559,6 +659,58 @@ export class StreamsManageTool extends StreamsToolBase {
             };
         }
 
+        if (args.newMaxTierSize === null) {
+            // Verify the clear: today's API clears on the explicit null, but
+            // a backend that starts treating null as a preserve would leave
+            // the cap, so read back and report the truth either way.
+            const after = await readWorkspace();
+            if (after === undefined) {
+                // The write went through but the read-back failed, so the cap
+                // state is unknown; neither claim success nor failure.
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text:
+                                `Could not confirm whether the maximum tier cap was removed from ` +
+                                `workspace '${args.workspaceName}' (the workspace read failed). ` +
+                                `Use \`atlas-streams-discover\` with action 'inspect-workspace' to check.`,
+                        },
+                    ],
+                    isError: true,
+                };
+            }
+            const remainingCap = after.streamConfig?.maxTierSize;
+            if (remainingCap) {
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text:
+                                `Workspace '${args.workspaceName}' still has a maximum tier of '${remainingCap}': ` +
+                                `this Atlas deployment does not support removing the cap. ` +
+                                `Lower it with newMaxTierSize instead.` +
+                                (args.newRegion || args.newTier ? ` The other requested updates were applied.` : ``),
+                        },
+                    ],
+                    isError: true,
+                };
+            }
+            return {
+                content: [
+                    {
+                        type: "text",
+                        text: `Maximum tier cap removed from workspace '${args.workspaceName}'.`,
+                    },
+                ],
+                structuredContent: StreamsManageTool.mapUpdateWorkspaceStructuredContent(after, {
+                    includeRegion: args.newRegion !== undefined,
+                    includeTier: args.newTier !== undefined,
+                    includeMaxTier: false,
+                }),
+            };
+        }
+
         return {
             content: [
                 {
@@ -569,6 +721,8 @@ export class StreamsManageTool extends StreamsToolBase {
             structuredContent: StreamsManageTool.mapUpdateWorkspaceStructuredContent(updated ?? {}, {
                 includeRegion: args.newRegion !== undefined,
                 includeTier: args.newTier !== undefined,
+                includeMaxTier: maxTierSize !== undefined,
+                requestedMaxTierSize: maxTierSize ?? undefined,
             }),
         };
     }
