@@ -8,7 +8,43 @@ import { fetchAllPages } from "../../helpers/pagination.js";
 
 export const ListDBUsersArgs = {
     projectId: AtlasArgs.projectId().describe("Atlas project ID to filter DB users"),
+    username: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(
+            "Return only users whose username matches this glob. * matches any characters; everything else is literal and case-sensitive, so a name without * is an exact match. Examples: test_*, *-ci, alice"
+        ),
 };
+
+/**
+ * Matches `text` against a glob where `*` matches any run of characters and everything else is literal.
+ * Uses the two-pointer wildcard algorithm rather than a regex, so the cost stays O(glob × text) for any input.
+ */
+function matchesGlob(glob: string, text: string): boolean {
+    let g = 0;
+    let t = 0;
+    let starAt = -1;
+    let resumeAt = 0;
+    while (t < text.length) {
+        if (g < glob.length && glob[g] === "*") {
+            starAt = g++;
+            resumeAt = t;
+        } else if (g < glob.length && glob[g] === text[t]) {
+            g++;
+            t++;
+        } else if (starAt !== -1) {
+            g = starAt + 1;
+            t = ++resumeAt;
+        } else {
+            return false;
+        }
+    }
+    while (g < glob.length && glob[g] === "*") {
+        g++;
+    }
+    return g === glob.length;
+}
 
 const ListDBUsersOutputSchema = {
     projectId: z.string(),
@@ -48,16 +84,27 @@ export class ListDBUsersTool extends AtlasToolBase {
     }
 
     protected async execute(
-        { projectId }: ToolArgs<ReturnType<typeof this.argsShape>>,
+        { projectId, username }: ToolArgs<ReturnType<typeof this.argsShape>>,
         { request }: ToolExecutionContext
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
-        const results = await fetchAllPages((query) =>
-            this.server.apiClient.listDatabaseUsers({ params: { path: { groupId: projectId }, query } }, request)
+        const allUsers = await fetchAllPages((query) =>
+            this.server.apiClient.listDatabaseUsers(
+                { params: { path: { groupId: projectId }, query }, signal: request.signal },
+                request
+            )
         );
+        const results = username ? allUsers.filter((user) => matchesGlob(username, user.username)) : allUsers;
 
         if (!results.length) {
             return {
-                content: [{ type: "text", text: " No database users found" }],
+                content: [
+                    {
+                        type: "text",
+                        text: username
+                            ? `No database users matching "${username}" found in project ${projectId}`
+                            : "No database users found",
+                    },
+                ],
                 structuredContent: {
                     projectId,
                     users: [],

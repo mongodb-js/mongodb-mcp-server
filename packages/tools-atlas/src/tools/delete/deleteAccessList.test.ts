@@ -129,6 +129,17 @@ describe("DeleteAccessListTool", () => {
             });
         });
 
+        it("forwards the request's abort signal to each deletion", async () => {
+            const controller = new AbortController();
+
+            await tool["execute"]({ projectId, ipAddresses: ["1.2.3.4"] } as never, {
+                request: { signal: controller.signal },
+            });
+
+            const options = mockApiClient.deleteAccessListEntry!.mock.calls[0]![0] as { signal?: AbortSignal };
+            expect(options.signal).toBe(controller.signal);
+        });
+
         it("stops when the request is aborted between entries", async () => {
             const controller = new AbortController();
             mockApiClient.deleteAccessListEntry!.mockImplementation(() => {

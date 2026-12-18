@@ -81,7 +81,7 @@ describe("ListDBUsersTool", () => {
 
         const result = await exec({ ...baseArgs });
 
-        expect((result.content[0] as { text: string }).text).toBe(" No database users found");
+        expect((result.content[0] as { text: string }).text).toBe("No database users found");
     });
 
     it("passes projectId to API", async () => {
@@ -95,6 +95,7 @@ describe("ListDBUsersTool", () => {
                     path: { groupId: baseArgs.projectId },
                     query: { itemsPerPage: 500, pageNum: 1 },
                 },
+                signal: expect.any(AbortSignal) as AbortSignal,
             },
             expect.anything()
         );
@@ -117,7 +118,10 @@ describe("ListDBUsersTool", () => {
 
         expect(mockApiClient.listDatabaseUsers).toHaveBeenCalledTimes(2);
         expect(mockApiClient.listDatabaseUsers).toHaveBeenLastCalledWith(
-            { params: { path: { groupId: baseArgs.projectId }, query: { itemsPerPage: 500, pageNum: 2 } } },
+            {
+                params: { path: { groupId: baseArgs.projectId }, query: { itemsPerPage: 500, pageNum: 2 } },
+                signal: expect.any(AbortSignal) as AbortSignal,
+            },
             expect.anything()
         );
         const structured = result.structuredContent as { users: { username: string }[]; totalCount: number };
@@ -130,7 +134,7 @@ describe("ListDBUsersTool", () => {
 
         const result = await exec({ ...baseArgs });
 
-        expect((result.content[0] as { text: string }).text).toBe(" No database users found");
+        expect((result.content[0] as { text: string }).text).toBe("No database users found");
     });
 
     it("omits collectionName from roles when not set", async () => {
@@ -232,6 +236,43 @@ describe("ListDBUsersTool", () => {
             mockApiClient.listDatabaseUsers!.mockRejectedValue(new Error("API failure"));
 
             await expect(exec({ ...baseArgs })).rejects.toThrow("API failure");
+        });
+    });
+    describe("with username", () => {
+        const users = ["test_alice", "test_bob", "alice", "app-ci", "CN=app,O=Acme"].map((username) => ({
+            username,
+            databaseName: username.startsWith("CN=") ? "$external" : "admin",
+            roles: [],
+        }));
+
+        beforeEach(() => {
+            mockApiClient.listDatabaseUsers!.mockResolvedValue({ results: users, totalCount: users.length });
+        });
+
+        it.each([
+            ["test_*", ["test_alice", "test_bob"]],
+            ["*-ci", ["app-ci"]],
+            ["*alice", ["test_alice", "alice"]],
+            ["alice", ["alice"]],
+            ["CN=app,O=Acme", ["CN=app,O=Acme"]],
+            ["Alice", []],
+            ["*", ["test_alice", "test_bob", "alice", "app-ci", "CN=app,O=Acme"]],
+            ["t*_*e", ["test_alice"]],
+            ["*a*a*a*a*a*a*a*a*a*a*b", []],
+        ])("filters %s", async (username, expected) => {
+            const result = await exec({ ...baseArgs, username });
+
+            const structured = result.structuredContent as { users: { username: string }[]; totalCount: number };
+            expect(structured.users.map((u) => u.username)).toEqual(expected);
+            expect(structured.totalCount).toBe(expected.length);
+        });
+
+        it("explains when nothing matches", async () => {
+            const result = await exec({ ...baseArgs, username: "prod_*" });
+
+            expect((result.content[0] as { text: string }).text).toBe(
+                `No database users matching "prod_*" found in project ${baseArgs.projectId}`
+            );
         });
     });
 });

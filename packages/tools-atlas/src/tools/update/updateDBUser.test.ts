@@ -49,20 +49,17 @@ describe("UpdateDBUserTool", () => {
         (mockApiClient.updateDatabaseUser!.mock.calls[0]![0] as { body: Record<string, unknown> }).body;
 
     describe("validation", () => {
-        it.each([
-            ["in the past", -60 * 60 * 1000],
-            ["more than a week away", 8 * 24 * 60 * 60 * 1000],
-        ])("rejects a deleteAfterDate %s before confirmation", async (_, offsetMs) => {
-            const deleteAfterDate = new Date(Date.now() + offsetMs).toISOString();
+        it("rejects a deleteAfterDate in the past before confirmation", async () => {
+            const deleteAfterDate = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
             const result = await exec({ ...base, deleteAfterDate });
 
             expect(result.isError).toBe(true);
-            expect((result.content[0] as { text: string }).text).toContain("at most one week from now");
+            expect((result.content[0] as { text: string }).text).toContain("must be in the future");
             expect(mockApiClient.updateDatabaseUser).not.toHaveBeenCalled();
             expect(() =>
                 tool["getConfirmationMessage"]({ ...base, authDatabase: "admin", deleteAfterDate } as never)
-            ).toThrow("at most one week from now");
+            ).toThrow("must be in the future");
         });
 
         it("rejects an update with nothing to change", async () => {

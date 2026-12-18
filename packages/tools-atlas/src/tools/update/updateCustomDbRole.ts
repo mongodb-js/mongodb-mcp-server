@@ -7,7 +7,6 @@ import {
     CustomRoleDefinitionArgs,
     CustomRoleNameArg,
     CustomRoleOutputSchema,
-    fromAtlasActions,
     renderRoleDefinition,
     toAtlasActions,
     toAtlasInheritedRoles,
@@ -58,7 +57,7 @@ export class UpdateCustomDbRoleTool extends AtlasToolBase {
             {
                 params: { path },
                 body: {
-                    actions: toAtlasActions(privileges ?? fromAtlasActions(current.actions)),
+                    actions: privileges ? toAtlasActions(privileges) : (current.actions ?? []),
                     inheritedRoles: inheritedRoles
                         ? toAtlasInheritedRoles(inheritedRoles)
                         : (current.inheritedRoles ?? []),

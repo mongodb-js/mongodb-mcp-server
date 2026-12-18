@@ -39,19 +39,17 @@ export const InheritedRoleArgs = z.object({
 export type Privilege = z.infer<typeof PrivilegeArgs>;
 export type PrivilegeOutput = { action: string; db?: string; collection?: string; cluster?: boolean };
 
-const PrivilegeOutputSchema = z.object({
-    action: z.string(),
-    db: z.string().optional(),
-    collection: z.string().optional(),
-    cluster: z.boolean().optional(),
-});
-
-const InheritedRoleOutputSchema = z.object({ role: z.string(), db: z.string() });
-
 export const CustomRoleOutputSchema = z.object({
     roleName: z.string(),
-    privileges: z.array(PrivilegeOutputSchema),
-    inheritedRoles: z.array(InheritedRoleOutputSchema),
+    privileges: z.array(
+        z.object({
+            action: z.string(),
+            db: z.string().optional(),
+            collection: z.string().optional(),
+            cluster: z.boolean().optional(),
+        })
+    ),
+    inheritedRoles: z.array(z.object({ role: z.string(), db: z.string() })),
 });
 
 export const CustomRoleDefinitionArgs = {

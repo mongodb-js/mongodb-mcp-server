@@ -28,7 +28,7 @@ export const UpdateDBUserArgs = {
         .array(DbUserRoleArgs)
         .min(1)
         .describe(
-            "Replaces all current roles. To add a role, first read the existing ones with atlas-list-db-users and include them"
+            "Replaces all current roles. To add a role, first read the existing ones with atlas-list-db-users (pass username to fetch only this user) and include them"
         )
         .optional(),
     scopes: z
@@ -83,8 +83,6 @@ const UpdateDBUserOutputSchema = {
 
 type UpdateArgs = ToolArgs<typeof UpdateDBUserArgs>;
 
-const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
 function getUpdatedFields(args: UpdateArgs): string[] {
     const fields: string[] = [];
     if (args.roles) fields.push("roles");
@@ -119,14 +117,8 @@ export class UpdateDBUserTool extends AtlasToolBase {
                 "Nothing to update. Provide at least one of roles, scopes, password, rotatePassword, deleteAfterDate or description."
             );
         }
-        if (args.deleteAfterDate) {
-            const expiresAt = Date.parse(args.deleteAfterDate);
-            const now = Date.now();
-            if (expiresAt <= now || expiresAt > now + ONE_WEEK_MS) {
-                throw new ToolArgumentValidationError(
-                    "deleteAfterDate must be in the future and at most one week from now."
-                );
-            }
+        if (args.deleteAfterDate && Date.parse(args.deleteAfterDate) <= Date.now()) {
+            throw new ToolArgumentValidationError("deleteAfterDate must be in the future.");
         }
         if (args.password && args.rotatePassword) {
             throw new ToolArgumentValidationError("Provide either password or rotatePassword, not both.");

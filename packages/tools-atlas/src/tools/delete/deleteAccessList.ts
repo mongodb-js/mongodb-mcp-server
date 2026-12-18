@@ -58,7 +58,7 @@ export class DeleteAccessListTool extends AtlasToolBase {
             try {
                 // openapi-fetch URL-encodes path params, so the raw value (including "/") is passed.
                 await this.server.apiClient.deleteAccessListEntry(
-                    { params: { path: { groupId: projectId, entryValue: entry } } },
+                    { params: { path: { groupId: projectId, entryValue: entry } }, signal: request.signal },
                     request
                 );
                 results.push({ entry, deleted: true });
