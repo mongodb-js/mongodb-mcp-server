@@ -60,25 +60,29 @@ export function getExportsPath(): string {
 }
 
 export function commaSeparatedToArray<T extends string[]>(str: string | string[] | undefined): T | undefined {
-    if (str === undefined) {
-        return undefined;
-    }
-
     if (typeof str === "string") {
-        return str
-            .split(",")
-            .map((e) => e.trim())
-            .filter((e) => e.length > 0) as T;
+        return splitCommaSeparated(str) as T;
     }
 
-    if (str.length === 1) {
-        return str[0]
-            ?.split(",")
-            .map((e) => e.trim())
-            .filter((e) => e.length > 0) as T;
+    // Values that aren't strings or string arrays (e.g. `null` or numbers from a
+    // config file) are passed through untouched so the schema reports them.
+    if (!Array.isArray(str) || !str.every((e) => typeof e === "string")) {
+        return str as T | undefined;
+    }
+
+    const [only] = str;
+    if (str.length === 1 && only !== undefined) {
+        return splitCommaSeparated(only) as T;
     }
 
     return str as T;
+}
+
+function splitCommaSeparated(str: string): string[] {
+    return str
+        .split(",")
+        .map((e) => e.trim())
+        .filter((e) => e.length > 0);
 }
 
 /**

@@ -27,6 +27,7 @@ import { McpHttpHandler } from '@modelcontextprotocol/server';
 import { McpServer } from '@modelcontextprotocol/server';
 import { MongoClient } from 'mongodb';
 import { NodeDriverServiceProvider } from '@mongosh/service-provider-node-driver';
+import { ReadPreferenceMode } from 'mongodb';
 import type { ReadResourceCallback } from '@modelcontextprotocol/server';
 import { Registry } from 'prom-client';
 import type { RequestMeta } from '@modelcontextprotocol/server';
@@ -36,6 +37,7 @@ import type { ServerContext } from '@modelcontextprotocol/server';
 import { NodeStreamableHTTPServerTransport as StreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import { ToolAnnotations } from '@modelcontextprotocol/server';
 import type { Transport } from '@modelcontextprotocol/server';
+import { WriteConcernSettings } from 'mongodb';
 import { z } from 'zod';
 import { ZodRawShape } from 'zod';
 
@@ -117,6 +119,8 @@ export class ApiClient {
     getAccessHistoryCluster(options: FetchOptions<operations["getGroupDbAccessHistoryCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
     // (undocumented)
     getAccessHistoryProcess(options: FetchOptions<operations["getGroupDbAccessHistoryProcess"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
+    // (undocumented)
+    getAccessListEntry(options: FetchOptions<operations["getGroupAccessListEntry"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["NetworkPermissionEntry"]>;
     // (undocumented)
     getAccountDetails(options: FetchOptions<operations["getGroupStreamAccountDetails"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["AccountDetails"]>;
     // (undocumented)
@@ -767,6 +771,8 @@ export class MCPConnectionManager extends ConnectionManager {
     close(): Promise<void>;
     connect(settings: ConnectionSettings): Promise<AnyConnectionState>;
     disconnect(): Promise<ConnectionStateDisconnected | ConnectionStateErrored>;
+    protected readonly readPreference: ReadPreferenceMode | undefined;
+    protected readonly writeConcern: WriteConcernSettings | undefined;
 }
 
 // @public
@@ -846,6 +852,8 @@ export type MonitoringServerOptions<TMetrics extends DefaultMetricDefinitions = 
             host: string;
             port: number;
             dangerousHostBinding?: boolean;
+            allowedHosts?: string[];
+            allowedOrigins?: string[];
         };
         features: MonitoringServerFeature_2[];
         version?: string;
@@ -1160,6 +1168,8 @@ export const UserConfigSchema: z.ZodObject<{
     httpHost: z.ZodDefault<z.ZodString>;
     httpHeaders: z.ZodDefault<z.ZodObject<{}, z.core.$catchall<z.ZodString>>>;
     dangerousHostBinding: z.ZodDefault<z.ZodPreprocess<z.ZodBoolean, unknown>>;
+    httpAllowedHosts: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
+    httpAllowedOrigins: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
     httpBodyLimit: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     maxActiveConnections: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     connectionIdleTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
@@ -1177,6 +1187,16 @@ export const UserConfigSchema: z.ZodObject<{
     maxDocumentsPerQuery: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     timeoutMs: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
     maxTimeMS: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
+    readPreference: z.ZodOptional<z.ZodEnum<{
+        primary: "primary";
+        primaryPreferred: "primaryPreferred";
+        secondary: "secondary";
+        secondaryPreferred: "secondaryPreferred";
+        nearest: "nearest";
+    }>>;
+    writeConcern: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
+        majority: "majority";
+    }>, z.ZodPipe<z.ZodString, z.ZodTransform<number, string>>, z.ZodNumber]>>;
     queryCountTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     queryCountMaxTimeMsCap: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
     aggregationCountTimeoutMs: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
@@ -1205,6 +1225,8 @@ export const UserConfigSchema: z.ZodObject<{
         metrics: "metrics";
         "process-metrics": "process-metrics";
     }>>, string | string[] | undefined>>;
+    monitoringServerAllowedHosts: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
+    monitoringServerAllowedOrigins: z.ZodPreprocess<z.ZodOptional<z.ZodArray<z.ZodString>>, string | string[] | undefined>;
     gssapiHostName: z.ZodOptional<z.ZodString>;
     sslFIPSMode: z.ZodOptional<z.ZodBoolean>;
     ssl: z.ZodOptional<z.ZodBoolean>;
