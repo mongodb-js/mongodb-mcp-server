@@ -334,7 +334,7 @@ For custom HTTP clients and hosts, see the library guide's [HTTP compatibility r
 - `collection-storage-size` - Gets the size of the collection
 - `connect` - Connect to a MongoDB instance
 - `count` - Gets the number of documents in a MongoDB collection using db.collection.count() and query as an optional filter parameter
-- `create-collection` - Creates a new collection in a database. If the database doesn't exist, it will be created automatically.
+- `create-collection` - Creates a collection or a view in a database. If the database doesn't exist, it will be created automatically. Without viewOn, it creates a collection; with viewOn, it creates a view on that source, defined by pipeline.
 - `create-index` - Create an index for a collection
 - `db-stats` - Returns statistics that reflect the use state of a single database
 - `delete-many` - Removes all documents that match the filter from a MongoDB collection
@@ -350,7 +350,7 @@ For custom HTTP clients and hosts, see the library guide's [HTTP compatibility r
 - `list-connections` - List the active MongoDB connections and their connectionIds. Use this to find a connectionId established earlier.
 - `list-databases` - List all databases for a MongoDB connection
 - `mongodb-logs` - Returns the most recent in-memory log entries (up to ~1024) of the mongod this connection is talking to, using getLog. Has no history or filtering. For dedicated Atlas clusters, use atlas-get-cluster-logs to search older logs, filter by severity/component/text, or read a specific node.
-- `rename-collection` - Renames a collection in a MongoDB database
+- `update-collection` - Updates a collection or a view. Set update to one of: a rename of a collection (newName, and dropTarget to replace an existing target), or a change to a view's definition (viewOn and pipeline). Views cannot be renamed, and no other settings can be changed.
 - `update-many` - Updates all documents that match the specified filter for a collection. If the list of documents is above com.mongodb/maxRequestPayloadBytes, consider updating them in batches.
 
 #### MongoDB Atlas Tools

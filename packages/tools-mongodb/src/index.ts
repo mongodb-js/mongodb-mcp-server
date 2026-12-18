@@ -135,7 +135,7 @@ import {
     CreateCollectionTool,
     DropCollectionTool,
     DropDatabaseTool,
-    RenameCollectionTool,
+    UpdateCollectionTool,
 } from "./tools/tools.js";
 import {
     ListCollectionsTool,
@@ -173,6 +173,6 @@ export const MongoDBTools: ToolClass<MongoDBToolServer>[] = [
     ListConnectionsTool,
     ListDatabasesTool,
     LogsTool,
-    RenameCollectionTool,
+    UpdateCollectionTool,
     UpdateManyTool,
 ] as const;

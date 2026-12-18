@@ -180,6 +180,28 @@ describe("configOverrides", () => {
                 expect(result.disabledTools).toEqual(["tool1", "tool2", "tool3"]);
             });
 
+            it.each([
+                ["header", { headers: { "x-mongodb-mcp-disabled-tools": "rename-collection" } }],
+                ["query parameter", { query: { mongodbMcpDisabledTools: "rename-collection" } }],
+            ] as [string, TransportRequestContext][])(
+                "should migrate rename-collection in disabledTools given as a %s",
+                (_name, request) => {
+                    const result = applyConfigOverrides({ baseConfig: baseConfig as UserConfig, request });
+                    expect(result.disabledTools).toEqual(["tool1", "update-collection"]);
+                }
+            );
+
+            it.each([
+                ["header", { headers: { "x-mongodb-mcp-confirmation-required-tools": "rename-collection" } }],
+                ["query parameter", { query: { mongodbMcpConfirmationRequiredTools: "rename-collection" } }],
+            ] as [string, TransportRequestContext][])(
+                "should migrate rename-collection in confirmationRequiredTools given as a %s",
+                (_name, request) => {
+                    const result = applyConfigOverrides({ baseConfig: baseConfig as UserConfig, request });
+                    expect(result.confirmationRequiredTools).toEqual(["drop-database", "update-collection"]);
+                }
+            );
+
             it("should merge multiple array fields", () => {
                 const request: TransportRequestContext = {
                     headers: {

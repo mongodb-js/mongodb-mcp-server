@@ -10,7 +10,7 @@ import {
     type OperationOptions,
 } from "../../mongodbTool.js";
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
-import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
+import type { CallToolResult, OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { formatUntrustedData } from "@mongodb-js/mcp-core";
 import { checkIndexUsage } from "../../helpers/indexCheck.js";
 import { type Document } from "bson";
@@ -18,7 +18,13 @@ import { ErrorCodes, MongoDBError } from "../../common/errors.js";
 import { collectCursorUntilMaxBytesLimit } from "../../helpers/collectCursorUntilMaxBytes.js";
 import { operationWithFallback } from "../../helpers/operationWithFallback.js";
 import { LogId } from "@mongodb-js/mcp-core";
-import { ONE_MB, CURSOR_LIMITS_TO_LLM_TEXT, CURSOR_LIMIT_KEYS, type CursorLimitKey } from "../../helpers/constants.js";
+import {
+    ONE_MB,
+    CURSOR_LIMITS_TO_LLM_TEXT,
+    CURSOR_LIMIT_KEYS,
+    MUST_BE_FIRST_STAGE_ERROR_CODE,
+    type CursorLimitKey,
+} from "../../helpers/constants.js";
 import { AnyAggregateStage, VectorSearchStage } from "../../mongodbSchemas.js";
 import {
     assertVectorSearchFilterFieldsAreIndexed,
@@ -26,6 +32,8 @@ import {
 } from "../../helpers/assertVectorSearchFilterFieldsAreIndexed.js";
 import { getWriteStageTargets } from "../../helpers/mqlGuards.js";
 import { bsonToJson } from "../../helpers/bsonToJson.js";
+
+const SEARCH_STAGES = ["$search", "$searchMeta", "$vectorSearch", "$listSearchIndexes"];
 
 export const pipelineDescriptionWithVectorSearch = `\
 An array of aggregation stages to execute.
@@ -336,6 +344,54 @@ export class AggregateTool extends MongoDBToolBase {
                 void this.safeCloseCursor(aggregationCursor);
             }
         }
+    }
+
+    /**
+     * MongoDB 8.0 adds a view's pipeline in front of the user's pipeline, so $search, $searchMeta,
+     * $vectorSearch and $listSearchIndexes are no longer the first stage and fail with "<stage> is only
+     * valid as the first stage in a pipeline" (seen on 8.0.41). 8.1+ runs them on views. The server
+     * error is returned unchanged; when the target is a view, a note is added. No version check is made.
+     */
+    protected override async handleError(
+        error: unknown,
+        args: ToolArgs<ReturnType<typeof this.argsShape>>
+    ): Promise<CallToolResult> {
+        if (!AggregateTool.isSearchStageFirstStageError(error, args.pipeline)) {
+            return super.handleError(error, args);
+        }
+
+        // Any failure of the lookup is treated as "not a view".
+        const [result, info] = await Promise.all([
+            super.handleError(error, args),
+            this.findNamespaceForError(args.connectionId, { database: args.database, name: args.collection }),
+        ]);
+        if (info?.type !== "view") {
+            return result;
+        }
+
+        return {
+            ...result,
+            content: [
+                ...result.content,
+                ...formatUntrustedData(
+                    this.server.config,
+                    `The target is a view. On MongoDB 8.0, $search, $searchMeta, $vectorSearch and $listSearchIndexes cannot run against a view that has stages of its own; on MongoDB 8.1+ they can.${info.viewOn ? " The view's source is given below." : ""}`,
+                    ...(info.viewOn ? [JSON.stringify({ view: args.collection, viewOn: info.viewOn })] : [])
+                ),
+            ],
+        };
+    }
+
+    /**
+     * Whether the user's first stage is a search stage and the server reported a stage that must be first
+     * (error code 40602).
+     */
+    private static isSearchStageFirstStageError(error: unknown, pipeline: Record<string, unknown>[]): boolean {
+        if ((error as { code?: unknown } | null)?.code !== MUST_BE_FIRST_STAGE_ERROR_CODE) {
+            return false;
+        }
+        const first = pipeline[0] ? Object.keys(pipeline[0])[0] : undefined;
+        return first !== undefined && SEARCH_STAGES.includes(first);
     }
 
     private async safeCloseCursor(cursor: AggregationCursor<unknown>): Promise<void> {
