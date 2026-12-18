@@ -4,8 +4,19 @@ import { isRecord } from "./isRecord.js";
 /**
  * Operators that execute server-side JavaScript. These can be used to run
  * arbitrary code on the MongoDB server and are therefore disallowed by default.
+ *
+ * `$_internalJsEmit` and `$_internalJsReduce` are the internal aggregation
+ * operators that `$function`, `$accumulator` and mapReduce are desugared into
+ * server-side, but clients can also specify them directly, so they need to be
+ * listed here as well.
  */
-const SERVER_SIDE_JS_OPERATORS = ["$where", "$function", "$accumulator"] as const;
+const SERVER_SIDE_JS_OPERATORS = [
+    "$where",
+    "$function",
+    "$accumulator",
+    "$_internalJsEmit",
+    "$_internalJsReduce",
+] as const;
 
 type ServerSideJSOperator = (typeof SERVER_SIDE_JS_OPERATORS)[number];
 
