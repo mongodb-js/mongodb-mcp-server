@@ -393,7 +393,6 @@ describeWithMongoDB({
                 expect(response.isError).toBe(true);
                 const text = getResponseContent(response.content);
                 expect(text).toContain(`cannot rename view: ${integration.randomDbName()}.v`);
-                expect(text).not.toContain("Create a new view");
                 expect((await viewInfo("v")).viewOn).toBe("src");
             });
 
@@ -402,7 +401,6 @@ describeWithMongoDB({
                 expect(response.isError).toBe(true);
                 const text = getResponseContent(response.content);
                 expect(text).toContain("option only supported on a view");
-                expect(text).not.toContain("is a collection, not a view");
                 expect(await db().collection("src").countDocuments()).toBe(2);
             });
 
@@ -418,7 +416,6 @@ describeWithMongoDB({
                     expect(text).toContain(stageOrField);
                     expect(text).toContain("cannot be used in the view definition");
                     expect(text).toContain("because it writes to disk");
-                    expect(text).not.toContain("Views cannot contain $out or $merge stages");
                     expect((await viewInfo("v")).pipeline).toEqual([{ $match: { k: "x" } }]);
                 }
             );

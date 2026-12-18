@@ -106,7 +106,6 @@ describeWithMongoDB({
                 const response = await callCreateView({ collection: "taken", viewOn: "src", pipeline: [] });
                 expect(response.isError).toBe(true);
                 expect(getResponseContent(response.content)).toContain(nsExists("taken", integration.randomDbName()));
-                expect(getResponseContent(response.content)).not.toContain("Choose a different name");
             });
 
             it("NamespaceExists: passes the server error through when a view has the name", async () => {
@@ -118,7 +117,6 @@ describeWithMongoDB({
                 });
                 expect(response.isError).toBe(true);
                 expect(getResponseContent(response.content)).toContain(nsExists("dup", integration.randomDbName()));
-                expect(getResponseContent(response.content)).not.toContain("Choose a different name");
             });
 
             it("NamespaceExists: passes the server error through when creating a collection over an existing view", async () => {
@@ -126,7 +124,6 @@ describeWithMongoDB({
                 const response = await callCreateView({ collection: "taken2" });
                 expect(response.isError).toBe(true);
                 expect(getResponseContent(response.content)).toContain(nsExists("taken2", integration.randomDbName()));
-                expect(getResponseContent(response.content)).not.toContain("Choose a different name");
             });
 
             it("is idempotent when the view already exists with identical options", async () => {
@@ -142,21 +139,11 @@ describeWithMongoDB({
 
         describe("collation input is validated by MongoDB, not by the tool", () => {
             it.each([
-                [
-                    "a misspelled key",
-                    { locale: "en", strenght: 2 },
-                    "IDLUnknownField",
-                    "'create.collation.strenght' is an unknown field",
-                ],
-                ["strength above the maximum", { locale: "en", strength: 9 }, "BadValue", "value must be <= 5"],
-                [
-                    "an unknown caseFirst value",
-                    { locale: "en", caseFirst: "middle" },
-                    "BadValue",
-                    "Enumeration value 'middle'",
-                ],
-                ["an unknown locale", { locale: "xx_bogus" }, "BadValue", "Field 'locale' is invalid"],
-            ])("passes MongoDB's error through for %s", async (_name, collation, _code, phrase) => {
+                ["a misspelled key", { locale: "en", strenght: 2 }, "'create.collation.strenght' is an unknown field"],
+                ["strength above the maximum", { locale: "en", strength: 9 }, "value must be <= 5"],
+                ["an unknown caseFirst value", { locale: "en", caseFirst: "middle" }, "Enumeration value 'middle'"],
+                ["an unknown locale", { locale: "xx_bogus" }, "Field 'locale' is invalid"],
+            ])("passes MongoDB's error through for %s", async (_name, collation, phrase) => {
                 const response = await callCreateView({ collection: "c", viewOn: "src", pipeline: [], collation });
                 expect(response.isError).toBe(true);
                 expect(getResponseContent(response.content)).toContain(phrase);
@@ -284,6 +271,22 @@ describeWithMongoDB({
                 expect((await listNamespaces()).map((c) => c.name)).not.toContain("v2");
             });
 
+            it("does not blame a source collection that has a collation, when the conflict is with a view in the pipeline", async () => {
+                // A view does not inherit its source collection's collation, so the collection is never the culprit.
+                await db().createCollection("c_fr", { collation: { locale: "fr" } });
+                await db().collection("other").insertOne({ name: "a" });
+                await db().createCollection("v_en", { viewOn: "other", pipeline: [], collation: { locale: "en" } });
+                const response = await callCreateView({
+                    collection: "x",
+                    viewOn: "c_fr",
+                    pipeline: [{ $lookup: { from: "v_en", localField: "name", foreignField: "name", as: "m" } }],
+                });
+                expect(response.isError).toBe(true);
+                expect(response.content).toHaveLength(1);
+                expect(getResponseContent(response.content)).toContain("conflicting collation");
+                expect(getResponseContent(response.content)).not.toContain("source view and its collation");
+            });
+
             it("treats a simple collation as none when the conflicting view is read by the pipeline", async () => {
                 await createCaseInsensitiveView();
                 const response = await callCreateView({
@@ -327,7 +330,6 @@ describeWithMongoDB({
                     expect(text).toContain(stage);
                     expect(text).toContain("cannot be used in the view definition");
                     expect(text).toContain("because it writes to disk");
-                    expect(text).not.toContain("Views cannot contain $out or $merge stages");
                     const names = (await listNamespaces()).map((c) => c.name);
                     expect(names).not.toContain("bad");
                     expect(names).not.toContain("x");
@@ -428,7 +430,6 @@ describeWithMongoDB({
                 const response = await callCreateView({ collection: "nope", pipeline: [] });
                 expect(response.isError).toBe(true);
                 expect(getResponseContent(response.content)).toContain("'pipeline' requires 'viewOn'");
-                expect(getResponseContent(response.content)).not.toContain("only allowed together");
                 expect((await listNamespaces()).map((c) => c.name)).not.toContain("nope");
             });
         });

@@ -1,4 +1,5 @@
 import type { NodeDriverServiceProvider } from "@mongosh/service-provider-node-driver";
+import { z } from "zod";
 import { bsonToJson } from "./bsonToJson.js";
 
 /** Rules for a view's pipeline, shared by the tools that create or change a view. */
@@ -46,21 +47,33 @@ export type NamespaceInfo = {
     collation?: Record<string, unknown>;
 };
 
+// A field of the wrong type is read as absent. The pipeline holds BSON values, so its stages are not validated.
+const NamespaceEntrySchema = z
+    .object({
+        type: z.string().optional().catch(undefined),
+        options: z
+            .object({
+                viewOn: z.string().optional().catch(undefined),
+                pipeline: z.array(z.unknown()).optional().catch(undefined),
+                collation: z.record(z.string(), z.unknown()).optional().catch(undefined),
+            })
+            .optional()
+            .catch(undefined),
+    })
+    .catch({ type: undefined, options: undefined });
+
 /**
  * Reads what the listCollections output says about a namespace. The one place where the options of a
  * collection or view are parsed: the pipeline is converted to JSON, and the collation is reduced to the
- * keys that create-collection accepts.
+ * keys MongoDB accepts as collation input (server-generated keys such as `version` are dropped).
  */
-export function parseNamespaceEntry(entry: { type?: unknown; options?: unknown }): NamespaceInfo {
-    const options = entry.options as { viewOn?: unknown; pipeline?: unknown; collation?: unknown } | undefined;
+export function parseNamespaceEntry(entry: unknown): NamespaceInfo {
+    const { type, options } = NamespaceEntrySchema.parse(entry);
     return {
-        type: typeof entry.type === "string" ? entry.type : undefined,
-        viewOn: typeof options?.viewOn === "string" ? options.viewOn : undefined,
-        pipeline: Array.isArray(options?.pipeline) ? bsonToJson(options.pipeline as unknown[]) : undefined,
-        collation:
-            options?.collation && typeof options.collation === "object"
-                ? toCollationInput(bsonToJson(options.collation) as Record<string, unknown>)
-                : undefined,
+        type,
+        viewOn: options?.viewOn,
+        pipeline: options?.pipeline ? bsonToJson(options.pipeline) : undefined,
+        collation: options?.collation ? toCollationInput(bsonToJson(options.collation)) : undefined,
     };
 }
 
@@ -75,9 +88,7 @@ export async function findNamespace(
     { database, name, options = {} }: { database: string; name: string; options?: LookupOptions }
 ): Promise<NamespaceInfo | null | undefined> {
     try {
-        const [found] = await (Object.keys(options).length > 0
-            ? provider.listCollections(database, { name }, options)
-            : provider.listCollections(database, { name }));
+        const [found] = await provider.listCollections(database, { name }, options);
         return found ? parseNamespaceEntry(found) : null;
     } catch {
         return undefined;
@@ -86,16 +97,30 @@ export async function findNamespace(
 
 /**
  * Best-effort check that a view's source exists. Returns undefined when the check could not be
- * performed (e.g. the user lacks the listCollections privilege), but rethrows when the request was
- * cancelled, so that a cancelled request never goes on to change anything.
+ * performed (e.g. the user lacks the listCollections privilege, or the request was cancelled, which
+ * stops the lookup). It never throws: a cancelled request is handled by `withSourceCheck`.
  */
 export async function checkSourceExists(
     provider: Provider,
     { database, source, options = {} }: { database: string; source: string; options?: LookupOptions }
 ): Promise<boolean | undefined> {
     const found = await findNamespace(provider, { database, name: source, options });
-    options.signal?.throwIfAborted();
     return found === undefined ? undefined : found !== null;
+}
+
+/**
+ * Runs a write that defines a view while checking in parallel that its source exists. A request that was
+ * cancelled before this call never starts the write. The check cannot fail the write: when it could not be
+ * made, including when the request was cancelled while the write was running, sourceExists is undefined and
+ * the write is reported as done.
+ */
+export async function withSourceCheck<T>(
+    provider: Provider,
+    { write, ...lookup }: { database: string; source: string; options?: LookupOptions; write: () => Promise<T> }
+): Promise<{ result: T; sourceExists: boolean | undefined }> {
+    lookup.options?.signal?.throwIfAborted();
+    const [sourceExists, result] = await Promise.all([checkSourceExists(provider, lookup), write()]);
+    return { result, sourceExists };
 }
 
 export function missingSourceNote(source: string, database: string): string {
@@ -104,9 +129,8 @@ export function missingSourceNote(source: string, database: string): string {
 
 /**
  * The server stores collations expanded and adds server-generated fields (e.g. `version`). Keep only
- * the keys the collation schema accepts, so that a printed collation can be passed back as is.
+ * the keys MongoDB accepts as collation input, so that a printed collation can be passed back as is.
  */
 function toCollationInput(collation: Record<string, unknown>): Record<string, unknown> {
-    const accepted = new Set(COLLATION_KEYS);
-    return Object.fromEntries(Object.entries(collation).filter(([key]) => accepted.has(key)));
+    return Object.fromEntries(Object.entries(collation).filter(([key]) => COLLATION_KEYS.includes(key)));
 }

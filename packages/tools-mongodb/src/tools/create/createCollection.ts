@@ -11,12 +11,12 @@ import { bsonToJson } from "../../helpers/bsonToJson.js";
 import { AnyAggregateStage } from "../../mongodbSchemas.js";
 import {
     collationKeyGuidance,
-    checkSourceExists,
+    withSourceCheck,
     missingSourceNote,
-    findNamespace,
     viewPipelineRules,
 } from "../../helpers/viewDefinition.js";
-import type { CollationOptions } from "mongodb";
+import type { CollationOptions, CreateCollectionOptions } from "mongodb";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
 const CreateCollectionOutputSchema = {
@@ -45,6 +45,8 @@ const CreateCollectionOutputSchema = {
 
 export type CreateCollectionOutput = z.infer<z.ZodObject<typeof CreateCollectionOutputSchema>>;
 
+// The "Defaults to []" below is applied in execute, not with .default([]): a schema default would also send a
+// pipeline when creating a plain collection.
 const pipelineDescription = `Only with viewOn: the aggregation pipeline that defines the view. Defaults to [], which mirrors the source. ${viewPipelineRules}`;
 
 const CollationSchema = z
@@ -111,7 +113,7 @@ export class CreateCollectionTool extends MongoDBToolBase {
             const options = {
                 ...(viewPipeline !== undefined ? { pipeline: viewPipeline } : {}),
                 ...collationOption,
-            };
+            } satisfies CreateCollectionOptions;
             await provider.createCollection(database, collection, { ...options, ...writeOptions });
 
             return {
@@ -126,17 +128,18 @@ export class CreateCollectionTool extends MongoDBToolBase {
             };
         }
 
-        const sourceExists = await checkSourceExists(provider, {
+        // The write options carry no abort signal, so an abort cannot stop the write once it has started.
+        const { sourceExists } = await withSourceCheck(provider, {
             database,
             source: viewOn,
             options: await this.getOperationOptions(context.request, connectionId),
-        });
-
-        await provider.createCollection(database, collection, {
-            viewOn,
-            pipeline: viewPipeline,
-            ...collationOption,
-            ...writeOptions,
+            write: () =>
+                provider.createCollection(database, collection, {
+                    viewOn,
+                    pipeline: viewPipeline,
+                    ...collationOption,
+                    ...writeOptions,
+                }),
         });
 
         let text = `View "${collection}" created in database "${database}" on "${viewOn}".`;
@@ -155,6 +158,7 @@ export class CreateCollectionTool extends MongoDBToolBase {
                 // The pipeline is parsed into BSON, so it is converted back to keep types such as dates.
                 pipeline: bsonToJson(viewPipeline as unknown[]),
                 ...(collation ? { collation } : {}),
+                // Only the actionable case is reported: both "exists" and "could not be checked" are omitted.
                 ...(sourceExists === false ? { sourceExists } : {}),
             },
         };
@@ -164,26 +168,28 @@ export class CreateCollectionTool extends MongoDBToolBase {
         error: unknown,
         args: ToolArgs<ReturnType<typeof this.argsShape>>
     ): Promise<CallToolResult> {
-        if (args.viewOn !== undefined) {
-            if (this.isCollationMismatchError(error)) {
-                const result = await super.handleError(error, args);
-                const source = await this.describeSourceCollation(args);
-                if (!source) {
-                    return result;
-                }
-                return {
-                    ...result,
-                    content: [
-                        ...result.content,
-                        // The source's name and collation are read from the database, so they are untrusted.
-                        ...formatUntrustedData(
-                            this.server.config,
-                            "A view defined on another view must use the same collation as that view. The source view and its collation (null means none, binary comparison):",
-                            JSON.stringify(source)
-                        ),
-                    ],
-                };
+        // A collation conflict can only come from a view definition (a view's collation must match the views it
+        // reads), so a plain collection, which has no source, never gets the note.
+        if (args.viewOn !== undefined && this.isCollationMismatchError(error)) {
+            const [result, source] = await Promise.all([
+                super.handleError(error, args),
+                this.describeSourceCollation(args, args.viewOn),
+            ]);
+            if (!source) {
+                return result;
             }
+            return {
+                ...result,
+                content: [
+                    ...result.content,
+                    // The source's name and collation are read from the database, so they are untrusted.
+                    ...formatUntrustedData(
+                        this.server.config,
+                        "A view defined on another view must use the same collation as that view. The source view and its collation (null means none, binary comparison):",
+                        JSON.stringify(source)
+                    ),
+                ],
+            };
         }
 
         return super.handleError(error, args);
@@ -205,37 +211,25 @@ export class CreateCollectionTool extends MongoDBToolBase {
     }
 
     /**
-     * Best-effort lookup of the source's collation, for the case where it is what conflicts with the
-     * requested one. Returns undefined, so that the server error is returned alone, when the lookup
-     * fails and when the source's collation is the requested one: the conflict then comes from another
-     * view that the pipeline reads (e.g. through $lookup or $unionWith), which the server message names.
+     * Best-effort lookup of the source view's collation, for the case where it is what conflicts with the
+     * requested one. Returns undefined, so that the server error is returned alone, when the lookup fails,
+     * when the source is not a view (a view does not inherit the collation of a collection, so a collection
+     * is never the culprit), and when the source's collation is the requested one: the conflict then comes
+     * from another view that the pipeline reads (e.g. through $lookup or $unionWith), which the server
+     * message names.
      */
-    private async describeSourceCollation({
-        connectionId,
-        database,
-        viewOn,
-        collation,
-    }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<{ view: string; collation: unknown } | undefined> {
-        if (!viewOn) {
+    private async describeSourceCollation(
+        { connectionId, database, collation }: ToolArgs<ReturnType<typeof this.argsShape>>,
+        viewOn: string
+    ): Promise<{ view: string; collation: unknown } | undefined> {
+        const source = await this.findNamespaceForError(connectionId, { database, name: viewOn });
+        if (!source || source.type !== "view") {
             return undefined;
         }
-        try {
-            const provider = await this.resolveConnection(connectionId);
-            const source = await findNamespace(provider, {
-                database,
-                name: viewOn,
-                options: await this.getWriteOperationOptions(connectionId),
-            });
-            if (!source) {
-                return undefined;
-            }
-            if (CreateCollectionTool.sameCollation(collation, source.collation)) {
-                return undefined;
-            }
-            return { view: viewOn, collation: source.collation ?? null };
-        } catch {
+        if (CreateCollectionTool.sameCollation(collation, source.collation)) {
             return undefined;
         }
+        return { view: viewOn, collation: source.collation ?? null };
     }
 
     /**
@@ -247,11 +241,13 @@ export class CreateCollectionTool extends MongoDBToolBase {
         stored: Record<string, unknown> | undefined
     ): boolean {
         // Locale "simple" is binary comparison, the same as no collation.
-        const isNone = (collation?: Record<string, unknown>): boolean => !collation || collation["locale"] === "simple";
-        if (!requested || !stored || isNone(requested) || isNone(stored)) {
+        const isNone = (collation?: Record<string, unknown>): collation is undefined | { locale: "simple" } =>
+            !collation || collation["locale"] === "simple";
+        if (isNone(requested) || isNone(stored)) {
             return isNone(requested) && isNone(stored);
         }
-        return Object.entries(requested).every(([key, value]) => JSON.stringify(stored[key]) === JSON.stringify(value));
+        // Intended: only the keys the user set are compared. The server stores the defaults of the others.
+        return Object.entries(requested).every(([key, value]) => isDeepStrictEqual(stored[key], value));
     }
 
     protected override async resolveTelemetryMetadata(

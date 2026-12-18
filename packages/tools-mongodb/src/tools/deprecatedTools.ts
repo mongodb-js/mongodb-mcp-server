@@ -1,3 +1,5 @@
+import { RenameCollectionTool } from "./update/renameCollection.js";
+
 /**
  * Tools that are no longer registered, mapped to the tool that replaced them. A call to one of them is redirected to
  * the replacement, with its arguments converted by `mapArguments`, as long as the replacement is available. The
@@ -10,28 +12,17 @@ export interface DeprecatedToolRedirect {
     mapArguments: (args: Record<string, unknown>) => Record<string, unknown>;
 }
 
-export const DeprecatedMongoDBTools: Readonly<Record<string, DeprecatedToolRedirect>> = {
-    "rename-collection": {
-        replacement: "update-collection",
-        mapArguments: ({ newName, dropTarget, ...rest }) => ({
-            ...rest,
-            update: [{ type: "rename", newName, ...(dropTarget !== undefined ? { dropTarget } : {}) }],
-        }),
-    },
-};
+// The tools that are no longer registered. Each one says, in `deprecatedReplacement`, what replaced it.
+const deprecatedToolClasses = [RenameCollectionTool];
 
-/** Replaces the names of removed tools with their replacements, without duplicates. Undefined stays undefined. */
-export function migrateDeprecatedToolNames(names: readonly string[]): string[];
-export function migrateDeprecatedToolNames(names: readonly string[] | undefined): string[] | undefined;
-export function migrateDeprecatedToolNames(names: readonly string[] | undefined): string[] | undefined {
-    if (names === undefined) {
-        return undefined;
-    }
-    return [
-        ...new Set(
-            names.map((name) =>
-                Object.hasOwn(DeprecatedMongoDBTools, name) ? (DeprecatedMongoDBTools[name]?.replacement ?? name) : name
-            )
-        ),
-    ];
+// No prototype, so that a name like "constructor" or "toString" is never found. The type does not know that
+// `__proto__: null` removes the prototype rather than adding a property.
+export const DeprecatedMongoDBTools = {
+    __proto__: null,
+    ...Object.fromEntries(deprecatedToolClasses.map((tool) => [tool.toolName, tool.deprecatedReplacement])),
+} as unknown as Readonly<Record<string, DeprecatedToolRedirect>>;
+
+/** Replaces the names of removed tools with their replacements, without duplicates. */
+export function migrateDeprecatedToolNames(names: readonly string[]): string[] {
+    return [...new Set(names.map((name) => DeprecatedMongoDBTools[name]?.replacement ?? name))];
 }

@@ -9,6 +9,7 @@ import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData, LogId } from "@mongodb-js/mcp-core";
 import { z } from "zod";
+import { MUST_BE_FIRST_STAGE_ERROR_CODE } from "../../helpers/constants.js";
 import { isUnauthorizedError } from "../../helpers/isUnauthorizedError.js";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
 
@@ -125,9 +126,7 @@ export class CollectionIndexesTool extends MongoDBToolBase {
         let note: string | undefined;
         if (isView) {
             const info = await findNamespace(provider, { database, name: collection, options: operationOptions });
-            if (info === undefined) {
-                operationOptions.signal?.throwIfAborted();
-            }
+            operationOptions.signal?.throwIfAborted();
             viewOn = info?.viewOn;
             note = `"${collection}" is a view: views have no classic indexes of their own.${viewOn ? ` Queries use the indexes of the source "${viewOn}".` : ""}`;
         }
@@ -180,7 +179,7 @@ export class CollectionIndexesTool extends MongoDBToolBase {
     }
 
     private static isFirstStageError(error: unknown): error is Error {
-        return error instanceof Error && error.message.includes("is only valid as the first stage in a pipeline");
+        return error instanceof Error && (error as { code?: unknown }).code === MUST_BE_FIRST_STAGE_ERROR_CODE;
     }
 
     private static isCommandNotSupportedOnView(error: unknown): boolean {

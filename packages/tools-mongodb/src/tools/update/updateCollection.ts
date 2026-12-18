@@ -12,12 +12,7 @@ import { AnyAggregateStage } from "../../mongodbSchemas.js";
 import { zSingleDiscriminatedUnion } from "../../args.js";
 import { bsonToJson } from "../../helpers/bsonToJson.js";
 import { ErrorCodes, MongoDBError } from "../../common/errors.js";
-import {
-    checkSourceExists,
-    findNamespace,
-    missingSourceNote,
-    viewPipelineRules,
-} from "../../helpers/viewDefinition.js";
+import { withSourceCheck, findNamespace, missingSourceNote, viewPipelineRules } from "../../helpers/viewDefinition.js";
 
 const UpdateCollectionOutputSchema = {
     database: z.string().describe("The database of the collection or view"),
@@ -82,7 +77,7 @@ type Args = ToolArgs<ReturnType<UpdateCollectionTool["argsShape"]>>;
 /** The arguments that say which collection or view, on which connection. */
 type Target = Pick<Args, "connectionId" | "database" | "collection">;
 /** One variant of the `update` argument, by its type. */
-type UpdateOf<Type extends "rename" | "view"> = Extract<Args["update"][number], { type: Type }>;
+type UpdateOf<Type extends Args["update"][number]["type"]> = Extract<Args["update"][number], { type: Type }>;
 
 export class UpdateCollectionTool extends MongoDBToolBase {
     static toolName = "update-collection";
@@ -163,19 +158,17 @@ export class UpdateCollectionTool extends MongoDBToolBase {
         // After resolving the connection: on a lazy connection the time limit is only known by then.
         const operationOptions = await this.getOperationOptions(context.request, connectionId);
 
-        const sourceExists = await checkSourceExists(provider, {
+        const writeOptions = await this.getWriteOperationOptions(connectionId);
+        const { sourceExists } = await withSourceCheck(provider, {
             database,
             source: viewOn,
             options: operationOptions,
+            write: () =>
+                provider.runCommandWithCheck(
+                    database,
+                    this.withTimeLimit({ collMod: collection, viewOn, pipeline }, writeOptions)
+                ),
         });
-
-        await provider.runCommandWithCheck(
-            database,
-            this.withTimeLimit(
-                { collMod: collection, viewOn, pipeline },
-                await this.getWriteOperationOptions(connectionId)
-            )
-        );
 
         // Read the definition back to report what is stored. Every error, including an abort, is swallowed: the view
         // has already been changed, so this must not report a failure.
@@ -197,6 +190,7 @@ export class UpdateCollectionTool extends MongoDBToolBase {
                     type: "view",
                     viewOn: updated?.viewOn ?? viewOn,
                     pipeline: currentPipeline,
+                    // Only the actionable case is reported: both "exists" and "could not be checked" are omitted.
                     ...(sourceExists === false ? { sourceExists } : {}),
                 },
             },

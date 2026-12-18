@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkSourceExists, findNamespace, parseNamespaceEntry } from "./viewDefinition.js";
+import { checkSourceExists, findNamespace, parseNamespaceEntry, withSourceCheck } from "./viewDefinition.js";
 
 const provider = (listCollections: ReturnType<typeof vi.fn>): Parameters<typeof findNamespace>[0] =>
     ({ listCollections }) as unknown as Parameters<typeof findNamespace>[0];
@@ -26,7 +26,7 @@ describe("findNamespace", () => {
             pipeline: [{ $match: { a: 1 } }],
             collation: { locale: "en", strength: 2 },
         });
-        expect(listCollections).toHaveBeenCalledWith("db", { name: "v" });
+        expect(listCollections).toHaveBeenCalledWith("db", { name: "v" }, {});
     });
 
     it("returns a collection without view fields", async () => {
@@ -69,35 +69,58 @@ describe("checkSourceExists", () => {
         expect(await checkSourceExists(provider(vi.fn().mockRejectedValue(new Error("no"))), args)).toBeUndefined();
     });
 
-    it("rethrows when the request was cancelled after a lookup that succeeded", async () => {
-        const controller = new AbortController();
-        const listCollections = vi.fn().mockImplementation(() => {
-            controller.abort();
-            return Promise.resolve([{ name: "s" }]);
-        });
-
-        await expect(
-            checkSourceExists(provider(listCollections), {
-                database: "db",
-                source: "s",
-                options: { signal: controller.signal },
-            })
-        ).rejects.toBeDefined();
-    });
-
-    it("rethrows when the request was cancelled", async () => {
+    it("returns undefined, without throwing, when the request was cancelled during the lookup", async () => {
         const controller = new AbortController();
         const listCollections = vi.fn().mockImplementation(() => {
             controller.abort();
             return Promise.reject(new Error("aborted"));
         });
 
-        await expect(
-            checkSourceExists(provider(listCollections), {
+        expect(
+            await checkSourceExists(provider(listCollections), {
                 database: "db",
                 source: "s",
                 options: { signal: controller.signal },
             })
-        ).rejects.toBeDefined();
+        ).toBeUndefined();
+        expect(listCollections).toHaveBeenCalledWith("db", { name: "s" }, { signal: controller.signal });
+    });
+});
+
+describe("withSourceCheck", () => {
+    it("does not start the write for a request that was already cancelled", async () => {
+        const controller = new AbortController();
+        controller.abort();
+        const write = vi.fn().mockResolvedValue("done");
+
+        await expect(
+            withSourceCheck(provider(vi.fn()), {
+                database: "db",
+                source: "s",
+                options: { signal: controller.signal },
+                write,
+            })
+        ).rejects.toMatchObject({ name: "AbortError" });
+        expect(write).not.toHaveBeenCalled();
+    });
+
+    it("returns the result of the write and whether the source exists", async () => {
+        const result = await withSourceCheck(provider(vi.fn().mockResolvedValue([])), {
+            database: "db",
+            source: "s",
+            write: () => Promise.resolve("done"),
+        });
+
+        expect(result).toEqual({ result: "done", sourceExists: false });
+    });
+
+    it("throws the error of the write", async () => {
+        await expect(
+            withSourceCheck(provider(vi.fn().mockResolvedValue([{ name: "s" }])), {
+                database: "db",
+                source: "s",
+                write: () => Promise.reject(new Error("write failed")),
+            })
+        ).rejects.toThrow("write failed");
     });
 });

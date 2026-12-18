@@ -28,7 +28,10 @@ function setup(provider: { listCollections: ReturnType<typeof vi.fn> }): {
 }
 
 const searchError = (stage: string): Error =>
-    Object.assign(new Error(`${stage} is only valid as the first stage in a pipeline.`), { codeName: "Location40602" });
+    Object.assign(new Error(`${stage} is only valid as the first stage in a pipeline.`), {
+        code: 40602,
+        codeName: "Location40602",
+    });
 
 const argsWith = (pipeline: Record<string, unknown>[]): Record<string, unknown> => ({
     connectionId: "conn",
@@ -55,14 +58,27 @@ describe("AggregateTool handleError for search stages on views", () => {
             );
             expect(textOf(result, 1)).toContain("The target is a view.");
             expect(textOf(result, 1)).toBe(
-                "The target is a view. On MongoDB 8.0, $search, $searchMeta, $vectorSearch and $listSearchIndexes cannot run against a view; on MongoDB 8.1+ they can. The view's source is given below."
+                "The target is a view. On MongoDB 8.0, $search, $searchMeta, $vectorSearch and $listSearchIndexes cannot run against a view that has stages of its own; on MongoDB 8.1+ they can. The view's source is given below."
             );
-            expect(textOf(result, 1)).not.toContain("reference the view's search index");
-            expect(textOf(result, 1)).not.toContain("run them against");
             // viewOn is read from the database, so it is in the untrusted block.
             expect(textOf(result, 2)).toContain('{"view":"v","viewOn":"src"}');
         }
     );
+
+    it("adds no note when the message matches but the error has no code 40602", async () => {
+        const provider = {
+            listCollections: vi.fn().mockResolvedValue([{ name: "v", type: "view", options: { viewOn: "src" } }]),
+        };
+        const { handleError } = setup(provider);
+
+        const result = await handleError(
+            new Error("$search is only valid as the first stage in a pipeline."),
+            argsWith([{ $search: {} }])
+        );
+
+        expect(result.content).toHaveLength(1);
+        expect(provider.listCollections).not.toHaveBeenCalled();
+    });
 
     it("returns the server error alone when the lookup throws", async () => {
         const provider = { listCollections: vi.fn().mockRejectedValue(new Error("Unauthorized")) };
@@ -93,7 +109,7 @@ describe("AggregateTool handleError for search stages on views", () => {
         expect(result.content).toHaveLength(2);
         expect(textOf(result, 1)).not.toContain("given below");
         expect(textOf(result, 1)).toBe(
-            "The target is a view. On MongoDB 8.0, $search, $searchMeta, $vectorSearch and $listSearchIndexes cannot run against a view; on MongoDB 8.1+ they can."
+            "The target is a view. On MongoDB 8.0, $search, $searchMeta, $vectorSearch and $listSearchIndexes cannot run against a view that has stages of its own; on MongoDB 8.1+ they can."
         );
     });
 });

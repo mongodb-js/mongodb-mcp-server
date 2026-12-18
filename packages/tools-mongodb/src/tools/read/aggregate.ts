@@ -18,7 +18,13 @@ import { ErrorCodes, MongoDBError } from "../../common/errors.js";
 import { collectCursorUntilMaxBytesLimit } from "../../helpers/collectCursorUntilMaxBytes.js";
 import { operationWithFallback } from "../../helpers/operationWithFallback.js";
 import { LogId } from "@mongodb-js/mcp-core";
-import { ONE_MB, CURSOR_LIMITS_TO_LLM_TEXT, CURSOR_LIMIT_KEYS, type CursorLimitKey } from "../../helpers/constants.js";
+import {
+    ONE_MB,
+    CURSOR_LIMITS_TO_LLM_TEXT,
+    CURSOR_LIMIT_KEYS,
+    MUST_BE_FIRST_STAGE_ERROR_CODE,
+    type CursorLimitKey,
+} from "../../helpers/constants.js";
 import { AnyAggregateStage, VectorSearchStage } from "../../mongodbSchemas.js";
 import {
     assertVectorSearchFilterFieldsAreIndexed,
@@ -26,7 +32,8 @@ import {
 } from "../../helpers/assertVectorSearchFilterFieldsAreIndexed.js";
 import { getWriteStageTargets } from "../../helpers/mqlGuards.js";
 import { bsonToJson } from "../../helpers/bsonToJson.js";
-import { findNamespace, type NamespaceInfo } from "../../helpers/viewDefinition.js";
+
+const SEARCH_STAGES = ["$search", "$searchMeta", "$vectorSearch", "$listSearchIndexes"];
 
 export const pipelineDescriptionWithVectorSearch = `\
 An array of aggregation stages to execute.
@@ -349,24 +356,15 @@ export class AggregateTool extends MongoDBToolBase {
         error: unknown,
         args: ToolArgs<ReturnType<typeof this.argsShape>>
     ): Promise<CallToolResult> {
-        const result = await super.handleError(error, args);
-        const stage = AggregateTool.misplacedSearchStage(error, args.pipeline);
-        if (!stage) {
-            return result;
+        if (!AggregateTool.isSearchStageFirstStageError(error, args.pipeline)) {
+            return super.handleError(error, args);
         }
 
-        // handleError has no request, so only the time limit applies, and any failure of the lookup is treated as "not a view".
-        const info = await (async (): Promise<NamespaceInfo | null | undefined> => {
-            try {
-                return await findNamespace(await this.resolveConnection(args.connectionId), {
-                    database: args.database,
-                    name: args.collection,
-                    options: await this.getWriteOperationOptions(args.connectionId),
-                });
-            } catch {
-                return undefined;
-            }
-        })();
+        // Any failure of the lookup is treated as "not a view".
+        const [result, info] = await Promise.all([
+            super.handleError(error, args),
+            this.findNamespaceForError(args.connectionId, { database: args.database, name: args.collection }),
+        ]);
         if (info?.type !== "view") {
             return result;
         }
@@ -377,25 +375,23 @@ export class AggregateTool extends MongoDBToolBase {
                 ...result.content,
                 ...formatUntrustedData(
                     this.server.config,
-                    `The target is a view. On MongoDB 8.0, $search, $searchMeta, $vectorSearch and $listSearchIndexes cannot run against a view; on MongoDB 8.1+ they can.${info.viewOn ? " The view's source is given below." : ""}`,
+                    `The target is a view. On MongoDB 8.0, $search, $searchMeta, $vectorSearch and $listSearchIndexes cannot run against a view that has stages of its own; on MongoDB 8.1+ they can.${info.viewOn ? " The view's source is given below." : ""}`,
                     ...(info.viewOn ? [JSON.stringify({ view: args.collection, viewOn: info.viewOn })] : [])
                 ),
             ],
         };
     }
 
-    /** The search stage named by the error, only when it is also the first stage of the user's pipeline. */
-    private static misplacedSearchStage(error: unknown, pipeline: Record<string, unknown>[]): string | undefined {
-        if (!(error instanceof Error)) {
-            return undefined;
+    /**
+     * Whether the user's first stage is a search stage and the server reported a stage that must be first
+     * (error code 40602).
+     */
+    private static isSearchStageFirstStageError(error: unknown, pipeline: Record<string, unknown>[]): boolean {
+        if ((error as { code?: unknown } | null)?.code !== MUST_BE_FIRST_STAGE_ERROR_CODE) {
+            return false;
         }
-        const match =
-            /(\$(?:search|searchMeta|vectorSearch|listSearchIndexes)) is only valid as the first stage in a pipeline/.exec(
-                error.message
-            );
-        const stage = match?.[1];
-        const first = pipeline[0];
-        return stage && first && Object.keys(first)[0] === stage ? stage : undefined;
+        const first = pipeline[0] ? Object.keys(pipeline[0])[0] : undefined;
+        return first !== undefined && SEARCH_STAGES.includes(first);
     }
 
     private async safeCloseCursor(cursor: AggregationCursor<unknown>): Promise<void> {

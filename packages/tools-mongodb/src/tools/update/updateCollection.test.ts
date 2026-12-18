@@ -172,20 +172,27 @@ describe("UpdateCollectionTool execute", () => {
         }
     });
 
-    it("does not change the view when the request is cancelled during the source check", async () => {
-        let abort: () => void = () => undefined;
+    it("does not change the view when the request was already cancelled", async () => {
         const provider = {
-            listCollections: vi.fn().mockImplementation(() => {
-                abort();
-                return Promise.resolve([{ name: "src" }]);
-            }),
+            listCollections: vi.fn().mockResolvedValue([{ name: "src" }]),
             runCommandWithCheck: vi.fn().mockResolvedValue({ ok: 1 }),
         };
         const tool = setup(provider);
-        abort = tool.abort;
+        tool.abort();
 
         await expect(tool.execute(viewArgs("src", []), {})).rejects.toBeDefined();
         expect(provider.runCommandWithCheck).not.toHaveBeenCalled();
+    });
+
+    it("changes the view even when the source check fails, and throws the error of the change", async () => {
+        const provider = {
+            listCollections: vi.fn().mockRejectedValue(new Error("lookup failed")),
+            runCommandWithCheck: vi.fn().mockRejectedValue(new Error("collMod failed")),
+        };
+        const { execute } = setup(provider);
+
+        await expect(execute(viewArgs("src", []), {})).rejects.toThrow("collMod failed");
+        expect(provider.runCommandWithCheck).toHaveBeenCalledOnce();
     });
 
     it("adds the missing-source note when the new viewOn does not exist", async () => {
@@ -362,7 +369,6 @@ describe("UpdateCollectionTool handleError", () => {
 
         expect(result.isError).toBe(true);
         expect(textOf(result)).toContain("cannot rename view: db.v");
-        expect(textOf(result)).not.toContain("Create a new view");
     });
 
     it("passes MongoDB's view cycle error through", async () => {

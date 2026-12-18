@@ -20,6 +20,7 @@ import { PRECONFIGURED_CONNECTION_ID } from "./common/connectionRegistry.js";
 import { assertNoServerSideJS, assertNoWriteStages, type WriteStageTarget } from "./helpers/mqlGuards.js";
 import { buildWriteStageConfirmationMessage } from "./helpers/writeStageConfirmation.js";
 import { EXPORT_TOOL_NAME } from "./helpers/constants.js";
+import { findNamespace, type NamespaceInfo } from "./helpers/viewDefinition.js";
 import type { ExportsRegistry } from "./common/exportsManager.js";
 import type { ConnectionErrorHandler } from "./connectionErrorHandler.js";
 
@@ -212,6 +213,26 @@ export abstract class MongoDBToolBase extends ToolBase<MongoDBToolServer> {
     protected async getWriteOperationOptions(connectionId: string): Promise<{ maxTimeMS?: number }> {
         const timeoutMs = (await this.peekConnection(connectionId))?.operationTimeoutMs;
         return timeoutMs !== undefined && timeoutMs > 0 ? { maxTimeMS: timeoutMs } : {};
+    }
+
+    /**
+     * Best-effort lookup of a namespace for an error handler, to add context to an error. Returns undefined
+     * when the connection or the lookup fails, null when the namespace does not exist. An error handler has
+     * no request, so only the time limit applies (as for a write), not the abort signal.
+     */
+    protected async findNamespaceForError(
+        connectionId: string,
+        { database, name }: { database: string; name: string }
+    ): Promise<NamespaceInfo | null | undefined> {
+        try {
+            return await findNamespace(await this.resolveConnection(connectionId), {
+                database,
+                name,
+                options: await this.getWriteOperationOptions(connectionId),
+            });
+        } catch {
+            return undefined;
+        }
     }
 
     /**

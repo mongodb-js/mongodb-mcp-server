@@ -73,13 +73,16 @@ describe("CollectionIndexesTool search index type resolution", () => {
 
 type ExecuteResult = { content: { type: string; text: string }[]; structuredContent: Record<string, unknown> };
 
-function setupExecute(provider: Record<string, unknown>): () => Promise<ExecuteResult> {
+function setupExecute(
+    provider: Record<string, unknown>,
+    signal: AbortSignal = new AbortController().signal
+): () => Promise<ExecuteResult> {
     const tool = Object.create(CollectionIndexesTool.prototype) as Record<string, unknown>;
     tool.resolveConnection = vi.fn().mockResolvedValue(provider);
     tool.isSearchSupported = vi.fn().mockResolvedValue(true);
     tool.peekConnection = vi.fn().mockResolvedValue(undefined);
     tool.server = { config: { disableServerSideJs: false, readOnly: false, disabledTools: [] } };
-    const context = { request: { signal: new AbortController().signal } };
+    const context = { request: { signal } };
     return () =>
         (tool.execute as (a: unknown, c: unknown) => Promise<ExecuteResult>).call(
             tool,
@@ -120,7 +123,9 @@ describe("CollectionIndexesTool on views", () => {
 
     describe("when $listSearchIndexes refuses to run against the view (MongoDB 8.0)", () => {
         const firstStageError = (): Error =>
-            new Error("$listSearchIndexes is only valid as the first stage in a pipeline");
+            Object.assign(new Error("$listSearchIndexes is only valid as the first stage in a pipeline"), {
+                code: 40602,
+            });
 
         it("returns the view information and the server error, without calling it a permissions problem", async () => {
             const provider = {
@@ -141,6 +146,18 @@ describe("CollectionIndexesTool on views", () => {
             );
         });
 
+        it("still fails when the message matches but the error has no code 40602", async () => {
+            const provider = {
+                listCollections: vi.fn().mockResolvedValue([]),
+                getIndexes: vi.fn().mockRejectedValue(viewError()),
+                getSearchIndexes: vi
+                    .fn()
+                    .mockRejectedValue(new Error("$listSearchIndexes is only valid as the first stage in a pipeline")),
+            };
+
+            await expect(setupExecute(provider)()).rejects.toThrow("only valid as the first stage");
+        });
+
         it("still fails for a collection", async () => {
             const provider = {
                 getIndexes: vi.fn().mockResolvedValue([]),
@@ -159,6 +176,20 @@ describe("CollectionIndexesTool on views", () => {
 
             await expect(setupExecute(provider)()).rejects.toThrow("boom");
         });
+    });
+
+    it("throws when the request is cancelled during the view lookup, even if the lookup succeeds", async () => {
+        const controller = new AbortController();
+        const provider = {
+            listCollections: vi.fn().mockImplementation(() => {
+                controller.abort();
+                return Promise.resolve([{ name: "v", type: "view", options: { viewOn: "src" } }]);
+            }),
+            getIndexes: vi.fn().mockRejectedValue(viewError()),
+            getSearchIndexes: vi.fn().mockResolvedValue([]),
+        };
+
+        await expect(setupExecute(provider, controller.signal)()).rejects.toMatchObject({ name: "AbortError" });
     });
 
     it("omits viewOn when the lookup fails", async () => {

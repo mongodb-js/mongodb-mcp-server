@@ -9,7 +9,9 @@ const collationOutput = z
     .record(z.string(), z.unknown())
     .meta(ANY_ADDITIONAL_PROPERTIES)
     .optional()
-    .describe("The default collation, only present when one is set, with the keys create-collection accepts");
+    .describe(
+        "The default collation, only present when one is set, with the keys MongoDB accepts as collation input (server-generated keys such as version are left out)"
+    );
 
 const ListCollectionsOutputSchema = {
     collections: z.array(

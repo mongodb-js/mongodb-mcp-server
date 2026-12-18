@@ -1720,9 +1720,14 @@ describe("aggregate tool errors for search stages on views", () => {
                 $vectorSearch: { index: "vec", path: "e", queryVector: [0.1, 0.2], numCandidates: 5, limit: 1 },
             };
 
+            const searchMetaStage = { $searchMeta: { index: "default", text: { query: "x", path: "a" } } };
+            const listSearchIndexesStage = { $listSearchIndexes: {} };
+
             it.each([
                 ["$search", searchStage],
+                ["$searchMeta", searchMetaStage],
                 ["$vectorSearch", vectorSearchStage],
+                ["$listSearchIndexes", listSearchIndexesStage],
             ])("adds a note with the view's source when %s cannot run on a view", async (_name, stage) => {
                 await waitUntilSearchIsReady({ mongoClient: integration.mongoClient() });
                 await createViewWithStage();
@@ -1732,7 +1737,7 @@ describe("aggregate tool errors for search stages on views", () => {
                 const content = response.content as { type: string; text: string }[];
                 expect(content[0]?.text).toContain("is only valid as the first stage in a pipeline");
                 expect(content[1]?.text).toBe(
-                    "The target is a view. On MongoDB 8.0, $search, $searchMeta, $vectorSearch and $listSearchIndexes cannot run against a view; on MongoDB 8.1+ they can. The view's source is given below."
+                    "The target is a view. On MongoDB 8.0, $search, $searchMeta, $vectorSearch and $listSearchIndexes cannot run against a view that has stages of its own; on MongoDB 8.1+ they can. The view's source is given below."
                 );
                 expect(content[2]?.text).toContain('{"view":"v","viewOn":"src"}');
             });

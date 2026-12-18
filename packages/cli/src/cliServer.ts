@@ -215,8 +215,9 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
     private deprecatedToolRedirect(
         name: string
     ): { tool: AnyToolBase; mapArguments: DeprecatedToolRedirect["mapArguments"] } | undefined {
-        if (!Object.hasOwn(DeprecatedMongoDBTools, name)) return undefined;
-        const { replacement, mapArguments } = DeprecatedMongoDBTools[name] as DeprecatedToolRedirect;
+        const redirect = DeprecatedMongoDBTools[name];
+        if (!redirect) return undefined;
+        const { replacement, mapArguments } = redirect;
         const tool = this.tools.find((t) => t.name === replacement && t.isEnabled());
         return tool ? { tool, mapArguments } : undefined;
     }

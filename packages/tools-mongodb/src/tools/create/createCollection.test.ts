@@ -80,21 +80,38 @@ describe("CreateCollectionTool execute", () => {
         expect(result.structuredContent).toMatchObject({ created: true, collection: "v2", viewOn: "v1" });
     });
 
-    it("rethrows and does not create the view when the request was aborted during the check", async () => {
-        const error = new Error("aborted");
-        const provider = {
-            listCollections: vi.fn(),
-            createCollection: vi.fn(),
-        };
+    it("does not create the view when the request was already cancelled", async () => {
+        const provider = { listCollections: vi.fn().mockResolvedValue([]), createCollection: vi.fn() };
+        const { execute, abortController } = setup(provider);
+        abortController.abort();
+
+        await expect(execute(baseArgs, {})).rejects.toMatchObject({ name: "AbortError" });
+        expect(provider.createCollection).not.toHaveBeenCalled();
+    });
+
+    it("creates the view when the request is cancelled once the source check has started", async () => {
+        const provider = { listCollections: vi.fn(), createCollection: vi.fn().mockResolvedValue(undefined) };
         const { execute, abortController } = setup(provider);
         provider.listCollections.mockImplementation(() => {
             abortController.abort();
-            return Promise.reject(error);
+            return Promise.resolve([{ name: "v1" }]);
         });
 
-        // The abort reason is rethrown (the helper does not return the original error).
-        await expect(execute(baseArgs, {})).rejects.toMatchObject({ name: "AbortError" });
-        expect(provider.createCollection).not.toHaveBeenCalled();
+        const result = await execute(baseArgs, {});
+
+        expect(result.structuredContent).toMatchObject({ created: true, type: "view" });
+        expect(provider.createCollection).toHaveBeenCalledOnce();
+    });
+
+    it("starts the write without waiting for the source check", async () => {
+        const provider = {
+            listCollections: vi.fn().mockReturnValue(new Promise(() => undefined)),
+            createCollection: vi.fn().mockResolvedValue(undefined),
+        };
+        const { execute } = setup(provider);
+
+        void execute(baseArgs, {});
+        await vi.waitFor(() => expect(provider.createCollection).toHaveBeenCalledOnce());
     });
 
     it("omits sourceExists, with no warning, when the source is found", async () => {
@@ -223,7 +240,7 @@ describe("CreateCollectionTool handleError", () => {
                 })
             );
             expect(data).not.toContain("version");
-            expect(provider.listCollections).toHaveBeenCalledWith("db", { name: "v1" });
+            expect(provider.listCollections).toHaveBeenCalledWith("db", { name: "v1" }, {});
         });
 
         it("says the source has no collation when none is set", async () => {
@@ -267,6 +284,22 @@ describe("CreateCollectionTool handleError", () => {
                 expect(textOf(actual)).toBe(serverError);
             }
         );
+
+        it("returns the server error alone when the source is a collection, even with a different collation", async () => {
+            const provider = {
+                listCollections: vi
+                    .fn()
+                    .mockResolvedValue([
+                        { name: "v1", type: "collection", options: { collation: { locale: "fr", strength: 3 } } },
+                    ]),
+            };
+            const { handleError } = setup(provider);
+
+            const result = await handleError(collationMismatch(), baseArgs);
+
+            expect(result.content).toHaveLength(1);
+            expect(textOf(result)).toBe(serverError);
+        });
 
         it("adds the note when a requested key differs from the stored one", async () => {
             const provider = {
