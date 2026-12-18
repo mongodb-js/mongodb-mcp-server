@@ -795,8 +795,8 @@ importers:
         specifier: 1.1.12
         version: 1.1.12
       semver:
-        specifier: ^7.7.4
-        version: 7.8.5
+        specifier: ^7.8.6
+        version: 7.8.6
       typescript:
         specifier: ^5.9.2
         version: 5.9.3
@@ -1019,8 +1019,8 @@ importers:
         specifier: ^7.13.0
         version: 7.13.0(typescript@5.9.3)
       semver:
-        specifier: ^7.7.4
-        version: 7.8.5
+        specifier: ^7.8.6
+        version: 7.8.6
       simple-git:
         specifier: ^4.0.2
         version: 4.0.2(supports-color@10.2.2)
@@ -1073,8 +1073,8 @@ importers:
         specifier: ^3.3.1
         version: 3.3.1
       semver:
-        specifier: ^7.7.4
-        version: 7.8.5
+        specifier: ^7.8.6
+        version: 7.8.6
     devDependencies:
       '@mongodb-js/mcp-cli':
         specifier: workspace:*
@@ -6502,8 +6502,8 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  semver@7.8.5:
-    resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -8919,7 +8919,7 @@ snapshots:
       debug: 4.4.3(supports-color@10.2.2)
       minimist: 1.2.8
       node-fetch: 2.7.0
-      semver: 7.8.5
+      semver: 7.8.6
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -9028,7 +9028,7 @@ snapshots:
       find-up: 4.1.0
       lodash: 4.18.1
       node-fetch: 2.7.0
-      semver: 7.8.5
+      semver: 7.8.6
       snyk-policy: 5.0.0(supports-color@10.2.2)
       spdx-satisfies: 5.0.1
     transitivePeerDependencies:
@@ -9458,7 +9458,7 @@ snapshots:
   '@pkgjs/nv@0.3.0':
     dependencies:
       got: 11.8.6
-      semver: 7.8.5
+      semver: 7.8.6
       yargs: 16.2.2
 
   '@pkgjs/parseargs@0.11.0':
@@ -10057,7 +10057,7 @@ snapshots:
       '@typescript-eslint/visitor-keys': 8.74.0
       debug: 4.4.3(supports-color@10.2.2)
       minimatch: 11.0.9
-      semver: 7.8.5
+      semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@5.9.3)
       typescript: 5.9.3
@@ -12444,7 +12444,7 @@ snapshots:
 
   node-abi@3.85.0:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
     optional: true
 
   node-addon-api@8.9.2:
@@ -13165,7 +13165,7 @@ snapshots:
 
   semver@7.7.4: {}
 
-  semver@7.8.5: {}
+  semver@7.8.6: {}
 
   send@1.2.0(supports-color@10.2.2):
     dependencies:
@@ -13307,7 +13307,7 @@ snapshots:
       email-validator: 2.0.4
       js-yaml: 3.15.2
       lodash.clonedeep: 4.5.0
-      semver: 7.8.5
+      semver: 7.8.6
       snyk-module: 3.4.0(supports-color@10.2.2)
       snyk-resolve: 1.2.0(supports-color@10.2.2)
       snyk-try-require: 2.0.2(supports-color@10.2.2)
