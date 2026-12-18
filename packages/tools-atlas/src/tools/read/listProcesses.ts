@@ -78,6 +78,7 @@ type ProcessWithDetails = AtlasProcess & { partitionNames?: string[]; databaseNa
 
 export class ListProcessesTool extends AtlasToolBase {
     static toolName = "atlas-list-processes";
+    public title = "List Atlas Cluster Processes";
     public description =
         "List the mongod/mongos processes (hosts) of a dedicated Atlas cluster with their role (primary, secondary, mongos, config) and version. Set includeDetails to also list each process's disk partitions and databases, which atlas-get-metrics needs for disk and database metrics.";
     static operationType: OperationType = "read";

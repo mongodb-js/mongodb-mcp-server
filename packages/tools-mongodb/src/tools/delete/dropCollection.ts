@@ -16,6 +16,7 @@ const DropCollectionArgsShapeVariants = connectionScopedArgsShape(CollOperationA
 
 export class DropCollectionTool extends MongoDBToolBase {
     static toolName = "drop-collection";
+    public title = "Drop Collection";
     public description =
         "Removes a collection or view from the database. The method also removes any indexes associated with the dropped collection.";
     public argsShape(): typeof DropCollectionArgsShapeVariants.preconfigured {

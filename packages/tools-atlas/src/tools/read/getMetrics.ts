@@ -189,6 +189,7 @@ function formatSeries(metrics: MeasurementSummary[]): string {
 
 export class GetMetricsTool extends AtlasToolBase {
     static toolName = "atlas-get-metrics";
+    public title = "Get Atlas Cluster Metrics";
     public description =
         "Get time-series metrics for a dedicated Atlas cluster: process (CPU, connections, opcounters, memory), disk (IOPS, latency, space), database size, collection stats, or Atlas Search index metrics. Returns min/max/avg/latest per metric by default. Use atlas-list-processes with includeDetails to find process IDs, partition names and database names.";
     static operationType: OperationType = "read";

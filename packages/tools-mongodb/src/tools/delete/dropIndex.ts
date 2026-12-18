@@ -25,6 +25,7 @@ const DropIndexArgsShapeVariants = connectionScopedArgsShape({
 
 export class DropIndexTool extends MongoDBToolBase {
     static toolName = "drop-index";
+    public title = "Drop Index";
     public description = "Drop an index for the provided database and collection.";
     public argsShape(): typeof DropIndexArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(DropIndexArgsShapeVariants);

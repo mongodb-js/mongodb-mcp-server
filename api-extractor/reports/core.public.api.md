@@ -515,6 +515,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
     isEnabled(): boolean;
     // (undocumented)
     protected isFeatureEnabled(feature: PreviewFeature): boolean;
+    protected isToolDisabledByName(toolName: string): boolean;
     readonly name: string;
     normalizeRawArgs(args: Record<string, unknown>): Record<string, unknown>;
     readonly operationType: OperationType;
@@ -527,6 +528,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
         result: CallToolResult;
     }): TelemetryToolMetadata | Promise<TelemetryToolMetadata>;
     protected readonly server: TServer;
+    title?: string;
     protected get toolMeta(): Record<string, unknown>;
     protected readonly transportRequest?: TransportRequestContext;
     // (undocumented)

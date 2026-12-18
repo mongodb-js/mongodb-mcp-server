@@ -22,6 +22,7 @@ const ListDeploymentsArgsShape = {};
 
 export class ListDeploymentsTool extends AtlasLocalToolBase {
     static toolName = "atlas-local-list-deployments";
+    public title = "List Atlas Local Deployments";
     public description = "List MongoDB Atlas local deployments";
     static operationType: OperationType = "read";
     public argsShape(): typeof ListDeploymentsArgsShape {

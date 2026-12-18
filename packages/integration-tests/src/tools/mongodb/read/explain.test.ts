@@ -6,8 +6,12 @@ import {
     getResponseElements,
     getResponseContent,
 } from "../../../integrationHelpers.js";
-import { describeWithMongoDB, validateAutoConnectBehavior } from "../../../mongodbHelpers.js";
-import type { ExplainOutput } from "@mongodb-js/mcp-tools-mongodb";
+import {
+    describeWithMongoDB,
+    validateAutoConnectBehavior,
+    type MongoDBIntegrationTestCase,
+} from "../../../mongodbHelpers.js";
+import { pipelineDescriptionWithVectorSearch, type ExplainOutput } from "@mongodb-js/mcp-tools-mongodb";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 describeWithMongoDB({
     name: "explain tool",
@@ -538,5 +542,46 @@ describeWithMongoDB({
     },
     config: {
         getUserConfig: () => ({ ...defaultTestConfig, timeoutMs: 10000 }),
+    },
+});
+
+async function pipelineGuidanceByTool(integration: MongoDBIntegrationTestCase): Promise<Record<string, boolean>> {
+    const { tools } = await integration.mcpClient().listTools();
+    const fullGuidance = JSON.stringify(pipelineDescriptionWithVectorSearch);
+    return Object.fromEntries(
+        tools
+            .filter((tool) => ["aggregate", "explain", "export"].includes(tool.name))
+            .map((tool) => [tool.name, JSON.stringify(tool.inputSchema).includes(fullGuidance)])
+    );
+}
+
+describeWithMongoDB({
+    name: "explain and export pipeline guidance",
+    fn: (integration) => {
+        it("refers to the aggregate tool instead of repeating its pipeline guidance", async () => {
+            expect(await pipelineGuidanceByTool(integration)).toEqual({
+                aggregate: true,
+                explain: false,
+                export: false,
+            });
+        });
+    },
+    config: {
+        getUserConfig: () => defaultTestConfig,
+    },
+});
+
+describeWithMongoDB({
+    name: "explain and export pipeline guidance with aggregate disabled",
+    fn: (integration) => {
+        it("includes the full pipeline guidance", async () => {
+            expect(await pipelineGuidanceByTool(integration)).toEqual({
+                explain: true,
+                export: true,
+            });
+        });
+    },
+    config: {
+        getUserConfig: () => ({ ...defaultTestConfig, disabledTools: ["aggregate"] }),
     },
 });

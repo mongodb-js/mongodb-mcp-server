@@ -78,6 +78,7 @@ const CollectionSchemaArgsShapeVariants = connectionScopedArgsShape({
 
 export class CollectionSchemaTool extends MongoDBToolBase {
     static toolName = "collection-schema";
+    public title = "Describe Collection Schema";
     public description = "Describe the schema for a collection";
     public argsShape(): typeof CollectionSchemaArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(CollectionSchemaArgsShapeVariants);

@@ -137,6 +137,7 @@ export class StreamsManageTool extends StreamsToolBase {
     static toolName = "atlas-streams-manage";
     static operationType: OperationType = "update";
 
+    public title = "Manage Atlas Stream Processing Resources";
     public description =
         "Manage Atlas Stream Processing resources: start/stop processors, modify pipelines, update configurations. " +
         "Also use for 'change the pipeline', 'scale up my processor', or 'update my workspace tier'. " +

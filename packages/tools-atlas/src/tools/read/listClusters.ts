@@ -47,6 +47,7 @@ const ListClustersOutputSchema = {
 
 export class ListClustersTool extends AtlasToolBase {
     static toolName = "atlas-list-clusters";
+    public title = "List Atlas Clusters";
     public description = "List MongoDB Atlas clusters";
     static operationType: OperationType = "read";
     public argsShape(): typeof ListClustersArgs {
