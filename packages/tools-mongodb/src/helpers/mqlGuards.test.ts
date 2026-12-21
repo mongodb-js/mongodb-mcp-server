@@ -62,8 +62,44 @@ describe("mqlGuards", () => {
             expectForbiddenOperator(pipeline, "$accumulator");
         });
 
+        it("detects $_internalJsEmit inside a projection", () => {
+            const pipeline = [
+                {
+                    $project: {
+                        _id: 0,
+                        emits: {
+                            $_internalJsEmit: {
+                                this: "$$ROOT",
+                                eval: "function () { emit('k', 1); return 1; }",
+                            },
+                        },
+                    },
+                },
+                { $unwind: "$emits" },
+                { $replaceRoot: { newRoot: "$emits" } },
+            ];
+            expectForbiddenOperator(pipeline, "$_internalJsEmit");
+        });
+
+        it("detects $_internalJsReduce inside a $group stage", () => {
+            const pipeline = [
+                {
+                    $group: {
+                        _id: null,
+                        reduced: {
+                            $_internalJsReduce: {
+                                data: "$$ROOT",
+                                eval: "function (key, values) { return values[0]; }",
+                            },
+                        },
+                    },
+                },
+            ];
+            expectForbiddenOperator(pipeline, "$_internalJsReduce");
+        });
+
         it("detects every documented server-side JavaScript operator", () => {
-            for (const operator of ["$where", "$function", "$accumulator"]) {
+            for (const operator of ["$where", "$function", "$accumulator", "$_internalJsEmit", "$_internalJsReduce"]) {
                 expectForbiddenOperator({ [operator]: "anything" }, operator);
             }
         });

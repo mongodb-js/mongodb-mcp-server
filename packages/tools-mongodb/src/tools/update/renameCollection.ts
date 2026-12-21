@@ -41,6 +41,7 @@ export class RenameCollectionTool extends MongoDBToolBase {
             update: [{ type: "rename", newName, dropTarget }],
         }),
     };
+    public title = "Rename Collection";
     public description = "Renames a collection in a MongoDB database";
     public override outputSchema(): typeof RenameCollectionOutputSchema {
         return RenameCollectionOutputSchema;

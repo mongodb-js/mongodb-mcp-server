@@ -32,6 +32,7 @@ const { currentIpAddress: _currentIpAddress, ...CreateAccessListArgsWithoutCurre
 
 export class CreateAccessListTool extends AtlasToolBase {
     static toolName = "atlas-create-access-list";
+    public title = "Create Atlas Access List Entries";
     public description = "Allow Ip/CIDR ranges to access your MongoDB Atlas clusters.";
     static operationType: OperationType = "create";
     // Typed as the full shape because execute() still receives currentIpAddress as optional either way.

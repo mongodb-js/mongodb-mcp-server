@@ -146,8 +146,27 @@ const AggregateOutputSchema = {
     appliedLimits: z.array(CURSOR_LIMIT_KEYS).describe("The limits applied to the aggregation pipeline"),
 };
 
+const AggregatePipeline = z.array(z.union([VectorSearchStage, AnyAggregateStage]));
+
 export const AggregateArgs = {
-    pipeline: z.array(z.union([VectorSearchStage, AnyAggregateStage])).describe(pipelineDescriptionWithVectorSearch),
+    pipeline: AggregatePipeline.describe(pipelineDescriptionWithVectorSearch),
+};
+
+/**
+ * Same validation as {@link AggregateArgs}, but with a short `pipeline` description that
+ * refers to the `aggregate` tool, for tools that embed an aggregation as a nested argument.
+ *
+ * Such tools use {@link AggregateArgs} instead when `disabledTools` lists the `aggregate`
+ * tool by name, so the guidance stays available. The by-name check is enough: these tools
+ * share the `aggregate` tool's category and operation type, so any other setting that
+ * disables `aggregate` disables them too. It reads the config rather than the registered
+ * tools because tools register in order, and `aggregate` may not be registered yet when
+ * another tool computes its arguments.
+ */
+export const NestedAggregateArgs = {
+    pipeline: AggregatePipeline.describe(
+        "An array of aggregation stages to execute. The same stages and usage rules apply as for the `pipeline` argument of the `aggregate` tool (e.g. for `$vectorSearch`, `$search`, `$rankFusion`/`$scoreFusion` and `$rerank`)."
+    ),
 };
 
 const AggregateArgsShapeVariants = connectionScopedArgsShape({
@@ -164,6 +183,7 @@ const AggregateArgsShapeVariants = connectionScopedArgsShape({
 
 export class AggregateTool extends MongoDBToolBase {
     static toolName = "aggregate";
+    public title = "Run Aggregation";
     public description = "Run an aggregation against a MongoDB collection";
     public argsShape(): typeof AggregateArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(AggregateArgsShapeVariants);

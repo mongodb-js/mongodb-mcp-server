@@ -72,6 +72,7 @@ const CreateCollectionArgsShapeVariants = connectionScopedArgsShape({
 
 export class CreateCollectionTool extends MongoDBToolBase {
     static toolName = "create-collection";
+    public title = "Create Collection";
     public description =
         "Creates a collection or a view in a database. If the database doesn't exist, it will be created automatically. Without viewOn, it creates a collection; with viewOn, it creates a view on that source, defined by pipeline.";
     public argsShape(): typeof CreateCollectionArgsShapeVariants.preconfigured {

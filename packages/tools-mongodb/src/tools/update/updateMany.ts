@@ -39,6 +39,7 @@ const UpdateManyArgsShapeVariants = connectionScopedArgsShape({
 
 export class UpdateManyTool extends MongoDBToolBase {
     static toolName = "update-many";
+    public title = "Update Documents";
     public description =
         "Updates all documents that match the specified filter for a collection. If the list of documents is above com.mongodb/maxRequestPayloadBytes, consider updating them in batches.";
     public override outputSchema(): typeof UpdateManyOutputSchema {

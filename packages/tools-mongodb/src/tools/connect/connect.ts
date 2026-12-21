@@ -35,6 +35,7 @@ function configuredConnectionsNote(connectionIds: readonly string[]): string {
 
 export class ConnectTool extends MongoDBToolBase {
     static toolName = "connect";
+    public title = "Connect to MongoDB";
     public override description = `Connect to a MongoDB instance and get back a connectionId to pass to the other MongoDB tools. Each call establishes a new, independent connection — multiple connections can be active at the same time.${configuredConnectionsNote(
         Object.keys(this.server.config.connectionStrings)
     )}`;

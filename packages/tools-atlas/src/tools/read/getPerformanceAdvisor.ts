@@ -76,6 +76,7 @@ const GetPerformanceAdvisorArgsShape = {
 
 export class GetPerformanceAdvisorTool extends AtlasToolBase {
     static toolName = "atlas-get-performance-advisor";
+    public title = "Get Atlas Performance Advisor Recommendations";
     public description = `Get MongoDB Atlas performance advisor recommendations and suggestions, which includes the operations: suggested indexes, drop index suggestions, schema suggestions, and a sample of the most recent (max ${DEFAULT_SLOW_QUERY_LOGS_LIMIT}) slow query logs. Query shape insights (statistics for the top ${QUERY_SHAPE_SUMMARIES_LIMIT} query shapes, dedicated clusters on MongoDB 8.0 or later) are available as an opt-in operation: include "queryShapeInsights" in operations`;
     static operationType: OperationType = "read";
     public argsShape(): typeof GetPerformanceAdvisorArgsShape {
