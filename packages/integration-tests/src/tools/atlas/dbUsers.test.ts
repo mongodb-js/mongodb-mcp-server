@@ -98,9 +98,15 @@ describeWithAtlas("db users", (integration) => {
                 expect(elements[0]?.text).toContain("created successfully");
                 expect(elements[0]?.text).toContain(userName);
                 expect(elements[0]?.text).toContain("with password: `");
-                expect(elements[1]?.text).toContain(
-                    "Change this database user's password in Atlas as soon as possible"
-                );
+                expect(elements[1]?.text).toContain("Tell the user to change");
+                const result = response as { structuredContent?: unknown };
+                expectDefined(result.structuredContent);
+                expect(result.structuredContent).toEqual({
+                    username: userName,
+                    password: (result.structuredContent as { password?: unknown }).password,
+                    note: elements[1]?.text,
+                });
+                expect(typeof (result.structuredContent as { password?: unknown }).password).toBe("string");
             });
 
             it("should add current IP to access list when creating a database user", async () => {

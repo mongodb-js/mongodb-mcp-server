@@ -123,6 +123,13 @@ export class ConfirmationDeclinedError extends UserFacingError {
 // @public @deprecated
 export function createDefaultSessionStore<TTransport extends CloseableTransport = CloseableTransport, TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions>(params: SessionStoreConstructorArgs<TMetrics>): SessionStore<TTransport>;
 
+// @public
+export function createPasswordForm(): {
+    token: string;
+    path: string;
+    password: Promise<string>;
+};
+
 // @public @deprecated
 export type CreateSessionStoreFn<TTransport extends CloseableTransport = CloseableTransport, TMetrics extends DefaultMetricDefinitions = DefaultMetricDefinitions> = (args: SessionStoreConstructorArgs<TMetrics>) => ISessionStore<TTransport>;
 
@@ -149,6 +156,15 @@ export class Elicitation implements IElicitation {
     readConfirmation(inputResponses: ElicitationInputResponses): boolean | undefined;
     readInput(inputResponses: ElicitationInputResponses, key: string): ElicitedInputResult | undefined;
     supportsElicitation(request: ElicitationRequestContext): boolean;
+    supportsFormElicitation(request: ElicitationRequestContext): boolean;
+    supportsUrlElicitation(request: ElicitationRequestContext): boolean;
+    urlRequired(input: {
+        key: string;
+        url: string;
+        message: string;
+        state: string;
+        confirmationMessage?: string;
+    }): InputRequiredResult;
 }
 
 export { ElicitationInputResponses }
@@ -170,6 +186,9 @@ export function formatUntrustedData(config: Pick<IToolConfig, "disableUntrustedD
     text: string;
     type: "text";
 }[];
+
+// @public (undocumented)
+export function getLoopbackPasswordFormBaseUrl(): Promise<string>;
 
 // @public
 export function getRandomUUID(): string;
@@ -370,6 +389,9 @@ export class NoopTelemetry implements ITelemetry {
     isTelemetryEnabled(): boolean;
 }
 
+// @public (undocumented)
+export function passwordFormResultPage(success: boolean): string;
+
 // @public
 export function protocolTelemetryProperties(mcpServer: McpServer | undefined, transportRequest?: TransportRequestContext): {
     mcp_client_protocol: string;
@@ -412,6 +434,9 @@ export abstract class RedactingLoggerBase<T extends EventMap<T> = DefaultEventMa
     // (undocumented)
     protected abstract readonly type?: LoggerType;
 }
+
+// @public
+export function renderPasswordForm(token: string): string;
 
 // @public
 export function requestIdAttr(headers: Record<string, unknown> | undefined): Record<string, string>;
@@ -480,6 +505,9 @@ export abstract class StdioRunner implements ITransportRunner {
     // (undocumented)
     start(): Promise<void>;
 }
+
+// @public
+export function submitPasswordForm(token: string, password: string): boolean;
 
 // @public (undocumented)
 export type ToolArgs<T extends ZodRawShape> = {
@@ -565,9 +593,15 @@ export function toToolExecutionContext<TConfig extends IToolConfig = IToolConfig
 export const TRANSPORT_PAYLOAD_LIMITS: Record<TransportType, number>;
 
 // @public
+export const URL_PASSWORD_FORM_PATH = "/elicitation/password";
+
+// @public
 export class UserFacingError extends Error {
     constructor(message: string);
 }
+
+// @public
+export function waitForPasswordForm(token: string, signal?: AbortSignal): Promise<string>;
 
 export { z }
 

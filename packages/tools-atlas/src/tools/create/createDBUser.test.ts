@@ -9,7 +9,8 @@ import { MockMetrics } from "../../mockMetrics.js";
 import { createMockElicitation } from "@mongodb-js/mcp-test-utils";
 import type { IElicitation } from "@mongodb-js/mcp-types";
 import type { MockedFunction } from "vitest";
-import { Keychain, type CallToolResult } from "@mongodb-js/mcp-core";
+import type * as McpCore from "@mongodb-js/mcp-core";
+import { Keychain, createPasswordForm, waitForPasswordForm, type CallToolResult } from "@mongodb-js/mcp-core";
 import { ensureCurrentIpInAccessList } from "../../helpers/accessListUtils.js";
 import type * as AccessListUtils from "../../helpers/accessListUtils.js";
 import type { AtlasToolServer } from "../../atlasTool.js";
@@ -26,6 +27,20 @@ vi.mock("../../helpers/generatePassword.js", () => ({
     generateSecurePassword: vi.fn().mockResolvedValue("generated-password"),
 }));
 
+vi.mock("@mongodb-js/mcp-core", async (importOriginal) => {
+    const actual = await importOriginal<typeof McpCore>();
+    return {
+        ...actual,
+        createPasswordForm: vi.fn(() => ({
+            token: "form-token",
+            path: "/elicitation/password?token=form-token",
+            password: Promise.resolve("form-password"),
+        })),
+        waitForPasswordForm: vi.fn().mockResolvedValue("form-password"),
+        getLoopbackPasswordFormBaseUrl: vi.fn().mockResolvedValue("http://127.0.0.1:1234"),
+    };
+});
+
 describe("CreateDBUserTool", () => {
     let mockApiClient: Record<string, ReturnType<typeof vi.fn>>;
     let keychain: Keychain;
@@ -34,10 +49,14 @@ describe("CreateDBUserTool", () => {
     let emitEvents: ReturnType<typeof vi.fn>;
     let telemetryEnabled: boolean;
     let elicitation: ReturnType<typeof createMockElicitation>;
-    let supportsElicitation: boolean;
+    let supportsForm: boolean;
+    let supportsUrl: boolean;
     let readInput: MockedFunction<IElicitation["readInput"]>;
+    let readConfirmation: MockedFunction<IElicitation["readConfirmation"]>;
     let inputRequired: MockedFunction<IElicitation["inputRequired"]>;
+    let urlRequired: MockedFunction<IElicitation["urlRequired"]>;
     let confirmationRequiredTools: string[];
+    let requestState: string | undefined;
 
     const baseArgs = {
         projectId: "507f1f77bcf86cd799439011",
@@ -71,13 +90,20 @@ describe("CreateDBUserTool", () => {
 
         telemetryEnabled = false;
         emitEvents = vi.fn();
-        supportsElicitation = true;
+        supportsForm = true;
+        supportsUrl = true;
+        requestState = undefined;
         readInput = vi.fn<IElicitation["readInput"]>().mockReturnValue(undefined);
+        readConfirmation = vi.fn<IElicitation["readConfirmation"]>().mockReturnValue(undefined);
         inputRequired = vi.fn<IElicitation["inputRequired"]>().mockReturnValue({ content: [] } as never);
+        urlRequired = vi.fn<IElicitation["urlRequired"]>().mockReturnValue({ content: [] } as never);
         elicitation = createMockElicitation({
-            supportsElicitation: () => supportsElicitation,
+            supportsFormElicitation: () => supportsForm,
+            supportsUrlElicitation: () => supportsUrl,
             readInput,
+            readConfirmation,
             inputRequired,
+            urlRequired,
         });
         const server: AtlasToolServer = {
             ...mockSession,
@@ -97,6 +123,7 @@ describe("CreateDBUserTool", () => {
         tool["execute"](args as never, {
             request: {
                 signal: new AbortController().signal,
+                requestState: () => requestState as never,
             },
         }) as Promise<CallToolResult>;
 
@@ -112,81 +139,84 @@ describe("CreateDBUserTool", () => {
         });
     });
 
-    it("asks the user for a password when none is supplied, without creating the user", async () => {
+    it("asks the user to open a one-time password form without creating the user", async () => {
         const result = await exec();
 
-        expect(inputRequired).toHaveBeenCalledOnce();
-        expect(inputRequired.mock.calls[0]?.[0]).toMatchObject({
-            key: CreateDBUserTool.ELICIT_INPUT_KEY,
-            schema: { required: ["password"] },
+        expect(createPasswordForm).toHaveBeenCalledOnce();
+        expect(urlRequired).toHaveBeenCalledOnce();
+        expect(urlRequired.mock.calls[0]?.[0]).toMatchObject({
+            key: CreateDBUserTool.ELICIT_URL_KEY,
+            url: "http://127.0.0.1:1234/elicitation/password?token=form-token",
+            state: "form-token",
         });
-        // Nothing is created until the user has answered.
         expect(mockApiClient.createDatabaseUser).not.toHaveBeenCalled();
         expect(result).toEqual({ content: [] });
     });
 
-    it("asks for the confirmation and the password in a single form", async () => {
+    it("asks for confirmation alongside the password form when confirmation is configured", async () => {
         confirmationRequiredTools.push(CreateDBUserTool.toolName);
 
         await exec();
 
-        expect(inputRequired).toHaveBeenCalledOnce();
-        const params = inputRequired.mock.calls[0]?.[0] as { schema: { required: string[] } };
-        expect(params.schema.required).toEqual(["confirmation", "password"]);
+        expect(urlRequired.mock.calls[0]?.[0]?.confirmationMessage).toContain(
+            "You are about to create a database user"
+        );
     });
 
-    it("creates the user with the elicited password and never returns it", async () => {
-        readInput.mockReturnValue({ accepted: true, fields: { password: "elicited-password" } });
+    it("creates the user with the password submitted through the form and never returns it", async () => {
+        requestState = "form-token";
+        readInput.mockReturnValue({ accepted: true, fields: {} });
 
         const result = await exec();
 
+        expect(waitForPasswordForm).toHaveBeenCalledWith("form-token", expect.any(AbortSignal));
         expect(mockApiClient.createDatabaseUser).toHaveBeenCalledOnce();
         const call = mockApiClient.createDatabaseUser?.mock.calls[0]?.[0] as { body: Record<string, unknown> };
-        expect(call.body).toMatchObject({ password: "elicited-password" });
+        expect(call.body).toMatchObject({ password: "form-password" });
 
         const text = result.content.map((c) => (c as { text: string }).text).join("\n");
         expect(text).toBe('User "test-user" created successfully.');
-        expect(text).not.toContain("elicited-password");
+        expect(text).not.toContain("form-password");
         expect(result.structuredContent).toEqual({ username: baseArgs.username });
     });
 
     it("does not create the user when the user declines the form", async () => {
+        requestState = "form-token";
         readInput.mockReturnValue({ accepted: false });
 
-        await expect(exec()).rejects.toThrow(/declined to confirm the action/);
+        await expect(exec()).rejects.toThrow(/declined to open the password form/);
         expect(mockApiClient.createDatabaseUser).not.toHaveBeenCalled();
     });
 
     it("does not create the user when the user does not confirm", async () => {
         confirmationRequiredTools.push(CreateDBUserTool.toolName);
-        readInput.mockReturnValue({ accepted: true, fields: { confirmation: "No", password: "elicited-password" } });
+        requestState = "form-token";
+        readInput.mockReturnValue({ accepted: true, fields: {} });
+        readConfirmation.mockReturnValue(false);
 
         await expect(exec()).rejects.toThrow(/did not confirm the action/);
         expect(mockApiClient.createDatabaseUser).not.toHaveBeenCalled();
     });
 
-    it("does not create the user when no password was provided", async () => {
-        readInput.mockReturnValue({ accepted: true, fields: {} });
-
-        await expect(exec()).rejects.toThrow(/No password was provided/);
-        expect(mockApiClient.createDatabaseUser).not.toHaveBeenCalled();
-    });
-
-    it("generates a password with a change-credential warning when the client cannot elicit", async () => {
-        supportsElicitation = false;
+    it("generates a password with a change-credential warning when the client cannot open a form", async () => {
+        supportsUrl = false;
 
         const result = await exec();
 
-        expect(readInput).not.toHaveBeenCalled();
+        expect(urlRequired).not.toHaveBeenCalled();
         expect(mockApiClient.createDatabaseUser).toHaveBeenCalledOnce();
         const call = mockApiClient.createDatabaseUser?.mock.calls[0]?.[0] as { body: Record<string, unknown> };
         expect(call.body).toMatchObject({ password: "generated-password" });
 
         const text = result.content.map((c) => (c as { text: string }).text).join("\n");
         expect(text).toContain("with password: `generated-password`");
-        expect(text).toContain("may have been stored in conversation history and client logs");
-        expect(text).toContain("Change this database user's password in Atlas as soon as possible");
-        expect(result.structuredContent).toEqual({ username: baseArgs.username });
+        expect(text).toContain("Tell the user to change");
+        expect(text).toContain("may be present in conversation history and client logs");
+        expect(result.structuredContent).toEqual({
+            username: baseArgs.username,
+            password: "generated-password",
+            note: (result.content[1] as { text: string }).text,
+        });
         expect(mockLogger.allLogMessages()).not.toContain("generated-password");
     });
 
@@ -315,8 +345,9 @@ describe("CreateDBUserTool", () => {
             });
         });
 
-        it("omits the password when it was elicited from the user", async () => {
-            readInput.mockReturnValue({ accepted: true, fields: { password: "elicited-password" } });
+        it("omits the password when it was submitted through the form", async () => {
+            requestState = "form-token";
+            readInput.mockReturnValue({ accepted: true, fields: {} });
 
             const result = await exec();
 

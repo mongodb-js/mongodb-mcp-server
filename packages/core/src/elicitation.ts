@@ -7,6 +7,7 @@ import {
 import type {
     ClientCapabilities,
     ElicitRequestFormParams,
+    InputRequest,
     InputRequiredResult,
     McpServer,
 } from "@modelcontextprotocol/server";
@@ -63,6 +64,30 @@ export class Elicitation implements IElicitation {
         const clientCapabilities =
             Elicitation.envelopeClientCapabilities(request) ?? this.server.getClientCapabilities();
         return clientCapabilities?.elicitation !== undefined;
+    }
+
+    /** True if the client declared support for the given elicitation mode. An empty
+     * `elicitation` capability is the legacy declaration of form-mode support. */
+    private supportsMode(request: ElicitationRequestContext, mode: "form" | "url"): boolean {
+        const capabilities = Elicitation.envelopeClientCapabilities(request) ?? this.server.getClientCapabilities();
+        const elicitation = capabilities?.elicitation as Record<string, unknown> | undefined;
+        if (elicitation === undefined) {
+            return false;
+        }
+        if (Object.keys(elicitation).length === 0) {
+            return mode === "form";
+        }
+        return elicitation[mode] !== undefined;
+    }
+
+    /** Whether the client can answer a form-mode elicitation request. */
+    public supportsFormElicitation(request: ElicitationRequestContext): boolean {
+        return this.supportsMode(request, "form");
+    }
+
+    /** Whether the client can answer a URL-mode elicitation request. */
+    public supportsUrlElicitation(request: ElicitationRequestContext): boolean {
+        return this.supportsMode(request, "url");
     }
 
     private static envelopeClientCapabilities(request: ElicitationRequestContext): ClientCapabilities | undefined {
@@ -126,6 +151,36 @@ export class Elicitation implements IElicitation {
                 }),
             },
         });
+    }
+
+    /**
+     * Builds a `inputRequired` result asking the user to open a URL and, optionally, confirming
+     * the operation in a form. URL mode is the only mode allowed for credential entry.
+     */
+    public urlRequired({
+        key,
+        url,
+        message,
+        state,
+        confirmationMessage,
+    }: {
+        key: string;
+        url: string;
+        message: string;
+        state: string;
+        confirmationMessage?: string;
+    }): InputRequiredResult {
+        const inputRequests: Record<string, InputRequest> = {
+            [key]: inputRequired.elicitUrl({ url, message }),
+        };
+        if (confirmationMessage !== undefined) {
+            inputRequests[CONFIRMATION_INPUT_KEY] = inputRequired.elicit({
+                mode: "form",
+                message: confirmationMessage,
+                requestedSchema: Elicitation.CONFIRMATION_SCHEMA,
+            });
+        }
+        return inputRequired({ inputRequests, requestState: state });
     }
 
     /**

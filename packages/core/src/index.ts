@@ -10,6 +10,15 @@ export { UserFacingError, ToolArgumentValidationError, ConfirmationDeclinedError
 export type { Secret } from "@mongodb-js/mongodb-redact";
 export { McpServer } from "@modelcontextprotocol/server";
 export type { InputRequiredResult, CallToolResult } from "@modelcontextprotocol/server";
+export {
+    URL_PASSWORD_FORM_PATH,
+    createPasswordForm,
+    submitPasswordForm,
+    waitForPasswordForm,
+    renderPasswordForm,
+    passwordFormResultPage,
+    getLoopbackPasswordFormBaseUrl,
+} from "./urlPasswordForm.js";
 
 import type { LogLevel } from "@mongodb-js/mcp-types";
 
