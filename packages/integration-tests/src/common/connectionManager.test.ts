@@ -119,13 +119,13 @@ describeWithMongoDB({
                             authType: "scram",
                             hostType: "local",
                         },
-                        errorReason: "Unable to parse localhost:xxxxx with URL",
+                        errorReason: "Unable to parse host with URL",
                     });
                 });
                 it("should be marked explicitly as errored and expose the error reason", () => {
                     expect(manager.currentConnectionState.tag).toEqual("errored");
                     expect((manager.currentConnectionState as ConnectionStateErrored).errorReason).toContain(
-                        "Unable to parse localhost:xxxxx with URL"
+                        "Unable to parse host with URL"
                     );
                 });
             });
@@ -150,7 +150,7 @@ describeWithMongoDB({
                             authType: "scram",
                             hostType: "atlas",
                         },
-                        errorReason: "Unable to parse localhost:xxxxx with URL",
+                        errorReason: "Unable to parse host with URL",
                     });
                 });
                 it("should be marked explicitly as errored", () => {
@@ -391,6 +391,62 @@ describeWithMongoDB({
     },
     config: {
         downloadOptions: { search: true },
+    },
+});
+describeWithMongoDB({
+    name: "Connection Manager operation timeout",
+    fn: (integration) => {
+        type TimeoutCase = {
+            name: string;
+            timeoutMs?: number;
+            driverOptions?: { timeoutMS: number };
+            expected: number;
+        };
+        const cases: TimeoutCase[] = [
+            { name: "defaults to 120000 when nothing is configured", expected: 120_000 },
+            { name: "uses the timeoutMs option when provided", timeoutMs: 5_000, expected: 5_000 },
+            { name: "allows disabling the timeout with timeoutMs 0", timeoutMs: 0, expected: 0 },
+            {
+                name: "falls back to the default when explicit driver options omit timeoutMS",
+                driverOptions: {} as { timeoutMS: number },
+                expected: 120_000,
+            },
+            {
+                name: "honours timeoutMS from explicit driver options",
+                driverOptions: { timeoutMS: 7_000 },
+                expected: 7_000,
+            },
+            {
+                name: "prefers timeoutMs over explicit driver options",
+                timeoutMs: 5_000,
+                driverOptions: { timeoutMS: 7_000 },
+                expected: 5_000,
+            },
+        ];
+        for (const testCase of cases) {
+            it(testCase.name, async () => {
+                const manager = new MCPConnectionManager({
+                    logger: new CompositeLogger(),
+                    deviceId: DeviceId.create(new CompositeLogger()),
+                    serverMetadata: { mcpServerName: "test-server", version: "1.0" },
+                    connectionInfo: { transport: "stdio", httpHost: "localhost" },
+                    ...(testCase.timeoutMs !== undefined && { timeoutMs: testCase.timeoutMs }),
+                });
+                try {
+                    const state = await manager.connect({
+                        connectionString: integration.connectionString(),
+                        ...(testCase.driverOptions && { driverOptions: testCase.driverOptions }),
+                    });
+                    expect(state.tag).toEqual("connected");
+                    const { serviceProvider, operationTimeoutMs } = state as ConnectionStateConnected;
+                    expect(operationTimeoutMs).toEqual(testCase.expected);
+                    // The driver ignores timeoutMS, so it is never forwarded.
+                    expect(serviceProvider.mongoClient.options.timeoutMS).toBeUndefined();
+                } finally {
+                    await manager.close().catch(() => undefined);
+                }
+            });
+        }
     },
 });
 describe("Connection Manager connection type inference", () => {

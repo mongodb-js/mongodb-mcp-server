@@ -44,6 +44,7 @@ function filterOpenapi(openapi: OpenAPIV3_1.Document): OpenAPIV3_1.Document {
         "deleteDatabaseUser",
         "listDatabaseUsers",
         "listAccessListEntries",
+        "getAccessListEntry",
         "createAccessListEntry",
         "deleteAccessListEntry",
         "getOrgGroups",
@@ -54,6 +55,21 @@ function filterOpenapi(openapi: OpenAPIV3_1.Document): OpenAPIV3_1.Document {
         "listSlowQueryLogs",
         "requestSampleDatasetLoad",
         "getSampleDatasetLoad",
+
+        // Observability
+        "listGroupProcesses",
+        "listProcessDisks",
+        "listDatabases",
+        "getProcessMeasurements",
+        "getProcessDiskMeasurements",
+        "getDatabaseMeasurements",
+        "listCollStatMeasurements",
+        "getIndexMeasurements",
+        "getAccessHistoryCluster",
+        "getAccessHistoryProcess",
+        "listGroupEvents",
+        "downloadClusterLog",
+        "listQueryShapeSummaries",
 
         // Streams: Workspaces
         "listStreamWorkspaces",

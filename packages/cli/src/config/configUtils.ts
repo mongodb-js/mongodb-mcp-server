@@ -60,25 +60,29 @@ export function getExportsPath(): string {
 }
 
 export function commaSeparatedToArray<T extends string[]>(str: string | string[] | undefined): T | undefined {
-    if (str === undefined) {
-        return undefined;
-    }
-
     if (typeof str === "string") {
-        return str
-            .split(",")
-            .map((e) => e.trim())
-            .filter((e) => e.length > 0) as T;
+        return splitCommaSeparated(str) as T;
     }
 
-    if (str.length === 1) {
-        return str[0]
-            ?.split(",")
-            .map((e) => e.trim())
-            .filter((e) => e.length > 0) as T;
+    // Values that aren't strings or string arrays (e.g. `null` or numbers from a
+    // config file) are passed through untouched so the schema reports them.
+    if (!Array.isArray(str) || !str.every((e) => typeof e === "string")) {
+        return str as T | undefined;
+    }
+
+    const [only] = str;
+    if (str.length === 1 && only !== undefined) {
+        return splitCommaSeparated(only) as T;
     }
 
     return str as T;
+}
+
+function splitCommaSeparated(str: string): string[] {
+    return str
+        .split(",")
+        .map((e) => e.trim())
+        .filter((e) => e.length > 0);
 }
 
 /**
@@ -144,7 +148,11 @@ export function oneWayOverride<T>(allowedValue: T): CustomOverrideLogic {
     };
 }
 
-/** Allow overriding only to a value lower than the specified value */
+/**
+ * Allow overriding only to a positive value lower than the base value. Zero
+ * usually means "disabled" or "no limit", and negative values are invalid, so
+ * a request can only tighten the base limit, never remove it.
+ */
 export function onlyLowerThanBaseValueOverride(): CustomOverrideLogic {
     return (oldValue, newValue) => {
         if (typeof oldValue !== "number") {
@@ -152,6 +160,9 @@ export function onlyLowerThanBaseValueOverride(): CustomOverrideLogic {
         }
         if (typeof newValue !== "number") {
             throw new Error(`Unsupported type for new value for override: ${typeof newValue}`);
+        }
+        if (newValue <= 0) {
+            throw new Error(`Can only set to a positive value`);
         }
         if (newValue >= oldValue) {
             throw new Error(`Can only set to a value lower than the base value`);

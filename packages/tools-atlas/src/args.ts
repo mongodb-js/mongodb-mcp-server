@@ -56,6 +56,10 @@ export const AtlasArgs = {
             .max(100, "Username must be 100 characters or less")
             .regex(ALLOWED_USERNAME_CHARACTERS_REGEX, ALLOWED_USERNAME_CHARACTERS_ERROR),
 
+    // The advertised JSON Schema keeps `format: "date-time"` but drops the ~300-character regex zod
+    // emits alongside it; zod still validates the value when the tool is called.
+    isoTimestamp: (): z.ZodISODateTime => z.iso.datetime({ offset: true }).meta({ pattern: undefined }),
+
     ipAddress: (): z.ZodString => z.string().ipv4(),
 
     cidrBlock: (): z.ZodString => z.string().cidrv4(),

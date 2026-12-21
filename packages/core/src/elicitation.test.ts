@@ -207,6 +207,12 @@ describe("Elicitation (multi-round-trip builders/readers)", () => {
             expect(elicitation.readInput({ [key]: { action: "cancel" } }, key)).toEqual({ accepted: false });
         });
 
+        it("returns undefined when this round has no response for the key", () => {
+            expect(
+                elicitation.readInput({ "other-key": { action: "accept", content: { username: "admin" } } }, key)
+            ).toBeUndefined();
+        });
+
         it("filters out non-string field values", () => {
             expect(
                 elicitation.readInput(
@@ -214,6 +220,37 @@ describe("Elicitation (multi-round-trip builders/readers)", () => {
                     key
                 )
             ).toEqual({ accepted: true, fields: { username: "admin" } });
+        });
+
+        it("keeps empty-string field values, so an intentional empty stays distinguishable", () => {
+            expect(elicitation.readInput({ [key]: { action: "accept", content: { username: "" } } }, key)).toEqual({
+                accepted: true,
+                fields: { username: "" },
+            });
+        });
+
+        it("returns accepted:false when the user accepts without content", () => {
+            expect(elicitation.readInput({ [key]: { action: "accept" } }, key)).toEqual({ accepted: false });
+        });
+
+        it("returns accepted:true with empty fields when the user accepts an empty object", () => {
+            expect(elicitation.readInput({ [key]: { action: "accept", content: {} } }, key)).toEqual({
+                accepted: true,
+                fields: {},
+            });
+        });
+
+        it("returns undefined for malformed entries, which the SDK classifies as missing", () => {
+            expect(elicitation.readInput({ [key]: null }, key)).toBeUndefined();
+            expect(elicitation.readInput({ [key]: "accept" }, key)).toBeUndefined();
+            expect(elicitation.readInput({ [key]: ["accept"] }, key)).toBeUndefined();
+        });
+
+        it("returns accepted:false for non-elicit response kinds (roots, sampling)", () => {
+            expect(elicitation.readInput({ [key]: { roots: [] } }, key)).toEqual({ accepted: false });
+            expect(elicitation.readInput({ [key]: { role: "user", content: "text" } }, key)).toEqual({
+                accepted: false,
+            });
         });
     });
 });

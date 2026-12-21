@@ -140,6 +140,11 @@ export class Elicitation implements IElicitation {
         if (inputResponses === undefined) {
             return undefined;
         }
+        if (inputResponse(inputResponses, key).kind === "missing") {
+            // No answer for this key in this round (e.g. a later round of a
+            // multi-round flow): not a decline.
+            return undefined;
+        }
         const content = acceptedContent<Record<string, unknown>>(inputResponses, key);
         if (content === undefined) {
             return { accepted: false };

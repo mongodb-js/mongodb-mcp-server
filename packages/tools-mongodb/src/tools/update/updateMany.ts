@@ -39,6 +39,7 @@ const UpdateManyArgsShapeVariants = connectionScopedArgsShape({
 
 export class UpdateManyTool extends MongoDBToolBase {
     static toolName = "update-many";
+    public title = "Update Documents";
     public description =
         "Updates all documents that match the specified filter for a collection. If the list of documents is above com.mongodb/maxRequestPayloadBytes, consider updating them in batches.";
     public override outputSchema(): typeof UpdateManyOutputSchema {
@@ -54,6 +55,7 @@ export class UpdateManyTool extends MongoDBToolBase {
         context: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
+        const writeOptions = await this.getWriteOperationOptions(connectionId);
 
         this.assertMqlIsAllowed(this.resolveConfig(context), filter, update);
 
@@ -64,20 +66,26 @@ export class UpdateManyTool extends MongoDBToolBase {
                 collection,
                 operation: "updateMany",
                 explainCallback: async () => {
-                    return provider.runCommandWithCheck(database, {
-                        explain: {
-                            update: collection,
-                            updates: [
-                                {
-                                    q: filter || {},
-                                    u: update,
-                                    upsert: upsert || false,
-                                    multi: true,
+                    return provider.runCommandWithCheck(
+                        database,
+                        this.withTimeLimit(
+                            {
+                                explain: {
+                                    update: collection,
+                                    updates: [
+                                        {
+                                            q: filter || {},
+                                            u: update,
+                                            upsert: upsert || false,
+                                            multi: true,
+                                        },
+                                    ],
                                 },
-                            ],
-                        },
-                        verbosity: "queryPlanner",
-                    });
+                                verbosity: "queryPlanner",
+                            },
+                            writeOptions
+                        )
+                    );
                 },
                 logger: this.server.logger,
             });
@@ -85,6 +93,7 @@ export class UpdateManyTool extends MongoDBToolBase {
 
         const result = await provider.updateMany(database, collection, filter, update, {
             upsert,
+            ...writeOptions,
         });
 
         let message: string;

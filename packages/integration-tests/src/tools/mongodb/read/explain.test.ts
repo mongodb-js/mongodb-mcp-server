@@ -6,8 +6,12 @@ import {
     getResponseElements,
     getResponseContent,
 } from "../../../integrationHelpers.js";
-import { describeWithMongoDB, validateAutoConnectBehavior } from "../../../mongodbHelpers.js";
-import type { ExplainOutput } from "@mongodb-js/mcp-tools-mongodb";
+import {
+    describeWithMongoDB,
+    validateAutoConnectBehavior,
+    type MongoDBIntegrationTestCase,
+} from "../../../mongodbHelpers.js";
+import { pipelineDescriptionWithVectorSearch, type ExplainOutput } from "@mongodb-js/mcp-tools-mongodb";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 describeWithMongoDB({
     name: "explain tool",
@@ -17,7 +21,7 @@ describeWithMongoDB({
             name: "explain",
             description:
                 "Returns statistics describing the execution of the winning plan chosen by the query optimizer for the evaluated method. Pipelines with $out or $merge stages are not accepted, because explain never writes.",
-            operationType: "metadata",
+            operationType: "read",
             parameters: [
                 ...databaseCollectionParameters,
                 {
@@ -45,6 +49,16 @@ describeWithMongoDB({
                 { database: "test", collection: "bar", method: [{ name: "dnif", arguments: {} }] },
                 { database: "test", collection: "bar", method: "find" },
                 { database: "test", collection: "bar", method: { name: "find", arguments: {} } },
+                { connectionId: "test", database: "test", collection: "bar", method: [] },
+                {
+                    connectionId: "test",
+                    database: "test",
+                    collection: "bar",
+                    method: [
+                        { name: "find", arguments: {} },
+                        { name: "count", arguments: {} },
+                    ],
+                },
             ],
         });
         const testCases = [
@@ -222,15 +236,43 @@ describeWithMongoDB({
                     }
                 });
             }
+            it("should return the explain plan for an empty aggregation pipeline", async () => {
+                await integration
+                    .mongoClient()
+                    .db(integration.randomDbName())
+                    .collection("people")
+                    .insertMany([{ name: "Alice" }, { name: "Bob" }]);
+                const connectionId = await integration.connectMcpClient();
+                const response = await integration.mcpClient().callTool({
+                    name: "explain",
+                    arguments: {
+                        connectionId,
+                        database: integration.randomDbName(),
+                        collection: "people",
+                        method: [{ name: "aggregate", arguments: { pipeline: [] } }],
+                    },
+                });
+                expect(response.isError).toBeFalsy();
+                const content = getResponseElements(response.content);
+                expect(content).toHaveLength(2);
+                expect(content[1]?.text).toContain("COLLSCAN");
+                const structuredContent = response.structuredContent as ExplainOutput;
+                expect(structuredContent.method).toBe("aggregate");
+                expect(structuredContent.explainResult).toHaveProperty("queryPlanner");
+            });
         });
         validateAutoConnectBehavior({
             integration,
             name: "explain",
             validation: () => {
                 return {
-                    args: { database: integration.randomDbName(), collection: "coll1", method: [] },
+                    args: {
+                        database: integration.randomDbName(),
+                        collection: "coll1",
+                        method: [{ name: "find", arguments: {} }],
+                    },
                     expectedResponse:
-                        "No method provided. Expected one of the following: `aggregate`, `find`, or `count`",
+                        "Here is some information about the winning plan chosen by the query optimizer for running the given `find` operation",
                 };
             },
         });
@@ -467,7 +509,7 @@ describeWithMongoDB({
         ];
 
         for (const testCase of testCases) {
-            it(`should explain ${testCase.method} when the connection has a client-level timeoutMS`, async () => {
+            it(`should explain ${testCase.method} when the connection's driver options set timeoutMS`, async () => {
                 // Mirrors the MMS X.509 path, which supplies driverOptions explicitly.
                 const entry = await integration.mcpServer().connectionRegistry.connect({
                     settings: {
@@ -500,5 +542,46 @@ describeWithMongoDB({
     },
     config: {
         getUserConfig: () => ({ ...defaultTestConfig, timeoutMs: 10000 }),
+    },
+});
+
+async function pipelineGuidanceByTool(integration: MongoDBIntegrationTestCase): Promise<Record<string, boolean>> {
+    const { tools } = await integration.mcpClient().listTools();
+    const fullGuidance = JSON.stringify(pipelineDescriptionWithVectorSearch);
+    return Object.fromEntries(
+        tools
+            .filter((tool) => ["aggregate", "explain", "export"].includes(tool.name))
+            .map((tool) => [tool.name, JSON.stringify(tool.inputSchema).includes(fullGuidance)])
+    );
+}
+
+describeWithMongoDB({
+    name: "explain and export pipeline guidance",
+    fn: (integration) => {
+        it("refers to the aggregate tool instead of repeating its pipeline guidance", async () => {
+            expect(await pipelineGuidanceByTool(integration)).toEqual({
+                aggregate: true,
+                explain: false,
+                export: false,
+            });
+        });
+    },
+    config: {
+        getUserConfig: () => defaultTestConfig,
+    },
+});
+
+describeWithMongoDB({
+    name: "explain and export pipeline guidance with aggregate disabled",
+    fn: (integration) => {
+        it("includes the full pipeline guidance", async () => {
+            expect(await pipelineGuidanceByTool(integration)).toEqual({
+                explain: true,
+                export: true,
+            });
+        });
+    },
+    config: {
+        getUserConfig: () => ({ ...defaultTestConfig, disabledTools: ["aggregate"] }),
     },
 });

@@ -92,6 +92,12 @@ const ConnectionInspectSchema = ConnectionSummarySchema.omit({ name: true }).ext
     clusterName: z.string().optional(),
     catalogUrl: z.string().optional(),
     bootstrapServers: z.union([z.string(), z.array(z.string())]).optional(),
+    dbRoleToExecute: z
+        .object({
+            role: z.string(),
+            type: z.enum(["BUILT_IN", "CUSTOM"]),
+        })
+        .optional(),
     gcp: z
         .object({
             serviceAccountId: z.string().optional(),
@@ -143,11 +149,20 @@ function toPublicPrivateNetworkingInspect(data: unknown): ConnectionInspect["pub
     };
 }
 
+function toDbRoleInspect(data: unknown): ConnectionInspect["dbRoleToExecute"] {
+    const dbRole = data as Record<string, unknown> | undefined;
+    if (dbRole === undefined || dbRole === null) return undefined;
+    const role = typeof dbRole.role === "string" && dbRole.role.length > 0 ? dbRole.role : undefined;
+    const type = dbRole.type === "CUSTOM" ? "CUSTOM" : "BUILT_IN";
+    return role !== undefined ? { role, type } : undefined;
+}
+
 function toConnectionInspect(data: Record<string, unknown>): ConnectionInspect {
     const summary = toConnectionSummary(data);
     const gcp = toGcpInspect(data.gcp);
     const azure = toAzureInspect(data.azure);
     const publicPrivateNetworking = toPublicPrivateNetworkingInspect(data.publicPrivateNetworking);
+    const dbRoleToExecute = toDbRoleInspect(data.dbRoleToExecute);
     const bootstrapServers =
         typeof data.bootstrapServers === "string" ||
         (Array.isArray(data.bootstrapServers) && data.bootstrapServers.every((v) => typeof v === "string"))
@@ -161,6 +176,7 @@ function toConnectionInspect(data: Record<string, unknown>): ConnectionInspect {
         ...(typeof data.catalogProvider === "string" && { catalogProvider: data.catalogProvider }),
         ...(typeof data.catalogUrl === "string" && { catalogUrl: data.catalogUrl }),
         ...(bootstrapServers !== undefined && { bootstrapServers }),
+        ...(dbRoleToExecute !== undefined && { dbRoleToExecute }),
         ...(gcp !== undefined && { gcp }),
         ...(azure !== undefined && { azure }),
         ...(publicPrivateNetworking !== undefined && { publicPrivateNetworking }),
@@ -358,6 +374,7 @@ export class StreamsDiscoverTool extends StreamsToolBase {
     static toolName = "atlas-streams-discover";
     static operationType: OperationType = "read";
 
+    public title = "Discover Atlas Stream Processing Resources";
     public description =
         "Discover and inspect Atlas Stream Processing resources. " +
         "Also use for 'why is my processor failing', 'what workspaces do I have', 'show processor stats', or 'check processor health'. " +

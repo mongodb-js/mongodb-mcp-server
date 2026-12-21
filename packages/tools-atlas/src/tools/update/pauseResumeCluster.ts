@@ -30,6 +30,7 @@ export class PauseResumeClusterTool extends AtlasToolBase {
     static toolName = "atlas-pause-resume-cluster";
     static operationType: OperationType = "update";
 
+    public title = "Pause or Resume Atlas Cluster";
     public description =
         "Pause or resume a dedicated (M10+) MongoDB Atlas cluster (Free and Flex clusters cannot be paused). " +
         "Pause: paused clusters are unavailable for connections and do not incur compute costs. " +

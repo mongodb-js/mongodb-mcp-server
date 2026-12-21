@@ -31,6 +31,7 @@ const DeleteManyArgsShapeVariants = connectionScopedArgsShape({
 
 export class DeleteManyTool extends MongoDBToolBase {
     static toolName = "delete-many";
+    public title = "Delete Documents";
     public description = "Removes all documents that match the filter from a MongoDB collection";
     public argsShape(): typeof DeleteManyArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(DeleteManyArgsShapeVariants);
@@ -45,6 +46,7 @@ export class DeleteManyTool extends MongoDBToolBase {
         context: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
+        const writeOptions = await this.getWriteOperationOptions(connectionId);
 
         this.assertMqlIsAllowed(this.resolveConfig(context), filter);
 
@@ -55,24 +57,30 @@ export class DeleteManyTool extends MongoDBToolBase {
                 collection,
                 operation: "deleteMany",
                 explainCallback: async () => {
-                    return provider.runCommandWithCheck(database, {
-                        explain: {
-                            delete: collection,
-                            deletes: [
-                                {
-                                    q: filter || {},
-                                    limit: 0, // 0 means delete all matching documents
+                    return provider.runCommandWithCheck(
+                        database,
+                        this.withTimeLimit(
+                            {
+                                explain: {
+                                    delete: collection,
+                                    deletes: [
+                                        {
+                                            q: filter || {},
+                                            limit: 0, // 0 means delete all matching documents
+                                        },
+                                    ],
                                 },
-                            ],
-                        },
-                        verbosity: "queryPlanner",
-                    });
+                                verbosity: "queryPlanner",
+                            },
+                            writeOptions
+                        )
+                    );
                 },
                 logger: this.server.logger,
             });
         }
 
-        const result = await provider.deleteMany(database, collection, filter);
+        const result = await provider.deleteMany(database, collection, filter, writeOptions);
 
         return {
             content: [

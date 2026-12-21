@@ -45,6 +45,7 @@ describeWithMongoDB({
                 { collection: [], database: "test", documents: [] },
                 { collection: "bar", database: "test", documents: "my-document" },
                 { collection: "bar", database: "test", documents: { name: "Peter" } },
+                { connectionId: "test", collection: "bar", database: "test", documents: [] },
             ],
         });
         const validateDocuments = async (collection: string, expectedDocuments: object[]): Promise<void> => {

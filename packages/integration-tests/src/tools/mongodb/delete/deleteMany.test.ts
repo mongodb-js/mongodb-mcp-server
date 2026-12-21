@@ -3,6 +3,7 @@ import {
     databaseCollectionParameters,
     validateToolMetadata,
     validateThrowsForInvalidArguments,
+    defaultTestConfig,
 } from "../../../integrationHelpers.js";
 import { describeWithMongoDB, validateAutoConnectBehavior } from "../../../mongodbHelpers.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -197,5 +198,37 @@ describeWithMongoDB({
                 }
             });
         }
+    },
+});
+describeWithMongoDB({
+    name: "delete-many tool with low timeoutMs rejects slow operations",
+    fn: (integration) => {
+        beforeEach(async () => {
+            await integration
+                .mongoClient()
+                .db(integration.randomDbName())
+                .collection("people")
+                .insertMany([
+                    { name: "Peter", age: 5 },
+                    { name: "Laura", age: 10 },
+                ]);
+        });
+        it("should fail when timeoutMs is too low for a slow operation", async () => {
+            const connectionId = await integration.connectMcpClient();
+            const response = await integration.mcpClient().callTool({
+                name: "delete-many",
+                arguments: {
+                    connectionId,
+                    database: integration.randomDbName(),
+                    collection: "people",
+                    filter: { $where: "function() { sleep(1000); return true; }" },
+                },
+            });
+            expect(response.isError).toBe(true);
+            expect(getResponseContent(response.content)).toMatch(/exceeded time limit/i);
+        });
+    },
+    config: {
+        getUserConfig: () => ({ ...defaultTestConfig, timeoutMs: 100, disableServerSideJs: false }),
     },
 });

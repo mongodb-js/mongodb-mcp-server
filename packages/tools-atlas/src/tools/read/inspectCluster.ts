@@ -25,6 +25,7 @@ const InspectClusterOutputSchema = {
 
 export class InspectClusterTool extends AtlasToolBase {
     static toolName = "atlas-inspect-cluster";
+    public title = "Inspect Atlas Cluster";
     public description = "Inspect metadata of a MongoDB Atlas cluster";
     static operationType: OperationType = "read";
     public argsShape(): typeof InspectClusterArgs {

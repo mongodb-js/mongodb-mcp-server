@@ -306,6 +306,8 @@ export const LogId: {
     readonly httpServerStarted: MongoLogId;
     readonly httpServerStopping: MongoLogId;
     readonly httpServerStopped: MongoLogId;
+    readonly httpServerRequestRejected: MongoLogId;
+    readonly httpServerHostValidationDisabled: MongoLogId;
     readonly exportCleanupError: MongoLogId;
     readonly exportCreationError: MongoLogId;
     readonly exportCreationCleanupError: MongoLogId;
@@ -319,6 +321,7 @@ export const LogId: {
     readonly atlasPaDropIndexSuggestionsFailure: MongoLogId;
     readonly atlasPaSchemaAdviceFailure: MongoLogId;
     readonly atlasPaSlowQueryLogsFailure: MongoLogId;
+    readonly atlasPaQueryShapeInsightsFailure: MongoLogId;
     readonly atlasLocalDockerNotRunning: MongoLogId;
     readonly atlasLocalUnsupportedPlatform: MongoLogId;
     readonly assistantListKnowledgeSourcesError: MongoLogId;
@@ -512,6 +515,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
     isEnabled(): boolean;
     // (undocumented)
     protected isFeatureEnabled(feature: PreviewFeature): boolean;
+    protected isToolDisabledByName(toolName: string): boolean;
     readonly name: string;
     normalizeRawArgs(args: Record<string, unknown>): Record<string, unknown>;
     readonly operationType: OperationType;
@@ -524,6 +528,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
         result: CallToolResult;
     }): TelemetryToolMetadata | Promise<TelemetryToolMetadata>;
     protected readonly server: TServer;
+    title?: string;
     protected get toolMeta(): Record<string, unknown>;
     protected readonly transportRequest?: TransportRequestContext;
     // (undocumented)

@@ -86,19 +86,31 @@ export class ApiClient {
     // (undocumented)
     deleteVpcPeeringConnection(options: FetchOptions<operations["deleteGroupStreamVpcPeeringConnection"]>, context?: ApiClientRequestContext): Promise<void>;
     // (undocumented)
-    downloadAuditLogs(options: FetchOptions<operations["downloadGroupStreamAuditLogs"]>, context?: ApiClientRequestContext): Promise<string>;
+    downloadAuditLogs(options: FetchOptions<operations["downloadGroupStreamAuditLogs"]>, context?: ApiClientRequestContext): Promise<ReadableStream<Uint8Array>>;
     // (undocumented)
-    downloadOperationalLogs(options: FetchOptions<operations["downloadGroupStreamOperationalLogs"]>, context?: ApiClientRequestContext): Promise<string>;
+    downloadClusterLog(options: FetchOptions<operations["downloadGroupClusterLog"]>, context?: ApiClientRequestContext): Promise<ReadableStream<Uint8Array>>;
+    // (undocumented)
+    downloadOperationalLogs(options: FetchOptions<operations["downloadGroupStreamOperationalLogs"]>, context?: ApiClientRequestContext): Promise<ReadableStream<Uint8Array>>;
+    // (undocumented)
+    getAccessHistoryCluster(options: FetchOptions<operations["getGroupDbAccessHistoryCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
+    // (undocumented)
+    getAccessHistoryProcess(options: FetchOptions<operations["getGroupDbAccessHistoryProcess"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MongoDBAccessLogsList"]>;
+    // (undocumented)
+    getAccessListEntry(options: FetchOptions<operations["getGroupAccessListEntry"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["NetworkPermissionEntry"]>;
     // (undocumented)
     getAccountDetails(options: FetchOptions<operations["getGroupStreamAccountDetails"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["AccountDetails"]>;
     // (undocumented)
     getCluster(options: FetchOptions<operations["getGroupCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ClusterDescription20240805"]>;
+    // (undocumented)
+    getDatabaseMeasurements(options: FetchOptions<operations["getGroupProcessDatabaseMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]>;
     // (undocumented)
     getEncryptionAtRest(options: FetchOptions<operations["getGroupEncryptionAtRest"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EncryptionAtRest"]>;
     // (undocumented)
     getFlexCluster(options: FetchOptions<operations["getGroupFlexCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["FlexClusterDescription20241113"]>;
     // (undocumented)
     getGroup(options: FetchOptions<operations["getGroup"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["Group"]>;
+    // (undocumented)
+    getIndexMeasurements(options: FetchOptions<operations["getGroupHostFtsMetricIndexMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MeasurementsIndexes"]>;
     // (undocumented)
     getIpInfo(): Promise<{
         currentIpv4Address: string;
@@ -107,6 +119,10 @@ export class ApiClient {
     getOrgGroups(options: FetchOptions<operations["getOrgGroups"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedAtlasGroupView"]>;
     // (undocumented)
     getPrivateLinkConnection(options: FetchOptions<operations["getGroupStreamPrivateLinkConnection"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["StreamsPrivateLinkConnection"]>;
+    // (undocumented)
+    getProcessDiskMeasurements(options: FetchOptions<operations["getGroupProcessDiskMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]>;
+    // (undocumented)
+    getProcessMeasurements(options: FetchOptions<operations["getGroupProcessMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]>;
     // (undocumented)
     getSampleDatasetLoad(options: FetchOptions<operations["getGroupSampleDatasetLoad"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["SampleDatasetStatus"]>;
     // (undocumented)
@@ -130,17 +146,29 @@ export class ApiClient {
     // (undocumented)
     listClusterSuggestedIndexes(options: FetchOptions<operations["listGroupClusterPerformanceAdvisorSuggestedIndexes"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EnvelopedPerformanceAdvisorResponse"]>;
     // (undocumented)
+    listCollStatMeasurements(options: FetchOptions<operations["listGroupClusterCollStatMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MeasurementsCollStatsLatencyCluster"]>;
+    // (undocumented)
+    listDatabases(options: FetchOptions<operations["listGroupProcessDatabases"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedDatabaseView"]>;
+    // (undocumented)
     listDatabaseUsers(options: FetchOptions<operations["listGroupDatabaseUsers"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedApiAtlasDatabaseUserView"]>;
     // (undocumented)
     listDropIndexSuggestions(options: FetchOptions<operations["listGroupClusterPerformanceAdvisorDropIndexSuggestions"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EnvelopedDropIndexSuggestionsResponse"]>;
     // (undocumented)
     listFlexClusters(options: FetchOptions<operations["listGroupFlexClusters"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedFlexClusters20241113"]>;
     // (undocumented)
+    listGroupEvents(options: FetchOptions<operations["listGroupEvents"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["GroupPaginatedEventView"]>;
+    // (undocumented)
+    listGroupProcesses(options: FetchOptions<operations["listGroupProcesses"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedHostView_Atlas"]>;
+    // (undocumented)
     listGroups(options?: FetchOptions<operations["listGroups"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedAtlasGroupView"]>;
     // (undocumented)
     listOrgs(options?: FetchOptions<operations["listOrgs"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedOrganizationView"]>;
     // (undocumented)
     listPrivateLinkConnections(options: FetchOptions<operations["listGroupStreamPrivateLinkConnections"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedApiStreamsPrivateLinkView"]>;
+    // (undocumented)
+    listProcessDisks(options: FetchOptions<operations["listGroupProcessDisks"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedDiskPartitionView"]>;
+    // (undocumented)
+    listQueryShapeSummaries(options: FetchOptions<operations["listGroupClusterQueryShapeInsightSummaries"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["QueryStatsSummaryListResponse"]>;
     // (undocumented)
     listSchemaAdvice(options: FetchOptions<operations["listGroupClusterPerformanceAdvisorSchemaAdvice"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EnvelopedSchemaAdvisorResponse"]>;
     // (undocumented)
@@ -372,11 +400,13 @@ export class ConnectionStateConnected implements ConnectionState {
     constructor(input: {
         serviceProvider: NodeDriverServiceProvider;
         connectionStringInfo?: ConnectionStringInfo;
+        operationTimeoutMs?: number;
     });
     // (undocumented)
     connectionStringInfo?: ConnectionStringInfo;
     // (undocumented)
     isSearchSupported(logger: LoggerBase): Promise<boolean>;
+    readonly operationTimeoutMs?: number;
     // (undocumented)
     serviceProvider: NodeDriverServiceProvider;
     // (undocumented)
@@ -507,14 +537,14 @@ export class EventCache<T extends TelemetryBaseEvent = TelemetryBaseEvent> {
 // @public (undocumented)
 export type EventMap<T> = Record<keyof T, any[]>;
 
-// @public (undocumented)
+// @public
 export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
     // (undocumented)
     get availableExports(): AvailableExport[];
     // (undocumented)
     close(): Promise<void>;
     // (undocumented)
-    createJSONExport(input: CreateJSONExportParams): Promise<AvailableExport>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
     // (undocumented)
     protected init(): void;
     // (undocumented)
@@ -528,6 +558,10 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
         content: string;
         docsTransformed: number;
     }>;
+    view(input?: {
+        scope?: string;
+        owned?: boolean;
+    }): ExportsRegistry;
 }
 
 // @public (undocumented)
@@ -544,6 +578,18 @@ export type ExportsManagerOptions = {
     exportTimeoutMs: number;
     exportCleanupIntervalMs: number;
 };
+
+// @public
+export interface ExportsRegistry {
+    readonly availableExports: AvailableExport[];
+    close(): Promise<void>;
+    createJSONExport(params: CreateJSONExportParams): Promise<AvailableExport>;
+    readonly events: Pick<EventEmitter<ExportsManagerEvents>, "on" | "off" | "once">;
+    readExport(exportName: string): Promise<{
+        content: string;
+        docsTransformed: number;
+    }>;
+}
 
 // @public
 export function getRandomUUID(): string;
@@ -789,6 +835,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
     isEnabled(): boolean;
     // (undocumented)
     protected isFeatureEnabled(feature: PreviewFeature_2): boolean;
+    protected isToolDisabledByName(toolName: string): boolean;
     readonly name: string;
     normalizeRawArgs(args: Record<string, unknown>): Record<string, unknown>;
     readonly operationType: OperationType;
@@ -801,6 +848,7 @@ export abstract class ToolBase<TServer extends ToolServer = ToolServer, TMetrics
         result: CallToolResult;
     }): TelemetryToolMetadata_2 | Promise<TelemetryToolMetadata_2>;
     protected readonly server: TServer;
+    title?: string;
     protected get toolMeta(): Record<string, unknown>;
     protected readonly transportRequest?: TransportRequestContext;
     // (undocumented)

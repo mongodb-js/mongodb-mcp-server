@@ -1,5 +1,5 @@
 import { EventEmitter } from "events";
-import { MongoServerError, type MongoClient } from "mongodb";
+import { MongoServerError, type MongoClient, type ReadPreferenceMode, type WriteConcernSettings } from "mongodb";
 import { NodeDriverServiceProvider } from "@mongosh/service-provider-node-driver";
 import { ConnectionString } from "mongodb-connection-string-url";
 import {
@@ -11,6 +11,7 @@ import type { DeviceId } from "../helpers/deviceId.js";
 import { MongoDBError, ErrorCodes } from "./errors.js";
 import { type LoggerBase, LogId } from "@mongodb-js/mcp-core";
 import { type AppNameComponents, setAppNameParamIfMissing } from "../helpers/connectionOptions.js";
+import { DEFAULT_OPERATION_TIMEOUT_MS } from "../helpers/constants.js";
 import {
     getConnectionStringInfo,
     type ConnectionStringInfo,
@@ -73,26 +74,91 @@ export const defaultDriverOptions: MongoshConnectionInfo["driverOptions"] = {
     writeConcern: {
         w: "majority",
     },
-    timeoutMS: 30_000,
     proxy: { useEnvironmentVariableProxies: true },
     applyProxyToOIDC: true,
 };
+
+type DriverOptions = MongoshConnectionInfo["driverOptions"];
+
+/**
+ * Connection string option (lowercased) that sets the same value as each
+ * MCP-applied driver option. Modifiers such as `readPreferenceTags`,
+ * `maxStalenessSeconds`, `journal` and `wtimeoutMS` are not listed: the driver
+ * combines them with the client's read preference mode and `w`.
+ */
+const CONNECTION_STRING_EQUIVALENTS: Record<"readPreference" | "readConcern" | "writeConcern", string> = {
+    readPreference: "readpreference",
+    readConcern: "readconcernlevel",
+    writeConcern: "w",
+};
+
+/**
+ * Builds the driver options for a connect. Precedence, highest first: the
+ * connect's own driver options, the options set in the connection string,
+ * the server-configured read preference and write concern, and finally
+ * {@link defaultDriverOptions}.
+ *
+ * The driver lets client options override connection string options, so a
+ * configured or default value is left out when the connection string already
+ * sets the equivalent option.
+ */
+function resolveDriverOptions({
+    connectionString,
+    driverOptions,
+    readPreference,
+    writeConcern,
+}: {
+    connectionString: string;
+    driverOptions: DriverOptions;
+    readPreference?: ReadPreferenceMode;
+    writeConcern?: WriteConcernSettings;
+}): DriverOptions {
+    const fallbacks: DriverOptions = { ...defaultDriverOptions };
+    if (readPreference !== undefined) {
+        fallbacks.readPreference = readPreference;
+    }
+    if (writeConcern !== undefined) {
+        fallbacks.writeConcern = writeConcern;
+    }
+
+    const connectionStringOptions = new Set(
+        [...new ConnectionString(connectionString, { looseValidation: true }).searchParams.keys()].map((key) =>
+            key.toLowerCase()
+        )
+    );
+    for (const [option, equivalent] of Object.entries(CONNECTION_STRING_EQUIVALENTS)) {
+        if (connectionStringOptions.has(equivalent)) {
+            delete fallbacks[option as keyof typeof CONNECTION_STRING_EQUIVALENTS];
+        }
+    }
+
+    return { ...fallbacks, ...driverOptions };
+}
 
 export class ConnectionStateConnected implements ConnectionState {
     public tag = "connected" as const;
 
     public serviceProvider: NodeDriverServiceProvider;
     public connectionStringInfo?: ConnectionStringInfo;
+    /**
+     * Server-side time limit in milliseconds that tools apply as `maxTimeMS`
+     * to the operations they run on this connection. `0` or unset means no
+     * limit.
+     */
+    public readonly operationTimeoutMs?: number;
 
     constructor({
         serviceProvider,
         connectionStringInfo,
+        operationTimeoutMs,
     }: {
         serviceProvider: NodeDriverServiceProvider;
         connectionStringInfo?: ConnectionStringInfo;
+        operationTimeoutMs?: number;
     }) {
         this.serviceProvider = serviceProvider;
         this.connectionStringInfo = connectionStringInfo;
+        this.operationTimeoutMs = operationTimeoutMs;
     }
 
     private _isSearchSupported?: boolean;
@@ -336,11 +402,24 @@ export type ConnectionManagerOptions = {
      */
     driverConfig?: ConnectionDriverConfig;
     /**
-     * Client-side operation timeout (CSOT) applied as the driver `timeoutMS`
-     * on every connection, overriding the MCP default. When unset, the
-     * {@link defaultDriverOptions} value is used.
+     * Server-side time limit in milliseconds for the operations tools run on
+     * every connection, applied as `maxTimeMS`. Overrides the MCP default.
+     * When unset, a `timeoutMS` in the connection's own driver options or
+     * {@link DEFAULT_OPERATION_TIMEOUT_MS} is used. `0` disables the limit.
      */
     timeoutMs?: number;
+    /**
+     * Read preference for every connection, replacing the MCP default
+     * (`secondaryPreferred`). Ignored for a connection whose connection
+     * string or explicit driver options set a read preference.
+     */
+    readPreference?: ReadPreferenceMode;
+    /**
+     * Write concern for every connection, replacing the MCP default
+     * (`{ w: "majority" }`). Ignored for a connection whose connection string
+     * or explicit driver options set a write concern.
+     */
+    writeConcern?: WriteConcernSettings;
     /** Optional event emitter shared with the OIDC plugin to receive `mongodb-oidc-plugin:auth-*` notifications. */
     bus?: EventEmitter;
 };
@@ -369,6 +448,12 @@ export class MCPConnectionManager extends ConnectionManager {
     private readonly connectionInfo: ConnectionInfo;
     private readonly driverConfig: ConnectionDriverConfig;
     private readonly timeoutMs: number | undefined;
+    /** Configured read preference replacing the MCP default; `undefined` keeps the default. */
+    protected readonly readPreference: ReadPreferenceMode | undefined;
+    /** Configured write concern replacing the MCP default; `undefined` keeps the default. */
+    protected readonly writeConcern: WriteConcernSettings | undefined;
+    /** The operation timeout resolved for the most recent connect, carried into the OIDC `connected` state. */
+    private operationTimeoutMs: number | undefined;
     private logger: LoggerBase;
 
     /**
@@ -379,8 +464,10 @@ export class MCPConnectionManager extends ConnectionManager {
      * @param options.connectionInfo - Transport / browser hints for OIDC auth inference.
      * @param options.driverConfig - Server-configured connection settings applied to
      * connects without explicit driver options.
-     * @param options.timeoutMs - Client-side operation timeout (CSOT) applied as the
-     * driver `timeoutMS` on every connection.
+     * @param options.timeoutMs - Server-side time limit applied as `maxTimeMS` to the
+     * operations tools run on every connection.
+     * @param options.readPreference - Read preference replacing the MCP default.
+     * @param options.writeConcern - Write concern replacing the MCP default.
      * @param options.bus - Optional event emitter shared with the OIDC plugin.
      */
     constructor({
@@ -391,12 +478,16 @@ export class MCPConnectionManager extends ConnectionManager {
         connectionInfo,
         driverConfig,
         timeoutMs,
+        readPreference,
+        writeConcern,
     }: ConnectionManagerOptions) {
         super();
         this.serverMetadata = serverMetadata;
         this.connectionInfo = connectionInfo;
         this.driverConfig = driverConfig ?? {};
         this.timeoutMs = timeoutMs;
+        this.readPreference = readPreference;
+        this.writeConcern = writeConcern;
         this.logger = logger;
         this.bus = bus ?? new EventEmitter();
         this.bus.on("mongodb-oidc-plugin:auth-failed", this.onOidcAuthFailed.bind(this));
@@ -439,7 +530,7 @@ export class MCPConnectionManager extends ConnectionManager {
                 components: appNameComponents,
             });
 
-            const mongoshConnectionInfo: MongoshConnectionInfo =
+            const derivedConnectionInfo: MongoshConnectionInfo =
                 settings.driverOptions && Object.keys(settings.driverOptions).length > 0
                     ? {
                           connectionString: settings.connectionString,
@@ -447,13 +538,13 @@ export class MCPConnectionManager extends ConnectionManager {
                       }
                     : // Mirror the preconfigured-connection path: derive BOTH the
                       // connection string and the driver options from the server's
-                      // connection config plus the MCP defaults. The arg-parser bakes
-                      // config values such as `authenticationMechanism:
-                      // "MONGODB-OIDC"` and `username` into the rewritten connection
-                      // string, which the auth-type inference below and the driver
-                      // connect both rely on.
+                      // connection config. The arg-parser bakes config values such
+                      // as `authenticationMechanism: "MONGODB-OIDC"` and `username`
+                      // into the rewritten connection string, which the auth-type
+                      // inference below and the driver connect both rely on. It
+                      // only maps the CLI options it knows, so the MCP defaults are
+                      // applied separately below.
                       generateConnectionInfoFromCliArgs({
-                          ...defaultDriverOptions,
                           ...this.driverConfig,
                           // `connectionInfo` stays the authoritative source for the
                           // browser hint; `driverConfig` only fills it in for
@@ -461,6 +552,15 @@ export class MCPConnectionManager extends ConnectionManager {
                           browser: this.connectionInfo.browser ?? this.driverConfig.browser,
                           connectionSpecifier: settings.connectionString,
                       });
+            const mongoshConnectionInfo: MongoshConnectionInfo = {
+                connectionString: derivedConnectionInfo.connectionString,
+                driverOptions: resolveDriverOptions({
+                    connectionString: derivedConnectionInfo.connectionString,
+                    driverOptions: derivedConnectionInfo.driverOptions,
+                    readPreference: this.readPreference,
+                    writeConcern: this.writeConcern,
+                }),
+            };
 
             if (mongoshConnectionInfo.driverOptions.oidc) {
                 mongoshConnectionInfo.driverOptions.oidc.allowedFlows ??= ["auth-code"];
@@ -476,14 +576,17 @@ export class MCPConnectionManager extends ConnectionManager {
                 hostType: settings.hostType,
             });
 
+            // The driver ignores `timeoutMS` (it is deprecated and a no-op), so
+            // it is never forwarded. A value in the connection's own driver
+            // options still sets the operation timeout tools apply as
+            // `maxTimeMS`. Precedence: server config, then the connection's
+            // own driver options, then the default.
+            const { timeoutMS: driverTimeoutMs, ...driverOptions } = mongoshConnectionInfo.driverOptions;
+            this.operationTimeoutMs = this.timeoutMs ?? driverTimeoutMs ?? DEFAULT_OPERATION_TIMEOUT_MS;
             const clientOptions = {
                 productDocsLink: "https://github.com/mongodb-js/mongodb-mcp-server/",
                 productName: "MongoDB MCP",
-                ...mongoshConnectionInfo.driverOptions,
-                // Applied here rather than through the arg-parser, which drops
-                // unknown driver options (including `timeoutMS`) from the derived
-                // path. The server config wins over any caller-supplied value.
-                ...(this.timeoutMs !== undefined && { timeoutMS: this.timeoutMs }),
+                ...driverOptions,
             };
             serviceProvider = settings.mongoClient
                 ? Promise.resolve(
@@ -535,6 +638,7 @@ export class MCPConnectionManager extends ConnectionManager {
                 new ConnectionStateConnected({
                     serviceProvider: await serviceProvider,
                     connectionStringInfo,
+                    operationTimeoutMs: this.operationTimeoutMs,
                 })
             );
         } catch (error: unknown) {
@@ -649,6 +753,7 @@ export class MCPConnectionManager extends ConnectionManager {
                 new ConnectionStateConnected({
                     serviceProvider: await this.currentConnectionState.serviceProvider,
                     connectionStringInfo: this.currentConnectionState.connectionStringInfo,
+                    operationTimeoutMs: this.operationTimeoutMs,
                 })
             );
         }

@@ -16,6 +16,7 @@ const DropCollectionArgsShapeVariants = connectionScopedArgsShape(CollOperationA
 
 export class DropCollectionTool extends MongoDBToolBase {
     static toolName = "drop-collection";
+    public title = "Drop Collection";
     public description =
         "Removes a collection or view from the database. The method also removes any indexes associated with the dropped collection.";
     public argsShape(): typeof DropCollectionArgsShapeVariants.preconfigured {
@@ -32,7 +33,11 @@ export class DropCollectionTool extends MongoDBToolBase {
         collection,
     }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
-        const result = await provider.dropCollection(database, collection);
+        const result = await provider.dropCollection(
+            database,
+            collection,
+            await this.getWriteOperationOptions(connectionId)
+        );
 
         return {
             content: [

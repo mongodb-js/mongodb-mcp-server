@@ -15,6 +15,7 @@ const DropDatabaseArgsShapeVariants = connectionScopedArgsShape(DBOperationArgs)
 
 export class DropDatabaseTool extends MongoDBToolBase {
     static toolName = "drop-database";
+    public title = "Drop Database";
     public description = "Removes the specified database, deleting the associated data files";
     public argsShape(): typeof DropDatabaseArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(DropDatabaseArgsShapeVariants);
@@ -29,7 +30,7 @@ export class DropDatabaseTool extends MongoDBToolBase {
         database,
     }: ToolArgs<ReturnType<typeof this.argsShape>>): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
-        const result = await provider.dropDatabase(database);
+        const result = await provider.dropDatabase(database, await this.getWriteOperationOptions(connectionId));
 
         return {
             content: [

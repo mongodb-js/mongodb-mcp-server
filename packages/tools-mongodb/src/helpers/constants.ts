@@ -15,6 +15,15 @@ export const QUERY_COUNT_MAX_TIME_MS_CAP: number = 10_000;
  */
 export const AGG_COUNT_MAX_TIME_MS_CAP: number = 60_000;
 
+/**
+ * Default server-side time limit (`maxTimeMS`) tools apply to their operations
+ * when neither the `timeoutMs` config nor the connection's own driver options
+ * specify one. Bounds runaway operations (e.g. unindexed `$lookup`
+ * aggregations) that would otherwise keep executing on the server after the
+ * client has given up. Set `timeoutMs` to `0` to disable.
+ */
+export const DEFAULT_OPERATION_TIMEOUT_MS: number = 120_000;
+
 export const ONE_MB: number = 1 * 1024 * 1024;
 
 /**
@@ -22,7 +31,7 @@ export const ONE_MB: number = 1 * 1024 * 1024;
  * `ExportTool` class) so tools such as `find`/`aggregate` can check for the
  * export tool's availability without importing `ExportTool`, which would create
  * a circular import (`export.ts` imports `MongoDBToolBase`, `FindArgs` and
- * `AggregateArgs`).
+ * `NestedAggregateArgs`).
  */
 export const EXPORT_TOOL_NAME = "export";
 

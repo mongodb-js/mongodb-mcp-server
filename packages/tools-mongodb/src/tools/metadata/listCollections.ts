@@ -19,6 +19,7 @@ const ListCollectionsArgsShapeVariants = connectionScopedArgsShape(DBOperationAr
 
 export class ListCollectionsTool extends MongoDBToolBase {
     static toolName = "list-collections";
+    public title = "List Collections";
     public description = "List all collections for a given database";
     public argsShape(): typeof ListCollectionsArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(ListCollectionsArgsShapeVariants);
@@ -34,7 +35,9 @@ export class ListCollectionsTool extends MongoDBToolBase {
         { request }: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
-        const collections = (await provider.listCollections(database, {}, { signal: request.signal })).map((col) => ({
+        const collections = (
+            await provider.listCollections(database, {}, await this.getOperationOptions(request, connectionId))
+        ).map((col) => ({
             name: col.name as string,
         }));
 

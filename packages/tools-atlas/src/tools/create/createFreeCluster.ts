@@ -18,6 +18,7 @@ const CreateFreeClusterArgsShape = {
 
 export class CreateFreeClusterTool extends AtlasToolBase {
     static toolName = "atlas-create-free-cluster";
+    public title = "Create Free Atlas Cluster";
     public description = "Create a free MongoDB Atlas cluster";
     static operationType: OperationType = "create";
     public argsShape(): typeof CreateFreeClusterArgsShape {

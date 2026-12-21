@@ -2,7 +2,13 @@ import { z } from "zod";
 import type { AggregationCursor } from "mongodb";
 import { ANY_ARRAY_ITEMS, type InputRequiredResult } from "@mongodb-js/mcp-core";
 import type { NodeDriverServiceProvider } from "@mongosh/service-provider-node-driver";
-import { connectionScopedArgsShape, DBOperationArgs, MongoDBToolBase, type IMongoDBConfig } from "../../mongodbTool.js";
+import {
+    connectionScopedArgsShape,
+    DBOperationArgs,
+    MongoDBToolBase,
+    type IMongoDBConfig,
+    type OperationOptions,
+} from "../../mongodbTool.js";
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { formatUntrustedData } from "@mongodb-js/mcp-core";
@@ -51,6 +57,7 @@ const AggregateDBArgsShapeVariants = connectionScopedArgsShape({
 
 export class AggregateDBTool extends MongoDBToolBase {
     static toolName = "aggregate-db";
+    public title = "Run Database Aggregation";
     public description = "Run an aggregation against a MongoDB database";
     public argsShape(): typeof AggregateDBArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(AggregateDBArgsShapeVariants);
@@ -69,6 +76,7 @@ export class AggregateDBTool extends MongoDBToolBase {
         let aggregationCursor: AggregationCursor | undefined = undefined;
         try {
             const provider = await this.resolveConnection(connectionId);
+            const operationOptions = await this.getOperationOptions(request, connectionId);
             this.assertOnlyUsesPermittedStages(this.resolveConfig(context), pipeline);
 
             let successMessage: string;
@@ -85,7 +93,7 @@ export class AggregateDBTool extends MongoDBToolBase {
 
                 // This is a write pipeline, so special-case it and don't attempt to apply limits or caps
                 aggregationCursor = provider.aggregateDb(database, pipeline, {
-                    ...this.getOperationOptions(request),
+                    ...operationOptions,
                 });
 
                 documents = await aggregationCursor.toArray();
@@ -96,7 +104,7 @@ export class AggregateDBTool extends MongoDBToolBase {
                     cappedResultsPipeline.push({ $limit: this.server.config.maxDocumentsPerQuery });
                 }
                 aggregationCursor = provider.aggregateDb(database, cappedResultsPipeline, {
-                    ...this.getOperationOptions(request),
+                    ...operationOptions,
                 });
 
                 const [totalDocuments, cursorResults] = await Promise.all([
@@ -104,7 +112,7 @@ export class AggregateDBTool extends MongoDBToolBase {
                         provider,
                         database,
                         pipeline,
-                        abortSignal: request.signal,
+                        operationOptions,
                     }),
                     collectCursorUntilMaxBytesLimit({
                         cursor: aggregationCursor,
@@ -185,20 +193,19 @@ export class AggregateDBTool extends MongoDBToolBase {
             provider,
             database,
             pipeline,
-            abortSignal,
+            operationOptions,
         }: {
             provider: NodeDriverServiceProvider;
             database: string;
             pipeline: Document[];
-            abortSignal?: AbortSignal;
+            operationOptions: OperationOptions;
         }
     ): Promise<number | undefined> {
         const resultsCountAggregation = [...pipeline, { $count: "totalDocuments" }];
         return await operationWithFallback(async (): Promise<number | undefined> => {
             const aggregationResults = await provider
                 .aggregateDb(database, resultsCountAggregation, {
-                    signal: abortSignal,
-                    ...this.getCountPhaseTimeoutOptions(provider, config.aggregationCountTimeoutMs),
+                    ...this.getCountPhaseTimeoutOptions(operationOptions, config.aggregationCountTimeoutMs),
                 })
                 .toArray();
 

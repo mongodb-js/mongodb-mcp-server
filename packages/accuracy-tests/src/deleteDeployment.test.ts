@@ -2,6 +2,7 @@ import { describeAccuracyTests } from "./sdk/describeAccuracyTests.js";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
 import { formatUntrustedData } from "@mongodb-js/mcp-core";
 import { Matcher } from "./sdk/matcher.js";
+import { mockCreateDeploymentResponse } from "./deploymentMocks.js";
 
 describeAccuracyTests([
     {
@@ -111,6 +112,9 @@ describeAccuracyTests([
     },
     {
         prompt: "Create a local MongoDB cluster named 'local-mflix' then delete it immediately",
+        mockedTools: {
+            "atlas-local-create-deployment": mockCreateDeploymentResponse("local-mflix"),
+        },
         expectedToolCalls: [
             {
                 toolName: "atlas-local-create-deployment",

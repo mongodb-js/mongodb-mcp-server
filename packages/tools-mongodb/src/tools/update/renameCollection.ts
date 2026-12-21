@@ -26,6 +26,7 @@ const RenameCollectionArgsShapeVariants = connectionScopedArgsShape({
 
 export class RenameCollectionTool extends MongoDBToolBase {
     static toolName = "rename-collection";
+    public title = "Rename Collection";
     public description = "Renames a collection in a MongoDB database";
     public override outputSchema(): typeof RenameCollectionOutputSchema {
         return RenameCollectionOutputSchema;
@@ -54,6 +55,7 @@ export class RenameCollectionTool extends MongoDBToolBase {
         const provider = await this.resolveConnection(connectionId);
         const result = await provider.renameCollection(database, collection, newName, {
             dropTarget,
+            ...(await this.getWriteOperationOptions(connectionId)),
         });
 
         return {

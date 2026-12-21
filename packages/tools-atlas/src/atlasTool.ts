@@ -18,6 +18,7 @@ export interface IAtlasConfig extends IToolConfig {
     apiClientId?: string;
     apiClientSecret?: string;
     atlasTemporaryDatabaseUserLifetimeMs?: number;
+    atlasClusterLogMaxScanBytes?: number;
 }
 
 /**

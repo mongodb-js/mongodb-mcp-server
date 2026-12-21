@@ -18,6 +18,7 @@ const namespaceNotFound = (): Error =>
 const searchArgs = { connectionId: "conn", database: "db", collection: "coll", definition: [{ type: "search" }] };
 
 // handleError only touches `resolveConnection` (to look up the namespace),
+// `peekConnection` (for the connection's operation timeout),
 // `server.logger` (diagnosis failures are logged at debug level), `server.keychain`
 // (the shared error text is redacted) and `server.isToolCategoryAvailable` (used by
 // the shared AtlasSearchNotSupported message). Building the full tool would need a
@@ -31,6 +32,7 @@ function setup(
     const tool = Object.create(CreateIndexTool.prototype) as Record<string, unknown>;
     tool.name = "create-index";
     tool.resolveConnection = resolveConnection;
+    tool.peekConnection = vi.fn().mockResolvedValue({ operationTimeoutMs: 120_000 });
     tool.server = {
         keychain: { redact: (s: string): string => s },
         logger: { debug: loggerDebug },
@@ -60,8 +62,8 @@ describe("CreateIndexTool handleError for search indexes on views", () => {
         expect(text).toContain('source collection "src"');
         expect(text).toContain("by name");
         expect(text).toContain("MongoDB 8.0");
-        expect(provider.listCollections).toHaveBeenCalledWith("db", { name: "coll" });
-        expect(provider.runCommand).toHaveBeenCalledWith("admin", { buildInfo: 1 });
+        expect(provider.listCollections).toHaveBeenCalledWith("db", { name: "coll" }, { maxTimeMS: 120_000 });
+        expect(provider.runCommand).toHaveBeenCalledWith("admin", { buildInfo: 1, maxTimeMS: 120_000 });
     });
 
     it("omits the source collection name when listCollections does not return viewOn", async () => {

@@ -12,6 +12,7 @@ import type {
     IToolConfig,
 } from "@mongodb-js/mcp-types";
 import type { ConnectionMetadata } from "@mongodb-js/mcp-atlas-telemetry";
+import type { Document } from "mongodb";
 import type { NodeDriverServiceProvider } from "@mongosh/service-provider-node-driver";
 import { ErrorCodes, MongoDBError } from "./common/errors.js";
 import type { ConnectionEntry, ConnectionRegistry } from "./common/connectionRegistry.js";
@@ -19,7 +20,7 @@ import { PRECONFIGURED_CONNECTION_ID } from "./common/connectionRegistry.js";
 import { assertNoServerSideJS, assertNoWriteStages, type WriteStageTarget } from "./helpers/mqlGuards.js";
 import { buildWriteStageConfirmationMessage } from "./helpers/writeStageConfirmation.js";
 import { EXPORT_TOOL_NAME } from "./helpers/constants.js";
-import type { AvailableExport, CreateJSONExportParams } from "./common/exportsManager.js";
+import type { ExportsRegistry } from "./common/exportsManager.js";
 import type { ConnectionErrorHandler } from "./connectionErrorHandler.js";
 
 export const DBOperationArgs = {
@@ -52,6 +53,12 @@ export type IMongoDBConfig = IToolConfig & {
     httpHost: string;
     queryCountTimeoutMs: number;
     aggregationCountTimeoutMs: number;
+    /**
+     * Time in milliseconds after which an export expires. The export tool also
+     * uses it as the server-side `maxTimeMS` for the export's cursor, replacing
+     * the connection-level `timeoutMs`.
+     */
+    exportTimeoutMs?: number;
 };
 
 /**
@@ -62,8 +69,31 @@ export type IMongoDBConfig = IToolConfig & {
 export type MongoDBToolServices = ToolServices<IMongoDBConfig> & {
     connectionRegistry: ConnectionRegistry;
     connectionErrorHandler: ConnectionErrorHandler;
-    exportsManager: { createJSONExport: (params: CreateJSONExportParams) => Promise<AvailableExport> };
-};
+} & (
+        | {
+              /** Creates exports for the `export` tool. */
+              exportsRegistry: Pick<ExportsRegistry, "createJSONExport">;
+              /** @deprecated Use `exportsRegistry`. */
+              exportsManager?: Pick<ExportsRegistry, "createJSONExport">;
+          }
+        | {
+              exportsRegistry?: never;
+              /** @deprecated Use `exportsRegistry`. */
+              exportsManager: Pick<ExportsRegistry, "createJSONExport">;
+          }
+    );
+
+/**
+ * The server's exports: `exportsRegistry`, or the deprecated `exportsManager`
+ * of servers that do not provide it yet.
+ */
+export function exportsRegistryOf(server: MongoDBToolServices): Pick<ExportsRegistry, "createJSONExport"> {
+    const exports = server.exportsRegistry ?? server.exportsManager;
+    if (!exports) {
+        throw new TypeError("The server provides neither exportsRegistry nor exportsManager.");
+    }
+    return exports;
+}
 
 function connectionIdDescription({ hasPreconfiguredConnection }: { hasPreconfiguredConnection: boolean }): string {
     const preconfigured = hasPreconfiguredConnection
@@ -111,6 +141,13 @@ function configuredConnectionIdDescription(connectionIds: readonly string[]): st
 
 export type MongoDBToolServer = ToolServer<MongoDBToolServices>;
 
+/** Options shared by the service provider operations a tool runs. */
+export type OperationOptions = {
+    signal?: AbortSignal;
+    /** Server-side time limit in milliseconds. */
+    maxTimeMS?: number;
+};
+
 export abstract class MongoDBToolBase extends ToolBase<MongoDBToolServer> {
     static category: ToolCategory = "mongodb";
 
@@ -149,32 +186,55 @@ export abstract class MongoDBToolBase extends ToolBase<MongoDBToolServer> {
     }
 
     /**
-     * Returns common operation options (signal) to pass to service provider methods.
+     * Returns the common options (signal and server-side time limit) to pass to
+     * service provider methods running on the given connection.
      *
-     * Timeouts are enforced through the connection's client-level driver
-     * `timeoutMS` (see `timeoutMs` config), not as per-operation `maxTimeMS`:
-     * the driver silently derives the server-side `maxTimeMS` from the
-     * remaining client timeout, and rejects the pair outright for explain.
+     * The time limit is the connection's operation timeout (see the `timeoutMs`
+     * config), applied as the server-side `maxTimeMS`. It is omitted when the
+     * connection has no limit.
      */
-    protected getOperationOptions(request: ToolRequest<IMongoDBConfig>): { signal?: AbortSignal } {
+    protected async getOperationOptions(
+        request: ToolRequest<IMongoDBConfig>,
+        connectionId: string
+    ): Promise<OperationOptions> {
+        const timeoutMs = (await this.peekConnection(connectionId))?.operationTimeoutMs;
         return {
             ...(request.signal && { signal: request.signal }),
+            ...(timeoutMs !== undefined && timeoutMs > 0 && { maxTimeMS: timeoutMs }),
         };
     }
 
     /**
-     * Options bounding the internal count phase of find and aggregate. The
-     * count runs alongside the main operation, so it gets its own client
-     * timeout: the smaller of the connection's `timeoutMS` and the configured
-     * count cap. A server-side `maxTimeMS` alone would be overridden by the
-     * connection-level CSOT budget. An unset or `0` connection timeout disables
-     * CSOT, in which case the cap is used as-is.
+     * Options for writes and DDL on the given connection: only the server-side
+     * time limit. The request's abort signal is left out because aborting a
+     * write mid-flight would not undo it on the server.
      */
-    protected getCountPhaseTimeoutOptions(provider: NodeDriverServiceProvider, cap: number): { timeoutMS: number } {
-        const connectionTimeoutMs = provider.mongoClient.timeoutMS;
-        const timeoutMS =
-            connectionTimeoutMs !== undefined && connectionTimeoutMs > 0 ? Math.min(connectionTimeoutMs, cap) : cap;
-        return { timeoutMS };
+    protected async getWriteOperationOptions(connectionId: string): Promise<{ maxTimeMS?: number }> {
+        const timeoutMs = (await this.peekConnection(connectionId))?.operationTimeoutMs;
+        return timeoutMs !== undefined && timeoutMs > 0 ? { maxTimeMS: timeoutMs } : {};
+    }
+
+    /**
+     * Adds the operation's `maxTimeMS` to a raw command document. Raw commands
+     * ignore `maxTimeMS` in the driver options, so it has to be part of the
+     * command itself.
+     */
+    protected withTimeLimit<T extends Document>(command: T, { maxTimeMS }: { maxTimeMS?: number }): T {
+        return maxTimeMS !== undefined ? { ...command, maxTimeMS } : command;
+    }
+
+    /**
+     * Options bounding the internal count phase of find and aggregate. The
+     * count runs alongside the main operation, so it gets its own server-side
+     * time limit: the smaller of the operation's `maxTimeMS` and the configured
+     * count cap. Without an operation limit the cap is used as-is.
+     */
+    protected getCountPhaseTimeoutOptions(operationOptions: OperationOptions, cap: number): OperationOptions {
+        const { maxTimeMS } = operationOptions;
+        return {
+            ...(operationOptions.signal && { signal: operationOptions.signal }),
+            maxTimeMS: maxTimeMS !== undefined ? Math.min(maxTimeMS, cap) : cap,
+        };
     }
 
     /**

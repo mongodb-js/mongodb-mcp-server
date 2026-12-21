@@ -6,6 +6,8 @@ import {
     getDropIndexSuggestions,
     getSchemaAdvice,
     getSlowQueries,
+    getQueryShapeInsights,
+    QueryShapeInsightsUnsupportedError,
 } from "./performanceAdvisorUtils.js";
 import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import type { ToolRequest } from "@mongodb-js/mcp-types";
@@ -27,6 +29,7 @@ function makeApiClient(overrides: Partial<Record<string, ReturnType<typeof vi.fn
         listDropIndexSuggestions: vi.fn().mockRejectedValue(new Error("fail")),
         listSchemaAdvice: vi.fn().mockRejectedValue(new Error("fail")),
         listSlowQueryLogs: vi.fn().mockRejectedValue(new Error("fail")),
+        listQueryShapeSummaries: vi.fn().mockRejectedValue(new Error("fail")),
         getCluster: vi.fn().mockRejectedValue(new Error("fail")),
         getFlexCluster: vi.fn().mockRejectedValue(new Error("fail")),
         logger: { debug, error },
@@ -97,6 +100,98 @@ describe("performanceAdvisorUtils debug logging", () => {
                 message: expect.stringContaining("Failed to list slow query logs"),
                 attributes: expect.objectContaining({ "x-request-id": "req-pa-1" }),
             })
+        );
+    });
+});
+
+describe("getQueryShapeInsights", () => {
+    const dedicatedCluster = (mongoDBVersion: string | undefined, paused = false): Record<string, unknown> => ({
+        name: "cluster1",
+        paused,
+        mongoDBVersion,
+        replicationSpecs: [{ regionConfigs: [{ providerName: "AWS", electableSpecs: { instanceSize: "M10" } }] }],
+        connectionStrings: { standard: "" },
+    });
+
+    it("rejects FLEX clusters", async () => {
+        const listQueryShapeSummaries = vi.fn();
+        const apiClient = makeApiClient({
+            getCluster: vi.fn().mockRejectedValue(new Error("not found")),
+            getFlexCluster: vi.fn().mockResolvedValue({ name: "cluster1", mongoDBVersion: "8.0.4" }),
+            listQueryShapeSummaries,
+        });
+        await expect(
+            getQueryShapeInsights({ apiClient, projectId: "proj1", clusterName: "cluster1", request: context })
+        ).rejects.toBeInstanceOf(QueryShapeInsightsUnsupportedError);
+        expect(listQueryShapeSummaries).not.toHaveBeenCalled();
+    });
+
+    it("rejects MongoDB 7.0", async () => {
+        const listQueryShapeSummaries = vi.fn();
+        const apiClient = makeApiClient({
+            getCluster: vi.fn().mockResolvedValue(dedicatedCluster("7.0.12")),
+            listQueryShapeSummaries,
+        });
+        await expect(
+            getQueryShapeInsights({ apiClient, projectId: "proj1", clusterName: "cluster1", request: context })
+        ).rejects.toThrow("Query shape insights require a dedicated (M10+) cluster running MongoDB 8.0 or later.");
+        expect(listQueryShapeSummaries).not.toHaveBeenCalled();
+    });
+
+    it("explains that a paused cluster must be resumed", async () => {
+        const listQueryShapeSummaries = vi.fn();
+        const apiClient = makeApiClient({
+            getCluster: vi.fn().mockResolvedValue(dedicatedCluster("8.0.4", true)),
+            listQueryShapeSummaries,
+        });
+
+        const error = await getQueryShapeInsights({
+            apiClient,
+            projectId: "proj1",
+            clusterName: "cluster1",
+            request: context,
+        }).catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(QueryShapeInsightsUnsupportedError);
+        expect((error as Error).message).toBe("Cluster is paused. Resume it to get query shape insights.");
+        expect(listQueryShapeSummaries).not.toHaveBeenCalled();
+    });
+
+    it("rejects paused clusters and missing versions", async () => {
+        for (const cluster of [dedicatedCluster("8.0.4", true), dedicatedCluster(undefined)]) {
+            const apiClient = makeApiClient({ getCluster: vi.fn().mockResolvedValue(cluster) });
+            await expect(
+                getQueryShapeInsights({ apiClient, projectId: "proj1", clusterName: "cluster1", request: context })
+            ).rejects.toBeInstanceOf(QueryShapeInsightsUnsupportedError);
+        }
+    });
+
+    it("calls listQueryShapeSummaries with nSummaries 20 and since in ms", async () => {
+        const listQueryShapeSummaries = vi.fn().mockResolvedValue({ summaries: [{ id: "shape1" }] });
+        const apiClient = makeApiClient({
+            getCluster: vi.fn().mockResolvedValue(dedicatedCluster("8.0.4")),
+            listQueryShapeSummaries,
+        });
+        const since = new Date("2024-01-15T10:30:00Z");
+
+        const result = await getQueryShapeInsights({
+            apiClient,
+            projectId: "proj1",
+            clusterName: "cluster1",
+            since,
+            namespaces: ["db.coll"],
+            request: context,
+        });
+
+        expect(result).toEqual({ queryShapes: [{ id: "shape1" }] });
+        expect(listQueryShapeSummaries).toHaveBeenCalledWith(
+            {
+                params: {
+                    path: { groupId: "proj1", clusterName: "cluster1" },
+                    query: { since: since.getTime(), namespaces: ["db.coll"], nSummaries: 20 },
+                },
+            },
+            context
         );
     });
 });

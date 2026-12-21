@@ -32,7 +32,9 @@ const LogsArgsShapeVariants = connectionScopedArgsShape({
 
 export class LogsTool extends MongoDBToolBase {
     static toolName = "mongodb-logs";
-    public description = "Returns the most recent logged mongod events";
+    public title = "Get MongoDB Logs";
+    public description =
+        "Returns the most recent in-memory log entries (up to ~1024) of the mongod this connection is talking to, using getLog. Has no history or filtering. For dedicated Atlas clusters, use atlas-get-cluster-logs to search older logs, filter by severity/component/text, or read a specific node.";
     public argsShape(): typeof LogsArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(LogsArgsShapeVariants);
     }
@@ -47,15 +49,12 @@ export class LogsTool extends MongoDBToolBase {
         { request }: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
+        const operationOptions = await this.getOperationOptions(request, connectionId);
 
         const result = await provider.runCommandWithCheck(
             "admin",
-            {
-                getLog: type,
-            },
-            {
-                signal: request.signal,
-            }
+            this.withTimeLimit({ getLog: type }, operationOptions),
+            { signal: operationOptions.signal }
         );
 
         // Trim ending newlines so that when we join the logs we don't insert empty lines
