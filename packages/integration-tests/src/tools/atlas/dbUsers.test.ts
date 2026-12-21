@@ -89,30 +89,18 @@ describeWithAtlas("db users", (integration) => {
                 expect(keychain.redact("testpassword")).toBe("<password>");
             });
 
-            it("should create a database user with generated password", async () => {
+            it("should warn that a generated password must be changed when the client lacks elicitation", async () => {
                 const response = await createUserWithMCP();
                 // The tool may append an IP access list note depending on whether the
                 // runner's IP was already present in the project's access list.
                 const elements = getResponseElements(response).filter((e) => !e.text.includes("IP access list"));
-                expect(elements).toHaveLength(1);
+                expect(elements).toHaveLength(2);
                 expect(elements[0]?.text).toContain("created successfully");
                 expect(elements[0]?.text).toContain(userName);
                 expect(elements[0]?.text).toContain("with password: `");
-
-                const passwordStart = elements[0]?.text.lastIndexOf(":") ?? -1;
-                const passwordEnd = elements[0]?.text.length ?? 1 - 1;
-
-                const password = (elements[0]?.text ?? "")
-                    .substring(passwordStart + 1, passwordEnd - 1)
-                    .replace(/`/g, "")
-                    .trim();
-
-                const keychain = new Keychain({
-                    [userName]: "user",
-                    [password]: "password",
-                });
-                expect(keychain.redact(userName)).toBe("<user>");
-                expect(keychain.redact(password)).toBe("<password>");
+                expect(elements[1]?.text).toContain(
+                    "Change this database user's password in Atlas as soon as possible"
+                );
             });
 
             it("should add current IP to access list when creating a database user", async () => {

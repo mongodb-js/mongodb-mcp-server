@@ -119,8 +119,8 @@ describe("Elicitation Integration Tests", () => {
                         }) as never
                     );
                 });
-                it("should request confirmation for create-db-user tool", async () => {
-                    mockElicitInput.confirmYes();
+                it("should request the confirmation and the password for create-db-user tool", async () => {
+                    mockElicitInput.acceptWith({ confirmation: "Yes", password: "user-password" });
                     await integration.mcpClient().callTool({
                         name: "atlas-create-db-user",
                         arguments: {
@@ -133,7 +133,14 @@ describe("Elicitation Integration Tests", () => {
                     expect(mockElicitInput.mock).toHaveBeenCalledWith(
                         expect.objectContaining({
                             message: expect.stringContaining("You are about to create a database user"),
-                            requestedSchema: expect.objectContaining(Elicitation.CONFIRMATION_SCHEMA),
+                            requestedSchema: expect.objectContaining({
+                                properties: expect.objectContaining({
+                                    confirmation: expect.objectContaining(
+                                        Elicitation.CONFIRMATION_SCHEMA.properties.confirmation
+                                    ),
+                                    password: expect.objectContaining({ type: "string" }),
+                                }),
+                            }),
                             mode: "form",
                         }) as never
                     );
