@@ -8,6 +8,7 @@ import {
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { checkIndexUsage } from "../../helpers/indexCheck.js";
+import { bsonToNumber } from "../../helpers/bsonToNumber.js";
 import { zEJSON } from "../../args.js";
 
 const UpdateManyOutputSchema = {
@@ -96,16 +97,24 @@ export class UpdateManyTool extends MongoDBToolBase {
             ...writeOptions,
         });
 
+        // The driver forwards the server's count unchanged rather than computing
+        // it, so a `Long` here is possible and would fail the `z.number()` output
+        // schema. MCP-534.
+        // `upsertedCount` really is driver-side (an array length), so it is fine.
+        const matchedCount = bsonToNumber(result.matchedCount) ?? 0;
+        const modifiedCount = bsonToNumber(result.modifiedCount) ?? 0;
+        const { upsertedCount } = result;
+
         let message: string;
-        if (result.matchedCount === 0 && result.modifiedCount === 0 && result.upsertedCount === 0) {
+        if (matchedCount === 0 && modifiedCount === 0 && upsertedCount === 0) {
             message = "No documents matched the filter.";
         } else {
-            message = `Matched ${result.matchedCount} document(s).`;
-            if (result.modifiedCount > 0) {
-                message += ` Modified ${result.modifiedCount} document(s).`;
+            message = `Matched ${matchedCount} document(s).`;
+            if (modifiedCount > 0) {
+                message += ` Modified ${modifiedCount} document(s).`;
             }
-            if (result.upsertedCount > 0) {
-                message += ` Upserted ${result.upsertedCount} document with id: ${result.upsertedId?.toString()}.`;
+            if (upsertedCount > 0) {
+                message += ` Upserted ${upsertedCount} document with id: ${result.upsertedId?.toString()}.`;
             }
         }
 
@@ -119,9 +128,9 @@ export class UpdateManyTool extends MongoDBToolBase {
             structuredContent: {
                 database,
                 collection,
-                matchedCount: result.matchedCount,
-                modifiedCount: result.modifiedCount,
-                upsertedCount: result.upsertedCount,
+                matchedCount,
+                modifiedCount,
+                upsertedCount,
                 upsertedId: result.upsertedId?.toString(),
             },
         };

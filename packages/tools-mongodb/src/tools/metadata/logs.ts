@@ -3,6 +3,7 @@ import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { ToolExecutionContext, OperationType } from "@mongodb-js/mcp-types";
 import { formatUntrustedData } from "@mongodb-js/mcp-core";
 import { z } from "zod";
+import { bsonToNumber } from "../../helpers/bsonToNumber.js";
 
 const LogsOutputSchema = {
     logs: z.array(z.string()),
@@ -61,15 +62,19 @@ export class LogsTool extends MongoDBToolBase {
         // between messages.
         const logs = (result.log as string[]).slice(0, limit).map((l) => l.trimEnd());
 
-        let message = `Found: ${result.totalLinesWritten} messages`;
-        if (result.totalLinesWritten > limit) {
+        // Counts every line since the mongod started, so on a long-running server
+        // it can outgrow int32 and arrive as a `Long`. MCP-534.
+        const totalLinesWritten = bsonToNumber(result.totalLinesWritten) ?? 0;
+
+        let message = `Found: ${totalLinesWritten} messages`;
+        if (totalLinesWritten > limit) {
             message += ` (showing only the first ${limit})`;
         }
         return {
             content: formatUntrustedData(this.server.config, message, logs.join("\n")),
             structuredContent: {
                 logs,
-                totalLinesWritten: result.totalLinesWritten as number,
+                totalLinesWritten,
                 shownCount: logs.length,
             },
         };

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { bsonToNumber } from "../../helpers/bsonToNumber.js";
 import { MongoBulkWriteError, type WriteError } from "mongodb";
 import { CollOperationArgs, connectionScopedArgsShape, MongoDBToolBase } from "../../mongodbTool.js";
 import { ANY_ARRAY_ITEMS, type ToolArgs, formatUntrustedData, type ToolResult } from "@mongodb-js/mcp-core";
@@ -55,10 +56,15 @@ export class InsertManyTool extends MongoDBToolBase {
             await this.getWriteOperationOptions(connectionId)
         );
         const insertedIds = Object.values(result.insertedIds);
+
+        // The driver forwards the server's count unchanged rather than computing
+        // it, so a `Long` here is possible and would fail the `z.number()` output
+        // schema. MCP-534.
+        const insertedCount = bsonToNumber(result.insertedCount) ?? 0;
         const content = formatUntrustedData(
             this.server.config,
             "Documents were inserted successfully.",
-            `Inserted \`${result.insertedCount}\` document(s) into ${database}.${collection}.`,
+            `Inserted \`${insertedCount}\` document(s) into ${database}.${collection}.`,
             `Inserted IDs: ${insertedIds.join(", ")}`
         );
         return {
@@ -66,7 +72,7 @@ export class InsertManyTool extends MongoDBToolBase {
             structuredContent: {
                 database,
                 collection,
-                insertedCount: result.insertedCount,
+                insertedCount,
                 insertedIds,
             },
         };

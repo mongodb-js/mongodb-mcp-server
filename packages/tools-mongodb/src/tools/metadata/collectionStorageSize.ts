@@ -8,6 +8,7 @@ import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { z } from "zod";
 import type { CallToolResult } from "@mongodb-js/mcp-types";
+import { bsonToNumber } from "../../helpers/bsonToNumber.js";
 
 const CollectionStorageSizeOutputSchema = {
     size: z.number(),
@@ -48,9 +49,12 @@ export class CollectionStorageSizeTool extends MongoDBToolBase {
                     ...(await this.getOperationOptions(request, connectionId)),
                 }
             )
-            .toArray()) as [{ value: number }];
+            .toArray()) as [{ value: unknown }];
 
-        const { units, value: scaledValue } = CollectionStorageSizeTool.getStats(value);
+        // `$sum` over int64 inputs returns a `Long`, which supports neither the
+        // division in `getStats` nor the `toFixed` below. Reaching the `?? 0`
+        // would need a collection over 9 PB. MCP-534.
+        const { units, value: scaledValue } = CollectionStorageSizeTool.getStats(bsonToNumber(value) ?? 0);
 
         return {
             content: [

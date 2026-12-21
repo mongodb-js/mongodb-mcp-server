@@ -8,6 +8,7 @@ import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { checkIndexUsage } from "../../helpers/indexCheck.js";
 import { escapeMarkdown } from "../../helpers/escapeMarkdown.js";
+import { bsonToNumber } from "../../helpers/bsonToNumber.js";
 import { EJSON } from "bson";
 import { zEJSON } from "../../args.js";
 import { z } from "zod";
@@ -82,17 +83,22 @@ export class DeleteManyTool extends MongoDBToolBase {
 
         const result = await provider.deleteMany(database, collection, filter, writeOptions);
 
+        // The driver forwards the server's count unchanged rather than computing
+        // it, so a `Long` here is possible and would fail the `z.number()` output
+        // schema. MCP-534.
+        const deletedCount = bsonToNumber(result.deletedCount) ?? 0;
+
         return {
             content: [
                 {
-                    text: `Deleted \`${result.deletedCount}\` document(s) from the requested collection.`,
+                    text: `Deleted \`${deletedCount}\` document(s) from the requested collection.`,
                     type: "text",
                 },
             ],
             structuredContent: {
                 database,
                 collection,
-                deletedCount: result.deletedCount,
+                deletedCount,
             },
         };
     }

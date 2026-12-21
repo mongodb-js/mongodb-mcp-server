@@ -17,6 +17,7 @@ import { zEJSON } from "../../args.js";
 import { LogId } from "@mongodb-js/mcp-core";
 import { SortDirectionSchema } from "../../mongodbSchemas.js";
 import { bsonToJson } from "../../helpers/bsonToJson.js";
+import { bsonToNumber } from "../../helpers/bsonToNumber.js";
 
 export const FindArgs = {
     filter: zEJSON()
@@ -118,7 +119,7 @@ export class FindTool extends MongoDBToolBase {
                 ...operationOptions,
             });
 
-            const [queryResultsCount, cursorResults] = await Promise.all([
+            const [rawQueryResultsCount, cursorResults] = await Promise.all([
                 operationWithFallback(
                     () =>
                         provider.countDocuments(database, collection, filter, {
@@ -140,6 +141,11 @@ export class FindTool extends MongoDBToolBase {
                     abortSignal: request.signal,
                 }),
             ]);
+
+            // `countDocuments` returns the server's value unconverted, so past
+            // int32 this is a `Long`, which the `z.number()` schema rejects. An
+            // unusable value becomes `undefined` — an indeterminable count. MCP-534.
+            const queryResultsCount = bsonToNumber(rawQueryResultsCount);
 
             const serializedDocuments = bsonToJson(cursorResults.documents);
             const appliedLimits = [limitOnFindCursor.cappedBy, cursorResults.cappedBy].filter(
