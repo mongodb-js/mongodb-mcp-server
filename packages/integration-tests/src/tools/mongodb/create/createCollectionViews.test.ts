@@ -232,6 +232,22 @@ describeWithMongoDB({
                 expect((await listNamespaces()).map((c) => c.name)).not.toContain("v2");
             });
 
+            it("shows the source's collation when the request has the same locale but not its other keys", async () => {
+                const phrase = await createCaseInsensitiveView();
+                const response = await callCreateView({
+                    collection: "v2",
+                    viewOn: "v1",
+                    pipeline: [],
+                    collation: { locale: "en" },
+                });
+                expect(response.isError).toBe(true);
+                const content = response.content as { text: string }[];
+                expect(content).toHaveLength(3);
+                expect(content[0]?.text).toContain(serverError("v2", "v1"));
+                expect(content[1]?.text).toContain(mismatchContext);
+                expect(content[2]?.text).toContain(phrase);
+            });
+
             it("accepts a view on a view with the matching collation", async () => {
                 await createCaseInsensitiveView();
                 const response = await callCreateView({

@@ -256,32 +256,24 @@ describe("CreateCollectionTool handleError", () => {
             expect(result.content[2]?.text).toContain(JSON.stringify({ view: "v1", collation: null }));
         });
 
-        it.each([
-            ["both are none", undefined, { name: "v1", type: "view", options: { viewOn: "src" } }],
-            [
-                "a simple collation is requested and the source has none",
-                { locale: "simple" },
-                { name: "v1", type: "view", options: { viewOn: "src" } },
-            ],
-            [
-                "the source has the requested collation plus the stored defaults",
-                { locale: "fr" },
-                { name: "v1", type: "view", options: { viewOn: "src", collation: { locale: "fr", strength: 3 } } },
-            ],
-        ])(
-            "returns the server error alone when %s, as the conflict is with another view in the pipeline",
-            async (_name, collation, source) => {
-                const provider = { listCollections: vi.fn().mockResolvedValue([source]) };
+        it.each(["db.other", "db.v10"])(
+            "returns the server error alone, without a lookup, when the server names %s and not the source",
+            async (named) => {
+                const provider = { listCollections: vi.fn() };
                 const { handleError } = setup(provider);
-
-                const actual = await handleError(collationMismatch(), {
-                    ...baseArgs,
-                    ...(collation ? { collation } : {}),
+                const error = Object.assign(new Error(`View db.v2 has conflicting collation with view ${named}`), {
+                    code: 167,
+                    codeName: "OptionNotSupportedOnView",
                 });
+
+                const actual = await handleError(error, baseArgs);
 
                 expect(actual.isError).toBe(true);
                 expect(actual.content).toHaveLength(1);
-                expect(textOf(actual)).toBe(serverError);
+                expect(textOf(actual)).toBe(
+                    `Error running create-collection: View db.v2 has conflicting collation with view ${named}`
+                );
+                expect(provider.listCollections).not.toHaveBeenCalled();
             }
         );
 
@@ -301,24 +293,24 @@ describe("CreateCollectionTool handleError", () => {
             expect(textOf(result)).toBe(serverError);
         });
 
-        it("adds the note when a requested key differs from the stored one", async () => {
+        it("adds the note when the requested collation has the source's locale but not its other keys", async () => {
             const provider = {
                 listCollections: vi.fn().mockResolvedValue([
                     {
                         name: "v1",
                         type: "view",
-                        options: { viewOn: "src", collation: { locale: "fr", strength: 3 } },
+                        options: { viewOn: "src", collation: { locale: "en", strength: 2 } },
                     },
                 ]),
             };
             const { handleError } = setup(provider);
 
-            const result = await handleError(collationMismatch(), {
-                ...baseArgs,
-                collation: { locale: "fr", strength: 1 },
-            });
+            const result = await handleError(collationMismatch(), { ...baseArgs, collation: { locale: "en" } });
 
             expect(result.content).toHaveLength(3);
+            expect(result.content[2]?.text).toContain(
+                JSON.stringify({ view: "v1", collation: { locale: "en", strength: 2 } })
+            );
         });
 
         it("returns the server error alone when the lookup throws", async () => {

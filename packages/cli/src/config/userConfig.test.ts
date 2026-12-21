@@ -33,6 +33,16 @@ describe("deprecated tool names in the config", () => {
     });
 
     it.each(["disabledTools", "confirmationRequiredTools"] as const)(
+        "%s: an array with an element that is not a string fails validation without throwing",
+        (key) => {
+            for (const value of [[["rename-collection"]], [{ toString: null }], ["find", 1]]) {
+                expect(() => UserConfigSchema.safeParse({ [key]: value })).not.toThrow();
+                expect(UserConfigSchema.safeParse({ [key]: value }).success).toBe(false);
+            }
+        }
+    );
+
+    it.each(["disabledTools", "confirmationRequiredTools"] as const)(
         "%s: a value that is not a string or an array fails validation without throwing",
         (key) => {
             for (const value of [42, {}, true]) {

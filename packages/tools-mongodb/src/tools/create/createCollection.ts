@@ -16,7 +16,6 @@ import {
     viewPipelineRules,
 } from "../../helpers/viewDefinition.js";
 import type { CollationOptions, CreateCollectionOptions } from "mongodb";
-import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
 const CreateCollectionOutputSchema = {
@@ -173,7 +172,7 @@ export class CreateCollectionTool extends MongoDBToolBase {
         if (args.viewOn !== undefined && this.isCollationMismatchError(error)) {
             const [result, source] = await Promise.all([
                 super.handleError(error, args),
-                this.describeSourceCollation(args, args.viewOn),
+                this.describeSourceCollation({ ...args, viewOn: args.viewOn }, error),
             ]);
             if (!source) {
                 return result;
@@ -196,11 +195,11 @@ export class CreateCollectionTool extends MongoDBToolBase {
     }
 
     /**
-     * The server reports a collation conflict between a view and its source view as the generic
-     * `OptionNotSupportedOnView` (code 167), both when the collation differs and when it is
-     * omitted, so the message is checked as well.
+     * The server reports a collation conflict between a view and a view it reads as the generic
+     * `OptionNotSupportedOnView` (code 167), both when the collation differs and when it is omitted, so the
+     * message is checked as well.
      */
-    private isCollationMismatchError(error: unknown): boolean {
+    private isCollationMismatchError(error: unknown): error is Error {
         if (!(error instanceof Error)) {
             return false;
         }
@@ -211,43 +210,26 @@ export class CreateCollectionTool extends MongoDBToolBase {
     }
 
     /**
-     * Best-effort lookup of the source view's collation, for the case where it is what conflicts with the
-     * requested one. Returns undefined, so that the server error is returned alone, when the lookup fails,
-     * when the source is not a view (a view does not inherit the collation of a collection, so a collection
-     * is never the culprit), and when the source's collation is the requested one: the conflict then comes
-     * from another view that the pipeline reads (e.g. through $lookup or $unionWith), which the server
-     * message names.
+     * Best-effort lookup of the source view's collation, when the server says that the source is the view
+     * it conflicts with. Code 167 alone does not say which view conflicts, but the message names it
+     * ("View db.x has conflicting collation with view db.<name>"), so the note is added only when that is
+     * the source: a conflict with another view that the pipeline reads (e.g. through $lookup or $unionWith)
+     * is not the source's fault. Returns undefined, so that the server error is returned alone, in that case,
+     * when the lookup fails, and when the source is not a view (a view does not inherit the collation of a
+     * collection, so a collection is never the culprit).
      */
     private async describeSourceCollation(
-        { connectionId, database, collation }: ToolArgs<ReturnType<typeof this.argsShape>>,
-        viewOn: string
+        { connectionId, database, viewOn }: ToolArgs<ReturnType<typeof this.argsShape>> & { viewOn: string },
+        error: Error
     ): Promise<{ view: string; collation: unknown } | undefined> {
+        if (!error.message.endsWith(`with view ${database}.${viewOn}`)) {
+            return undefined;
+        }
         const source = await this.findNamespaceForError(connectionId, { database, name: viewOn });
         if (!source || source.type !== "view") {
             return undefined;
         }
-        if (CreateCollectionTool.sameCollation(collation, source.collation)) {
-            return undefined;
-        }
         return { view: viewOn, collation: source.collation ?? null };
-    }
-
-    /**
-     * The server stores a collation expanded with defaults (strength, caseLevel, ...), so the requested
-     * one matches when every key the user set has the stored value. Missing counts as none on both sides.
-     */
-    private static sameCollation(
-        requested: Record<string, unknown> | undefined,
-        stored: Record<string, unknown> | undefined
-    ): boolean {
-        // Locale "simple" is binary comparison, the same as no collation.
-        const isNone = (collation?: Record<string, unknown>): collation is undefined | { locale: "simple" } =>
-            !collation || collation["locale"] === "simple";
-        if (isNone(requested) || isNone(stored)) {
-            return isNone(requested) && isNone(stored);
-        }
-        // Intended: only the keys the user set are compared. The server stores the defaults of the others.
-        return Object.entries(requested).every(([key, value]) => isDeepStrictEqual(stored[key], value));
     }
 
     protected override async resolveTelemetryMetadata(
