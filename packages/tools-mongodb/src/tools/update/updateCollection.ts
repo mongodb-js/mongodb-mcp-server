@@ -81,6 +81,7 @@ type UpdateOf<Type extends Args["update"][number]["type"]> = Extract<Args["updat
 
 export class UpdateCollectionTool extends MongoDBToolBase {
     static toolName = "update-collection";
+    public title = "Update Collection";
     public description =
         "Updates a collection or a view. Set update to one of: a rename of a collection (newName, and dropTarget to replace an existing target), or a change to a view's definition (viewOn and pipeline). Views cannot be renamed, and no other settings can be changed.";
     public argsShape(): typeof UpdateCollectionArgsShapeVariants.preconfigured {
