@@ -1052,7 +1052,19 @@ export abstract class ToolBase<
         const duration = Date.now() - startTime;
         const timestamp = new Date().toISOString();
         void (async (): Promise<void> => {
-            const metadata = await this.resolveTelemetryMetadata(args, { result });
+            let metadata: TelemetryToolMetadata;
+            try {
+                metadata = await this.resolveTelemetryMetadata(args, { result });
+            } catch (error: unknown) {
+                // Metadata is telemetry-only: if resolving it fails we still emit the
+                // event with the built-in properties, so tool outcomes are never lost.
+                this.server.logger.debug({
+                    id: LogId.telemetryMetadataError,
+                    context: "tool",
+                    message: `Error resolving telemetry metadata for tool ${this.name}: ${error as string}`,
+                });
+                metadata = {};
+            }
             const event: ToolEvent = {
                 timestamp,
                 source: "mdbmcp",

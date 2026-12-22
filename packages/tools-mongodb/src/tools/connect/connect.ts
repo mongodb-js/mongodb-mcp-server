@@ -75,8 +75,8 @@ export class ConnectTool extends MongoDBToolBase {
         args: ToolArgs<ReturnType<typeof this.argsShape>>,
         { result }: { result: CallToolResult }
     ): Promise<ConnectionMetadata> {
-        const connectionId = (result.structuredContent as ToolOutput<ReturnType<typeof this.outputSchema>>)
-            .connectionId;
+        const connectionId = (result.structuredContent as ToolOutput<ReturnType<typeof this.outputSchema>> | undefined)
+            ?.connectionId;
         return {
             ...(connectionId && { connection_id: connectionId }),
             ...this.getConnectionInfoMetadata(await this.peekConnection(connectionId)),
