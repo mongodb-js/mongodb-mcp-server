@@ -100,7 +100,6 @@ export type TelemetryToolMetadata =
 
 export type TelemetryToolEventProperties = {
     command: string;
-    /** The operation type the tool declares. Pair with `result` to know whether the operation actually ran. */
     operation_type: OperationType;
     error_code?: string;
     error_type?: string;
