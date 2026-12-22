@@ -40,7 +40,7 @@
     "@mongodb-js/mcp-test-utils": "workspace:*",
     "@mongodb-js/mcp-ui": "workspace:*",
     "@mongodb-js/mcp-cli": "workspace:*",
-    "@modelcontextprotocol/server": "^2.4.0"
+    "@modelcontextprotocol/server": "^2.6.0"
   },
   "publishConfig": {
     "access": "public"

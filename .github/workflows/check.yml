@@ -90,7 +90,7 @@ jobs:
           pnpm pkg set scripts.prepare="exit 0"
           pnpm install --prod --frozen-lockfile
       - name: List available tools
-        run: pnpm dlx @modelcontextprotocol/inspector@2.14.0 --cli --method tools/list -- node packages/mongodb-mcp-server/dist/esm/index.js
+        run: pnpm dlx @modelcontextprotocol/inspector@2.20.0 --cli --method tools/list -- node packages/mongodb-mcp-server/dist/esm/index.js
 
   check-licenses:
     name: Check third-party notices

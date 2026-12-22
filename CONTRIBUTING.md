@@ -165,7 +165,7 @@ pnpm run inspect
 This is equivalent to:
 
 ```shell
-pnpm dlx @modelcontextprotocol/inspector@2.14.0 -- node dist/esm/index.js
+pnpm dlx @modelcontextprotocol/inspector@2.20.0 -- node dist/esm/index.js
 ```
 
 ## Pull Request Guidelines
