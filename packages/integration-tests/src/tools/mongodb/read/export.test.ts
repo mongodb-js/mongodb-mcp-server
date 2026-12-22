@@ -69,7 +69,7 @@ describeWithMongoDB({
                     name: "jsonExportFormat",
                     description: [
                         "The format to be used when exporting collection data as EJSON with default being relaxed.",
-                        "relaxed: A string format that emphasizes readability and interoperability at the expense of type preservation. That is, conversion from relaxed format to BSON can lose type information.",
+                        "relaxed: A string format that emphasizes readability and interoperability at the expense of type preservation. That is, conversion from relaxed format to BSON can lose type information. Integers too large for a JavaScript number are written as $numberLong.",
                         "canonical: A string format that emphasizes type preservation at the expense of readability and interoperability. That is, conversion from canonical to BSON will generally preserve type information except in certain specific cases.",
                     ].join("\n"),
                     type: "string",
@@ -359,6 +359,50 @@ describeWithMongoDB({
                     {
                         name: "foo",
                         longNumber: 1234,
+                    },
+                ]);
+            });
+            it("should keep an int64 beyond 2^53 exact in the default format", async function () {
+                await integration
+                    .mongoClient()
+                    .db(integration.randomDbName())
+                    .collection("foo")
+                    .insertOne({ name: "large", longNumber: Long.fromString("9007199254740993") });
+
+                const response = await integration.mcpClient().callTool({
+                    name: "export",
+                    arguments: {
+                        connectionId,
+                        database: integration.randomDbName(),
+                        collection: "foo",
+                        exportTitle: `Export for ${integration.randomDbName()}.foo`,
+                        exportTarget: [
+                            {
+                                name: "find",
+                                arguments: {
+                                    filter: { name: "large" },
+                                    limit: 1,
+                                    projection: { _id: 0 },
+                                },
+                            },
+                        ],
+                    },
+                });
+                const content = response.content as CallToolResult["content"];
+                const exportURI = contentWithResourceURILink(content)?.uri as string;
+                await resourceChangedNotification(integration.mcpClient(), exportURI);
+                const localPathPart = contentWithExportPath(content);
+                expect(localPathPart).toBeDefined();
+                const [, localPath] = /"(.*)"/.exec(String(localPathPart?.text)) ?? [];
+                expect(localPath).toBeDefined();
+                const exportedContent = JSON.parse(await fs.readFile(localPath as string, "utf8")) as Record<
+                    string,
+                    unknown
+                >[];
+                expect(exportedContent).toEqual([
+                    {
+                        name: "large",
+                        longNumber: { $numberLong: "9007199254740993" },
                     },
                 ]);
             });
