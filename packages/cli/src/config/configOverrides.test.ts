@@ -184,10 +184,10 @@ describe("configOverrides", () => {
                 ["header", { headers: { "x-mongodb-mcp-disabled-tools": "rename-collection" } }],
                 ["query parameter", { query: { mongodbMcpDisabledTools: "rename-collection" } }],
             ] as [string, TransportRequestContext][])(
-                "should migrate rename-collection in disabledTools given as a %s",
+                "should add update-collection next to rename-collection in disabledTools given as a %s",
                 (_name, request) => {
                     const result = applyConfigOverrides({ baseConfig: baseConfig as UserConfig, request });
-                    expect(result.disabledTools).toEqual(["tool1", "update-collection"]);
+                    expect(result.disabledTools).toEqual(["tool1", "rename-collection", "update-collection"]);
                 }
             );
 
@@ -195,10 +195,14 @@ describe("configOverrides", () => {
                 ["header", { headers: { "x-mongodb-mcp-confirmation-required-tools": "rename-collection" } }],
                 ["query parameter", { query: { mongodbMcpConfirmationRequiredTools: "rename-collection" } }],
             ] as [string, TransportRequestContext][])(
-                "should migrate rename-collection in confirmationRequiredTools given as a %s",
+                "should add update-collection next to rename-collection in confirmationRequiredTools given as a %s",
                 (_name, request) => {
                     const result = applyConfigOverrides({ baseConfig: baseConfig as UserConfig, request });
-                    expect(result.confirmationRequiredTools).toEqual(["drop-database", "update-collection"]);
+                    expect(result.confirmationRequiredTools).toEqual([
+                        "drop-database",
+                        "rename-collection",
+                        "update-collection",
+                    ]);
                 }
             );
 

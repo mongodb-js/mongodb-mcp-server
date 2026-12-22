@@ -15,10 +15,23 @@ describe("DeprecatedMongoDBTools", () => {
 });
 
 describe("migrateDeprecatedToolNames", () => {
-    it("replaces removed tool names and drops duplicates", () => {
+    it("keeps a removed tool name and adds its replacement right after it", () => {
+        expect(migrateDeprecatedToolNames(["find", "rename-collection"])).toEqual([
+            "find",
+            "rename-collection",
+            "update-collection",
+        ]);
+    });
+
+    it("drops duplicates", () => {
         expect(migrateDeprecatedToolNames(["find", "rename-collection", "update-collection"])).toEqual([
             "find",
+            "rename-collection",
             "update-collection",
+        ]);
+        expect(migrateDeprecatedToolNames(["update-collection", "rename-collection", "rename-collection"])).toEqual([
+            "update-collection",
+            "rename-collection",
         ]);
     });
 

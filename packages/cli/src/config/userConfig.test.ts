@@ -3,9 +3,10 @@ import { UserConfigSchema } from "./userConfig.js";
 
 describe("deprecated tool names in the config", () => {
     it.each(["disabledTools", "confirmationRequiredTools"] as const)(
-        "%s: rename-collection becomes update-collection",
+        "%s: update-collection is added next to rename-collection",
         (key) => {
             expect(UserConfigSchema.parse({ [key]: ["rename-collection", "find"] })[key]).toEqual([
+                "rename-collection",
                 "update-collection",
                 "find",
             ]);
@@ -15,6 +16,7 @@ describe("deprecated tool names in the config", () => {
     it("migrates a comma-separated value", () => {
         expect(UserConfigSchema.parse({ disabledTools: "find, rename-collection" }).disabledTools).toEqual([
             "find",
+            "rename-collection",
             "update-collection",
         ]);
     });
@@ -22,7 +24,7 @@ describe("deprecated tool names in the config", () => {
     it("does not list update-collection twice", () => {
         expect(
             UserConfigSchema.parse({ disabledTools: ["rename-collection", "update-collection"] }).disabledTools
-        ).toEqual(["update-collection"]);
+        ).toEqual(["rename-collection", "update-collection"]);
     });
 
     it("leaves other names, and the defaults, alone", () => {

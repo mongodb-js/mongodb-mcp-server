@@ -2,8 +2,8 @@ import { RenameCollectionTool } from "./update/renameCollection.js";
 
 /**
  * Tools that are no longer registered, mapped to the tool that replaced them. A call to one of them is redirected to
- * the replacement, with its arguments converted by `mapArguments`, as long as the replacement is available. The
- * names also migrate in the `disabledTools` and `confirmationRequiredTools` settings.
+ * the replacement, with its arguments converted by `mapArguments`, as long as the replacement is available. In the
+ * `disabledTools` and `confirmationRequiredTools` settings, the replacement is added next to the deprecated name.
  */
 export interface DeprecatedToolRedirect {
     /** The name of the tool that replaced it. */
@@ -22,7 +22,18 @@ export const DeprecatedMongoDBTools = {
     ...Object.fromEntries(deprecatedToolClasses.map((tool) => [tool.toolName, tool.deprecatedReplacement])),
 } as unknown as Readonly<Record<string, DeprecatedToolRedirect>>;
 
-/** Replaces the names of removed tools with their replacements, without duplicates. */
+/**
+ * Adds the replacement of each removed tool right after its name, without duplicates. The removed name is kept,
+ * because its class is still exported and can be registered explicitly by an embedder, and then the setting must
+ * apply to it as well.
+ */
 export function migrateDeprecatedToolNames(names: readonly string[]): string[] {
-    return [...new Set(names.map((name) => DeprecatedMongoDBTools[name]?.replacement ?? name))];
+    return [
+        ...new Set(
+            names.flatMap((name) => {
+                const redirect = DeprecatedMongoDBTools[name];
+                return redirect ? [name, redirect.replacement] : [name];
+            })
+        ),
+    ];
 }

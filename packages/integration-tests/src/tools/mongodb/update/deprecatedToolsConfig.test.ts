@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { UserConfigSchema, type UserConfig } from "mongodb-mcp-server";
+import { AllTools, UserConfigSchema, type UserConfig } from "mongodb-mcp-server";
 import { createMockElicitInput } from "@mongodb-js/mcp-test-utils";
 import { defaultTestConfig, getResponseContent } from "../../../integrationHelpers.js";
 import { describeWithMongoDB, type MongoDBIntegrationTestCase } from "../../../mongodbHelpers.js";
+import { RenameCollectionTool } from "@mongodb-js/mcp-tools-mongodb";
 
 /**
  * A config that names rename-collection, as the user's config would: the two tool lists go through the
- * config schema, which is where rename-collection becomes update-collection.
+ * config schema, which is where update-collection is added next to rename-collection.
  */
 const configNaming = (key: "disabledTools" | "confirmationRequiredTools") => (): UserConfig => ({
     ...structuredClone(defaultTestConfig),
@@ -122,6 +123,76 @@ describe("rename-collection named in the config", () => {
             config: {
                 getUserConfig: configNaming("confirmationRequiredTools"),
                 getMockElicitationInput: () => mockElicitInput,
+            },
+        });
+    });
+});
+
+// RenameCollectionTool is still exported, so an embedder can register it explicitly. The old name is kept in the
+// settings, so that it is disabled or asks for confirmation like any other tool.
+describe("rename-collection registered explicitly and named in the config", () => {
+    const tools = [...AllTools, RenameCollectionTool];
+
+    describeWithMongoDB({
+        name: "disabledTools",
+        fn: (integration) => {
+            it("disables rename-collection and update-collection", async () => {
+                const names = (await integration.mcpClient().listTools()).tools.map((t) => t.name);
+                expect(names).not.toContain("rename-collection");
+                expect(names).not.toContain("update-collection");
+                expect(names).toContain("find");
+            });
+        },
+        config: { getUserConfig: configNaming("disabledTools"), tools },
+    });
+
+    describe("confirmationRequiredTools", () => {
+        const mockElicitInput = createMockElicitInput();
+        afterEach(() => {
+            mockElicitInput.clear();
+        });
+
+        describeWithMongoDB({
+            name: "asks for confirmation before rename-collection",
+            fn: (integration) => {
+                it("does not rename when the user declines", async () => {
+                    mockElicitInput.confirmNo();
+                    await integration
+                        .mongoClient()
+                        .db(integration.randomDbName())
+                        .collection("before")
+                        .insertOne({ v: 1 });
+                    const connectionId = await integration.connectMcpClient();
+
+                    const response = await integration.mcpClient().callTool({
+                        name: "rename-collection",
+                        arguments: {
+                            connectionId,
+                            database: integration.randomDbName(),
+                            collection: "before",
+                            newName: "after",
+                        },
+                    });
+
+                    expect(mockElicitInput.mock).toHaveBeenCalledTimes(1);
+                    expect(mockElicitInput.mock).toHaveBeenCalledWith(
+                        expect.objectContaining({
+                            message: expect.stringContaining("`rename-collection`") as unknown,
+                        }) as never
+                    );
+                    expect(response.isError).toBeTruthy();
+                    expect(getResponseContent(response.content)).toContain("User did not confirm");
+                    const names = (
+                        await integration.mongoClient().db(integration.randomDbName()).listCollections().toArray()
+                    ).map((c) => c.name);
+                    expect(names).toContain("before");
+                    expect(names).not.toContain("after");
+                });
+            },
+            config: {
+                getUserConfig: configNaming("confirmationRequiredTools"),
+                getMockElicitationInput: () => mockElicitInput,
+                tools,
             },
         });
     });

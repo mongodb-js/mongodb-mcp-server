@@ -29,8 +29,9 @@ import {
     DEFAULT_EVICTION_IDLE_GRACE_MS,
 } from "../transports/constants.js";
 
-// Only arrays of strings are migrated. Anything else is passed on unchanged so that the schema rejects it with a
-// normal validation error, rather than the migration accepting a malformed value or throwing a TypeError.
+// Only arrays of strings are migrated (the replacement of a deprecated tool is added next to its name). Anything else
+// is passed on unchanged so that the schema rejects it with a normal validation error, rather than the migration
+// accepting a malformed value or throwing a TypeError.
 const migrateIfArray = (names: string[] | undefined): string[] | undefined =>
     Array.isArray(names) && names.every((name) => typeof name === "string") ? migrateDeprecatedToolNames(names) : names;
 

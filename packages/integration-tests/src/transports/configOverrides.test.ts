@@ -271,7 +271,7 @@ describe("Config Overrides via HTTP", () => {
     });
 
     describe("merge behavior", () => {
-        it("should migrate rename-collection in a disabledTools header to update-collection", async () => {
+        it("should add update-collection next to rename-collection in a disabledTools header", async () => {
             await startRunner({
                 ...defaultTestConfig,
                 httpPort: 0,
