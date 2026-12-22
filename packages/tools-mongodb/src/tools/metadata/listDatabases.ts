@@ -1,5 +1,5 @@
 import { connectionScopedArgsShape, MongoDBToolBase, type IMongoDBConfig } from "../../mongodbTool.js";
-import { bsonToNumber } from "../../helpers/bsonToNumber.js";
+import type * as bson from "bson";
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { formatUntrustedData } from "@mongodb-js/mcp-core";
@@ -39,13 +39,11 @@ export class ListDatabasesTool extends MongoDBToolBase {
         const operationOptions = await this.getOperationOptions(request, connectionId);
         const dbs = (await provider.listDatabases("", operationOptions)).databases as {
             name: string;
-            // Can be a `Long`, which `Number()` would round silently. MCP-534.
-            sizeOnDisk: unknown;
+            sizeOnDisk: bson.Long;
         }[];
         const databases = dbs.map((db) => ({
             name: db.name,
-            // Reaching the `?? 0` would need a database over 9 PB on disk.
-            size: bsonToNumber(db.sizeOnDisk) ?? 0,
+            size: Number(db.sizeOnDisk),
         }));
 
         return {

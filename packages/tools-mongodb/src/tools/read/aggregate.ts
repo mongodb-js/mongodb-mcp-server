@@ -17,7 +17,6 @@ import { type Document } from "bson";
 import { ErrorCodes, MongoDBError } from "../../common/errors.js";
 import { collectCursorUntilMaxBytesLimit } from "../../helpers/collectCursorUntilMaxBytes.js";
 import { operationWithFallback } from "../../helpers/operationWithFallback.js";
-import { bsonToNumber } from "../../helpers/bsonToNumber.js";
 import { LogId } from "@mongodb-js/mcp-core";
 import { ONE_MB, CURSOR_LIMITS_TO_LLM_TEXT, CURSOR_LIMIT_KEYS, type CursorLimitKey } from "../../helpers/constants.js";
 import { AnyAggregateStage, VectorSearchStage } from "../../mongodbSchemas.js";
@@ -419,14 +418,12 @@ export class AggregateTool extends MongoDBToolBase {
                 .toArray();
 
             const documentWithCount: unknown = aggregationResults.length === 1 ? aggregationResults[0] : undefined;
-            // Past int32 the server sends the count as int64, which arrives as a
-            // `Long` and fails a bare `typeof === "number"` check. Reporting 0 for
-            // the largest collections is worse than reporting nothing, so an
-            // unusable value becomes `undefined` — an indeterminable count.
-            // A missing count document still means an empty result. MCP-534.
             const totalDocuments =
-                documentWithCount && typeof documentWithCount === "object" && "totalDocuments" in documentWithCount
-                    ? bsonToNumber(documentWithCount.totalDocuments)
+                documentWithCount &&
+                typeof documentWithCount === "object" &&
+                "totalDocuments" in documentWithCount &&
+                typeof documentWithCount.totalDocuments === "number"
+                    ? documentWithCount.totalDocuments
                     : 0;
 
             return totalDocuments;

@@ -4,7 +4,6 @@ import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types"
 import type { IMongoDBConfig } from "../../mongodbTool.js";
 import { checkIndexUsage } from "../../helpers/indexCheck.js";
 import { zEJSON } from "../../args.js";
-import { bsonToNumber } from "../../helpers/bsonToNumber.js";
 import { z } from "zod";
 
 export const CountArgs = {
@@ -69,14 +68,9 @@ export class CountTool extends MongoDBToolBase {
             });
         }
 
-        // `countDocuments` runs a `$sum` aggregation and returns the server's
-        // value unconverted, so past int32 it is a `Long` — which the `z.number()`
-        // output schema rejects. Reaching the `?? 0` would need over 2^53
-        // documents. MCP-534.
-        const rawCount = await provider.countDocuments(database, collection, query, {
+        const count = await provider.countDocuments(database, collection, query, {
             ...operationOptions,
         });
-        const count = bsonToNumber(rawCount) ?? 0;
 
         return {
             content: [
