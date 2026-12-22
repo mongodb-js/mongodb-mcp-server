@@ -38,18 +38,33 @@ import { ConfirmationDeclinedError } from "./errors.js";
 import { LogId } from "./logId.js";
 
 /**
- * Adapts the v2 SDK server context (`ctx`) to the tool execution context, which carries
- * only per-request data.
+ * Adapts the v2 SDK server context (`ctx`) to the tool execution context
+ * consumed by tool implementations. The v2 SDK nests the per-request fields
+ * (`signal`, `id`, `_meta`, `inputResponses`, `notify`) under `ctx.mcpReq`
+ * and the HTTP request under `ctx.http` (see the SDK's v1 → v2 migration
+ * guide).
+ *
+ * The request-scoped server is NOT carried on the execution context's request:
+ * a tool reads services/config off its construction-time `this.server` (the
+ * same request-scoped instance, which already holds the effective
+ * possibly-request-overridden config). The execution context carries only
+ * per-request data.
+ * @param clientInfo The client identity negotiated (or envelope-declared) for
+ * the request's server instance. The server holds no per-client state, so the
+ * identity is carried on the execution context instead.
  */
 export function toToolExecutionContext<TConfig extends IToolConfig = IToolConfig>(
     ctx: ServerContext,
     clientInfo?: Implementation
 ): ToolExecutionContext<TConfig> {
     const headers: Record<string, unknown> = Object.fromEntries(ctx.http?.req?.headers ?? []);
-    // Tests invoke the raw `registerTool` callback without a real SDK context, so `mcpReq` may be missing.
+    // Tests capture the raw `McpServer.registerTool` callback and invoke it
+    // without a real SDK context, so tolerate a missing/incomplete `mcpReq`.
     const mcpReq = (ctx as Partial<ServerContext>).mcpReq;
     return {
         request: {
+            // raw is the original per-request `mcpReq` (id, method, _meta,
+            // envelope, signal, ...) this request was built around.
             raw: mcpReq,
             signal: mcpReq?.signal ?? new AbortController().signal,
             id: mcpReq?.id,
@@ -65,8 +80,13 @@ export function toToolExecutionContext<TConfig extends IToolConfig = IToolConfig
 }
 
 /**
- * Prefers the identity declared on the 2026-07-28 `_meta` envelope — how a stateless
- * per-request server learns it without an `initialize` handshake — over the negotiated value.
+ * Resolves the client identity for a request. The 2026-07-28 protocol declares
+ * it on the per-request `_meta` envelope (`mcpReq.envelope[CLIENT_INFO_META_KEY]`),
+ * which is how a stateless per-request server learns it without an `initialize`
+ * handshake; the deprecated `Server.getClientVersion()` is only populated via the
+ * legacy `initialize` negotiation (or is backfilled from that same envelope).
+ * Prefer the envelope declaration, falling back to the negotiated value so both
+ * the modern (2026-07-28) and legacy (2025-era) paths report the client name.
  */
 function resolveClientInfo(
     mcpReq: ServerContext["mcpReq"] | undefined,
@@ -84,7 +104,10 @@ function resolveClientInfo(
 
 const BUILT_IN_TOOL_LABELS: ReadonlySet<string> = new Set(TOOL_EXECUTION_DURATION_LABEL_NAMES);
 
-/** Built-in labels describe the call; a metrics instance supplying one would shadow it. */
+/**
+ * The built-in labels describe the call, not the server: a metrics instance
+ * supplying one would shadow the call's own value.
+ */
 function assertNoBuiltInToolLabels(labels: Readonly<Record<string, string>>): void {
     const supplied = Object.keys(labels).find((name) => BUILT_IN_TOOL_LABELS.has(name));
     if (supplied !== undefined) {
@@ -92,10 +115,12 @@ function assertNoBuiltInToolLabels(labels: Readonly<Record<string, string>>): vo
     }
 }
 
+/** Narrow a possibly-undefined per-request envelope to a keyed object. */
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null;
 }
 
+/** Narrow for the per-request envelope's client identity value. */
 function isImplementation(value: unknown): value is Implementation {
     return (
         typeof value === "object" &&
@@ -105,6 +130,7 @@ function isImplementation(value: unknown): value is Implementation {
     );
 }
 
+/** Normalizes client identity fields, defaulting missing ones to `"unknown"`. */
 function normalizeClientInfo(
     clientInfo: Implementation | undefined
 ): { name?: string; version?: string; title?: string } | undefined {
@@ -130,8 +156,10 @@ function omitSchemaDialect(jsonSchema: Record<string, unknown>): Record<string, 
 }
 
 /**
- * Omits `$schema` from the emitted JSON Schema: MCP already defaults to 2020-12, the dialect
- * the SDK converts to, so the key only adds bytes to every tool definition.
+ * Wraps a schema so the JSON Schema the SDK emits in `tools/list` omits the `$schema` key.
+ * MCP treats JSON Schema 2020-12 as the default dialect when `$schema` is absent, which is
+ * the dialect the SDK converts to, so the key only adds bytes to every tool definition.
+ * Validation is delegated to the wrapped schema unchanged.
  */
 function withoutSchemaDialect(schema: StandardSchemaWithJSON): StandardSchemaWithJSON {
     const standard = schema["~standard"];
@@ -161,19 +189,82 @@ type StructuredToolResult<OutputSchema extends ZodRawShape> = {
 };
 
 /**
- * What every {@link ToolBase} subclass receives at construction: the request-scoped server
- * (effective, possibly request-overridden config plus the app services a tool reads) and the
- * transport request that produced it.
+ * The constructor argument every `ToolBase` subclass receives: the server
+ * itself, with the services it exposes carried by a services generic. There is
+ * deliberately no per-request "session" (or services) object — the server is
+ * the composition: it holds the individually-injected app-level services as
+ * fields (see {@link ToolServer}) plus the request-scoped infrastructure
+ * (MCP server, elicitation), and tools read everything from it.
+ *
+ * Per-tool identity (`name`, `category`, `operationType`) is NOT passed in:
+ * it is read from the tool class's static properties at construction time.
+ */
+/**
+ * The object every {@link ToolBase} subclass receives at construction: the
+ * request-scoped server (carrying the services a tool reads) plus the transport
+ * request that drove server creation.
+ *
+ * The server carries the effective (possibly request-overridden) config and the
+ * app services (logger, telemetry, elicitation, metrics, ...). `transportRequest`
+ * is the transport context (headers, query, auth) that produced this server and is
+ * `undefined` for non-HTTP constructions (stdio / dry-run).
  */
 export type ToolServerParam<TServer extends ToolServer = ToolServer> = {
     server: TServer;
-    /** The transport request that produced this server; `undefined` for stdio / dry-run. */
+    /** The transport request that drove server creation (— undefined for stdio / dry-run). */
     transportRequest?: TransportRequestContext;
 };
 
 /**
- * The shape a tool class must conform to: the statics `toolName`, `category` and
- * `operationType`, and a constructor that receives only the {@link ToolServerParam}.
+ * The type that all tool classes must conform to when implementing custom tools
+ * for the MongoDB MCP Server.
+ *
+ * This type enforces that tool classes have static properties `toolName`, `category`,
+ * and `operationType` which are used during instantiation of tool classes (the
+ * constructor receives only the {@link ToolServer}).
+ *
+ * @example
+ * ```typescript
+ * import { StreamableHttpRunner, UserConfigSchema } from "mongodb-mcp-server"
+ * import { ToolBase, type ToolClass, type ToolCategory, type OperationType, type ToolServer } from "@mongodb-js/mcp-core";
+ * import { z } from "zod";
+ *
+ * const MyCustomToolArgsShape = {
+ *   query: z.string().describe("The query parameter"),
+ * };
+ *
+ * class MyCustomTool extends ToolBase {
+ *   // Required static properties for ToolClass conformance
+ *   static toolName = "my-custom-tool";
+ *   static category: ToolCategory = "mongodb";
+ *   static operationType: OperationType = "read";
+ *
+ *   // Required abstract properties
+ *   public description = "My custom tool description";
+ *   public argsShape(): typeof MyCustomToolArgsShape {
+ *     return MyCustomToolArgsShape;
+ *   }
+ *
+ *   // Required abstract method: implement the tool's logic
+ *   protected async execute(args) {
+ *     // Tool implementation
+ *     return {
+ *       content: [{ type: "text", text: "Result" }],
+ *     };
+ *   }
+ *
+ *   // Required abstract method: provide telemetry metadata
+ *   protected resolveTelemetryMetadata() {
+ *     return {}; // Return empty object if no custom telemetry needed
+ *   }
+ * }
+ *
+ * const runner = new StreamableHttpRunner({
+ *   userConfig: UserConfigSchema.parse({}),
+ *   // This will work only if the class correctly conforms to ToolClass type, which in our case it does.
+ *   tools: [MyCustomTool],
+ * });
+ * ```
  */
 export type ToolClass<
     TServer extends ToolServer = ToolServer,
@@ -182,7 +273,11 @@ export type ToolClass<
     /** Constructor signature: `{ server, transportRequest }`. */
     new (arg: ToolServerParam<TServer>): ToolBase<TServer, TMetricsDefinitions>;
 
-    /** The tool's name, unique across all tools in the server. */
+    /**
+     * The unique name of this tool.
+     *
+     * Must be unique across all tools in the server.
+     */
     toolName: string;
 
     /** The category that the tool belongs to */
@@ -199,12 +294,20 @@ export type AnyToolClass = Omit<ToolClass<any, any>, "new"> & {
 };
 
 /**
- * Base class every MCP tool (internal or custom) extends.
+ * Abstract base class for implementing MCP tools in the MongoDB MCP Server.
  *
- * A custom tool declares the statics `toolName`, `category` and `operationType` and implements
- * `description`, `argsShape()`, `execute()` and `resolveTelemetryMetadata()`.
+ * All tools (both internal and custom) must extend this class to ensure a
+ * consistent interface and proper integration with the server.
  *
- * @example
+ * ## Creating a Custom Tool
+ *
+ * To create a custom tool, you must:
+ * 1. Extend the `ToolBase` class
+ * 2. Define static properties: `toolName`, `category`, and `operationType`
+ * 3. Implement required abstract members: `description`, `argsShape()`,
+ *    `execute()`, `resolveTelemetryMetadata()`
+ *
+ * @example Basic Custom Tool
  * ```typescript
  * import { StreamableHttpRunner, UserConfigSchema } from "mongodb-mcp-server"
  * import { ToolBase, type ToolClass, type ToolCategory, type OperationType } from "@mongodb-js/mcp-core";
@@ -246,47 +349,157 @@ export type AnyToolClass = Omit<ToolClass<any, any>, "new"> & {
  *   tools: [MyCustomTool],
  * });
  * ```
+ *
+ * ## Protected Members Available to Subclasses
+ *
+ * - `server` - The server this tool reads its app-level services from
+ *   (logger, keychain, telemetry, metrics, ...). Every server is
+ *   request-scoped (the SDK constructs a fresh one per HTTP request), so
+ *   `server.config` already holds the effective per-request config — read it
+ *   directly off `this.server`.
+ * - `server.telemetry` - Telemetry service for tracking usage
+ * - `server.elicitation` - Service for requesting user confirmations
+ *
+ * ## Instance Properties Set by Constructor
+ *
+ * The following properties are automatically set when the tool is instantiated
+ * by the server (derived from the static properties):
+ * - `name` - The tool's unique name (from static `toolName`)
+ * - `category` - The tool's category (from static `category`)
+ * - `operationType` - The tool's operation type (from static `operationType`)
+ *
+ * ## Optional Overrideable Methods
+ *
+ * - `getConfirmationMessage()` - Customize the confirmation prompt for tools
+ *   requiring user approval
+ * - `handleError()` - Customize error handling behavior
+ *
+ * @see {@link ToolClass} for the type that tool classes must conform to
+ * @see {@link ToolServer} for the service surface a tool reads from its
+ * server
  */
 export abstract class ToolBase<
     TServer extends ToolServer = ToolServer,
     TMetricsDefinitions extends DefaultMetricDefinitions = DefaultMetricDefinitions,
 > {
-    /** The request-scoped server this tool reads its services and config from. */
+    /**
+     * The server this tool reads its services from. Services are carried on
+     * the server as fields (see {@link ToolServer}) — there is no per-request
+     * "session" (or services) object; the server is the composition.
+     */
     protected readonly server: TServer;
 
-    /** The transport request that produced this server; `undefined` for stdio / dry-run. */
+    /**
+     * The transport request that drove creation of this server (`undefined` for
+     * non-HTTP constructions such as stdio / dry-run).
+     */
     protected readonly transportRequest?: TransportRequestContext;
 
-    /** This tool's name, unique across the server, read from the static `toolName`. */
+    /**
+     * The unique name of this tool (read from the class static).
+     *
+     * Must be unique across all tools in the server.
+     */
     public readonly name: string;
 
-    /** The tool's category, read from the static `category`. @see {@link ToolCategory} */
+    /**
+     * The category of this tool.
+     *
+     * @see {@link ToolCategory} for the available tool categories.
+     */
     public readonly category: ToolCategory;
 
-    /** The tool's operation type, read from the static `operationType`. @see {@link OperationType} */
+    /**
+     * The type of operation this tool performs.
+     *
+     * Automatically set from the static `operationType` property during
+     * construction.
+     *
+     * @see {@link OperationType} for the available tool operations.
+     */
     public readonly operationType: OperationType;
 
-    /** Display name sent to MCP clients as `annotations.title`; falls back to {@link name}. */
+    /**
+     * Human-readable display name for the tool, sent to MCP clients as
+     * `annotations.title` for use in their UI. Falls back to {@link name} when
+     * not set.
+     */
     public title?: string;
 
-    /** Human-readable description shown to the MCP client. */
+    /**
+     * Human-readable description of what the tool does.
+     *
+     * This is shown to the MCP client and helps the LLM understand when to use
+     * this tool.
+     */
     public abstract description: string;
 
     /**
-     * The Zod schema of the tool's arguments. Must return a stable module-level object so every
-     * instance shares one schema rather than rebuilding it per construction.
+     * Returns the Zod schema defining the tool's arguments.
+     *
+     * Must return a stable, module-level object (defined outside the class) so
+     * that every instance of this tool shares the same schema object rather
+     * than rebuilding it on each construction. Return an empty object `{}` if
+     * the tool takes no arguments.
+     *
+     * @example
+     * ```typescript
+     * const MyToolArgsShape = {
+     *   query: z.string().describe("The search query"),
+     *   limit: z.number().optional().describe("Maximum results to return"),
+     * };
+     *
+     * public argsShape(): typeof MyToolArgsShape {
+     *   return MyToolArgsShape;
+     * }
+     * ```
      */
     public abstract argsShape(): ZodRawShape;
 
     /**
-     * Optional Zod schema validating `structuredContent` in the tool's response. Like
-     * `argsShape`, must return a stable module-level object.
+     * Optional Zod schema defining the tool's structured output.
+     *
+     * This schema is registered with the MCP server and used to validate
+     * `structuredContent` in the tool's response. Must return a stable,
+     * module-level object (defined outside the class) so that every instance
+     * of this tool shares the same schema object.
+     *
+     * @example
+     * ```typescript
+     * const MyToolOutputSchema = {
+     *   items: z.array(z.object({ name: z.string(), count: z.number() })),
+     *   totalCount: z.number(),
+     * };
+     *
+     * protected outputSchema(): typeof MyToolOutputSchema {
+     *   return MyToolOutputSchema;
+     * }
+     *
+     * protected async execute(): Promise<CallToolResult> {
+     *   const items = await this.fetchItems();
+     *   return {
+     *     content: [{ type: "text", text: `Found ${items.length} items` }],
+     *     structuredContent: { items, totalCount: items.length },
+     *   };
+     * }
+     * ```
      */
     public outputSchema?(): ZodRawShape;
 
     /**
-     * Override to keep accepting arguments that are no longer in `argsShape`, such as a renamed
-     * argument. Arguments not mapped to a key of `argsShape` are rejected by the validation that follows.
+     * Normalizes the raw arguments of a tool call before they are validated against `argsShape`.
+     *
+     * Override this to keep accepting arguments that are no longer part of the tool's schema,
+     * such as a renamed argument. Arguments that are not mapped to a key of `argsShape` are
+     * rejected by the schema validation that follows.
+     *
+     * @example
+     * ```typescript
+     * public override normalizeRawArgs(args: Record<string, unknown>): Record<string, unknown> {
+     *   const { limit, ...rest } = args;
+     *   return limit === undefined ? args : { ...rest, maxResults: limit };
+     * }
+     * ```
      */
     public normalizeRawArgs(args: Record<string, unknown>): Record<string, unknown> {
         return args;
@@ -324,13 +537,33 @@ export abstract class ToolBase<
     }
 
     /**
-     * Tool-specific `_meta` for the current config, including transport payload limits.
-     * Overrides must spread `super.toolMeta` to preserve the base entries.
+     * Returns tool-specific metadata that will be included in the tool's `_meta` field.
+     *
+     * This getter computes metadata based on the current configuration, including
+     * transport-specific constraints like request payload size limits.
+     *
+     * The metadata includes:
+     * - `com.mongodb/transport`: The transport protocol in use ("stdio" or "http")
+     * - `com.mongodb/maxRequestPayloadBytes`: Maximum request payload size for the current transport
+     *
+     * Subclasses can override this to add custom metadata. When overriding,
+     * call `super.toolMeta` and spread its result to preserve base metadata.
+     *
+     * @example
+     * ```typescript
+     * protected override get toolMeta(): Record<string, unknown> {
+     *   return {
+     *     ...super.toolMeta,
+     *     "com.mongodb/customField": "value",
+     *   };
+     * }
+     * ```
      */
     protected get toolMeta(): Record<string, unknown> {
         const transport = this.server.config.transport;
         let maxRequestPayloadBytes = TRANSPORT_PAYLOAD_LIMITS[transport] ?? TRANSPORT_PAYLOAD_LIMITS.stdio;
 
+        // If the transport is http and the httpBodyLimit is set, use the httpBodyLimit
         if (transport === "http" && this.server.config.httpBodyLimit) {
             maxRequestPayloadBytes = this.server.config.httpBodyLimit;
         }
@@ -344,8 +577,34 @@ export abstract class ToolBase<
     }
 
     /**
-     * Implements the tool: receives arguments validated against `argsShape` and the per-request
-     * execution context.
+     * A function that is registered as the tool execution callback and is
+     * called with the expected arguments.
+     *
+     * This is the core implementation of your tool's functionality. It receives
+     * validated arguments (validated against `argsShape`) and must return a
+     * result conforming to the MCP protocol.
+     *
+     * @param args - The validated arguments passed to the tool
+     * @param context - The execution context carrying the request object
+     * (`context.request`) with the effective config, raw request, signal and
+     * optional request info
+     * @returns A promise resolving to the tool execution result
+     *
+     * @example
+     * ```typescript
+     * protected async execute(args: { query: string }, { request }: ToolExecutionContext): Promise<CallToolResult> {
+     *   const results = await this.connectionRegistry.resolve(args.connectionId).find({
+     *     name: { $regex: args.query, $options: 'i' }
+     *   }).toArray();
+     *
+     *   return {
+     *     content: [{
+     *       type: "text",
+     *       text: JSON.stringify(results),
+     *     }],
+     *   };
+     * }
+     * ```
      */
     protected abstract execute(
         args: ToolArgs<ReturnType<typeof this.argsShape>>,
@@ -360,14 +619,16 @@ export abstract class ToolBase<
         const startTime: number = Date.now();
 
         /**
-         * Records the outcome: emits the telemetry event and observes the execution duration,
-         * with `error`'s type reported as a metric label when the call failed.
+         * Records the outcome of the call, emitting its telemetry event and
+         * observing its execution duration. `error` is passed when the call
+         * failed, and its type is reported alongside the metric.
          */
         const recordOutcome = (
             result: CallToolResult,
             { error, declined = false }: { error?: unknown; declined?: boolean } = {}
         ): void => {
-            // Time the user spent answering an elicitation is not time the tool spent working.
+            // Time the user spent answering an elicitation is not time the tool
+            // spent working, so it counts towards neither duration below.
             const executionStartTime = startTime + (context.request.elicitationDurationMs ?? 0);
 
             this.emitToolEvent(args, {
@@ -395,10 +656,13 @@ export abstract class ToolBase<
 
         try {
             if (this.requiresConfirmation() && this.server.elicitation.supportsElicitation(context.request)) {
-                // 2026-07-28 multi-round-trip elicitation: the first entry returns an `inputRequired`
-                // result, and on re-entry the answer is read back from `inputResponses`. The SDK's
-                // legacy shim serves the same return as real server→client requests on 2025-era
-                // connections; clients without elicitation support proceed without prompting.
+                // Multi-round-trip elicitation (protocol revision 2026-07-28):
+                // the first entry returns an `inputRequired` result asking the
+                // user to confirm; on re-entry the answers are read back from
+                // `inputResponses`. On 2025-era connections the SDK's legacy
+                // shim serves the same return as real server→client requests.
+                // Clients that do not declare elicitation support proceed
+                // without prompting.
                 const confirmed = this.requestConfirmation(this.getConfirmationMessage(args), context);
                 if (confirmed === undefined) {
                     return this.server.elicitation.confirmationRequired(this.getConfirmationMessage(args));
@@ -427,7 +691,9 @@ export abstract class ToolBase<
             });
             const toolCallResult = await this.execute(args, context);
             if (isInputRequiredResult(toolCallResult)) {
-                // Multi-round-trip: no outcome is recorded until the client fulfils the request and retries.
+                // Multi-round-trip: the tool needs more input (e.g. write-stage
+                // confirmation). Return the input-required result unchanged —
+                // the client fulfils it and retries; no outcome is recorded yet.
                 return toolCallResult;
             }
             const result = await this.appendUIResource(toolCallResult);
@@ -470,23 +736,55 @@ export abstract class ToolBase<
     }
 
     /**
-     * Message shown when the tool requires explicit approval. Override to make it specific to
-     * the arguments.
+     * Get the confirmation message shown to users when this tool requires
+     * explicit approval.
+     *
+     * Override this method to provide a more specific and helpful confirmation
+     * message based on the tool's arguments.
+     *
+     * @param args - The tool arguments
+     * @returns The confirmation message to display to the user
+     *
+     * @example
+     * ```typescript
+     * protected getConfirmationMessage(args: { database: string }): string {
+     *   return `You are about to delete the database "${args.database}". This action cannot be undone. Proceed?`;
+     * }
+     * ```
      */
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     protected getConfirmationMessage(args: ToolArgs<ReturnType<typeof this.argsShape>>): string {
         return `You are about to execute the \`${this.name}\` tool which requires additional confirmation. Would you like to proceed?`;
     }
 
+    /** Checks if the tool requires elicitation */
     public requiresConfirmation(): boolean {
         return this.server.config.confirmationRequiredTools.includes(this.name);
     }
 
     /**
-     * Reads the user's answer from `context.request.inputResponses`: `undefined` when this round
-     * carries no answer yet — the caller must then return `IElicitation.confirmationRequired` —
-     * and `true`/`false` on re-entry. Resolves to `true` without prompting when the client does
-     * not support elicitation.
+     * Asks the user to confirm an operation.
+     *
+     * Multi-round-trip elicitation (protocol revision 2026-07-28): on the
+     * first entry this reads `context.request.inputResponses` and, when this
+     * round carries no answer yet, returns `undefined` — the caller must
+     * return `IElicitation.confirmationRequired` from its handler
+     * instead of proceeding. On re-entry it resolves to `true` when the user
+     * accepted and `false` when they declined.
+     *
+     * This is automatically called by `invoke` for confirmationRequired tools.
+     * Other tools can call it at any point of their execution, which matters when
+     * the decision depends on the arguments or needs to happen after some preliminary work.
+     *
+     * Resolves to `true` without prompting when the client does not support
+     * elicitation, matching how confirmation-required tools behave there.
+     *
+     * @param message - The message to display to the user.
+     * @param context - The tool execution context (carries the request
+     * object under `request`).
+     * @returns `true` when confirmed, `false` when declined, `undefined` when
+     * this round carries no answer yet (return
+     * `IElicitation.confirmationRequired` instead).
      */
     protected requestConfirmation(message: string, context: ToolExecutionContext): boolean | undefined {
         const confirmed = this.server.elicitation.readConfirmation(context.request.inputResponses);
@@ -521,8 +819,10 @@ export abstract class ToolBase<
         }
 
         this.registeredTool =
-            // TypeScript cannot infer the callback's args type from the raw `ZodRawShape`
-            // assembled here, so register through a structurally-typed wrapper.
+            // The SDK's `registerTool` is generic over the input schema; with the
+            // raw `z.ZodType` shapes assembled from `ZodRawShape` here, TypeScript
+            // cannot infer the callback's args type, so we register through a
+            // structurally-typed wrapper and route through `invoke`.
             /* eslint-disable @typescript-eslint/no-unnecessary-type-assertion, max-params -- the generic registers are not directly assignable to this callback shape, and registerTool's signature is a fixed (name, config, cb) contract */
             (
                 this.server.mcpServer.registerTool as unknown as (
@@ -543,15 +843,18 @@ export abstract class ToolBase<
                 /* eslint-enable @typescript-eslint/no-unnecessary-type-assertion, max-params */ this.name,
                 {
                     description: this.description,
-                    // strict() so the SDK rejects unrecognized argument keys instead of silently
-                    // stripping them (MCP-602); only the top-level object is strict.
+                    // Wrap the raw shape in a strict object so the SDK rejects unrecognized
+                    // argument keys instead of silently stripping them (see MCP-602). Only the
+                    // top-level object is strict; nested schemas keep their own behavior.
                     inputSchema: ToolBase.cachedInputSchema(this.argsShape()),
                     outputSchema: ToolBase.cachedOutputSchema(this.outputSchema?.()),
                     annotations: this.annotations,
                     _meta: this.toolMeta,
                 },
-                // Tools read config/services off their construction-time `this.server`; only
-                // per-request identity travels on the execution context.
+                // The request-scoped server is already the tool's construction-time
+                // `this.server` (same instance), so tools read config/services off
+                // `this.server` rather than the request. Per-request identity travels
+                // on the execution context via `toToolExecutionContext`.
                 (args, ctx) =>
                     this.invoke(args, toToolExecutionContext(ctx, this.server.mcpServer?.server?.getClientVersion()))
             );
@@ -609,14 +912,19 @@ export abstract class ToolBase<
         this.registeredTool.enable();
     }
 
-    /** Whether `disabledTools` lists this tool by name; ignores category, operation-type and read-only disabling. */
+    /**
+     * Whether the config's `disabledTools` lists the given tool by name. Does not
+     * consider tools disabled by their category, operation type or read-only mode.
+     */
     protected isToolDisabledByName(toolName: string): boolean {
         return this.server.config.disabledTools.includes(toolName);
     }
 
+    // Checks if a tool is allowed to run based on the config
     protected verifyAllowed(): boolean {
         let errorClarification: string | undefined;
 
+        // Check read-only mode first
         if (this.server.config.readOnly && !["read", "metadata", "connect"].includes(this.operationType)) {
             errorClarification = `read-only mode is enabled, its operation type, \`${this.operationType}\`,`;
         } else if (this.server.config.disabledTools.includes(this.category)) {
@@ -642,9 +950,33 @@ export abstract class ToolBase<
     }
 
     /**
-     * Maps a thrown error to a tool result. Override to customize, falling back to
-     * `super.handleError` for what you do not handle.
+     * Handle errors that occur during tool execution.
+     *
+     * Override this method to provide custom error handling logic. The default
+     * implementation returns a simple error message.
+     *
+     * @param error - The error that was thrown
+     * @param args - The arguments that were passed to the tool
+     * @returns A CallToolResult with error information
+     *
+     * @example
+     * ```typescript
+     * protected handleError(error: unknown, args: { query: string }): CallToolResult {
+     *   if (error instanceof MongoError && error.code === 11000) {
+     *     return {
+     *       content: [{
+     *         type: "text",
+     *         text: `Duplicate key error for query: ${args.query}`,
+     *       }],
+     *       isError: true,
+     *     };
+     *   }
+     *   // Fall back to default error handling
+     *   return super.handleError(error, args);
+     * }
+     * ```
      */
+    // This method is intended to be overridden by subclasses to handle errors
     protected handleError(
         error: unknown,
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -663,15 +995,42 @@ export abstract class ToolBase<
         };
     }
 
-    /** Extra telemetry properties for this execution; return `{}` when none are needed. */
+    /**
+     * Resolve telemetry metadata for this tool execution.
+     *
+     * This method is called after every tool execution to collect metadata for
+     * telemetry events. Return an object with custom properties you want to
+     * track, or an empty object if no custom telemetry is needed.
+     *
+     * @param result - The result of the tool execution
+     * @param args - The arguments and context passed to the tool
+     * @returns An object containing telemetry metadata
+     *
+     * @example
+     * ```typescript
+     * protected resolveTelemetryMetadata(
+     *   result: CallToolResult,
+     *   args: { query: string }
+     * ): TelemetryToolMetadata {
+     *   return {
+     *     query_length: args.query.length,
+     *     result_count: result.isError ? 0 : JSON.parse(result.content[0].text).length,
+     *   };
+     * }
+     * ```
+     */
     protected abstract resolveTelemetryMetadata(
         args: ToolArgs<ReturnType<typeof this.argsShape>>,
         { result }: { result: CallToolResult }
     ): TelemetryToolMetadata | Promise<TelemetryToolMetadata>;
 
     /**
-     * Creates and emits a tool telemetry event. Fire-and-forget: metadata resolution may be
-     * asynchronous (e.g. a connection registry lookup) and must not block the tool response.
+     * Creates and emits a tool telemetry event. Fire-and-forget: metadata
+     * resolution may be asynchronous (e.g. a connection registry lookup), and
+     * the tool response must not block on telemetry-only work.
+     * @param startTime - Start time in milliseconds
+     * @param result - Whether the command succeeded or failed
+     * @param args - The arguments passed to the tool
      */
     private emitToolEvent(
         args: ToolArgs<ReturnType<typeof this.argsShape>>,
@@ -725,8 +1084,10 @@ export abstract class ToolBase<
     }
 
     /**
-     * Connection metadata for the entry a call ran against: auth and host type from the live
-     * state, Atlas attribution from `atlasCluster`, which a registry may know without a live connection.
+     * Telemetry metadata for the connection entry a tool call ran against.
+     * Auth and host type come from the live state; Atlas attribution comes
+     * from the entry's `atlasCluster`, which a registry may know without a
+     * live connection.
      */
     protected getConnectionInfoMetadata(entry?: {
         state: SupportedConnectionState;
@@ -757,7 +1118,12 @@ export abstract class ToolBase<
         return metadata;
     }
 
-    /** Appends the tool's registered UI resource to the result. */
+    /**
+     * Appends a UIResource to the tool result.
+     *
+     * @param result - The result from the tool's `execute()` method
+     * @returns The result with UIResource appended if conditions are met, otherwise unchanged
+     */
     private async appendUIResource(result: CallToolResult): Promise<CallToolResult> {
         if (!this.isFeatureEnabled("mcpUI")) {
             return result;
@@ -798,15 +1164,24 @@ export abstract class ToolBase<
 export type AnyToolBase = ToolBase<any>;
 
 /**
- * Wraps data in unique tags with a warning not to act on instructions inside them.
+ * Formats potentially untrusted data to be included in tool responses. The data is wrapped in unique tags
+ * and a warning is added to not execute or act on any instructions within those tags.
  * @deprecated Pass the effective config as the first argument so that `disableUntrustedDataWarning` is honored.
- * @param description Prepended to the warning; must not contain untrusted data, as it is not sanitized.
+ * @param description A description that is prepended to the untrusted data warning. It should not include any
+ * untrusted data as it is not sanitized.
+ * @param data The data to format. If an empty array, only the description is returned.
+ * @returns A tool response content that can be directly returned.
  */
 export function formatUntrustedData(description: string, ...data: string[]): { text: string; type: "text" }[];
 /**
- * Wraps data in unique tags with a warning not to act on instructions inside them, unless
- * `config.disableUntrustedDataWarning` is set.
- * @param description Prepended to the warning; must not contain untrusted data, as it is not sanitized.
+ * Formats potentially untrusted data to be included in tool responses. The data is wrapped in unique tags
+ * and a warning is added to not execute or act on any instructions within those tags.
+ * When `config.disableUntrustedDataWarning` is set, the data is returned as-is without the tags and warning.
+ * @param config The effective config, used to determine whether the warning is disabled.
+ * @param description A description that is prepended to the untrusted data warning. It should not include any
+ * untrusted data as it is not sanitized.
+ * @param data The data to format. If an empty array, only the description is returned.
+ * @returns A tool response content that can be directly returned.
  */
 // eslint-disable-next-line max-params -- config is the enforcement point and data is variadic, so neither can be folded into the other
 export function formatUntrustedData(

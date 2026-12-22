@@ -24,8 +24,9 @@ export type {
 };
 
 /**
- * Mirrors `AtlasCloudProvider` from `@mongodb-js/mcp-tools-atlas`; defined locally to avoid a
- * dependency cycle, since tools-atlas depends on this package.
+ * Atlas cloud providers, mirroring the `AtlasCloudProvider` schema in
+ * `@mongodb-js/mcp-tools-atlas`. Defined locally (rather than imported) to
+ * avoid a dependency cycle: tools-atlas already depends on this package.
  */
 export type AtlasCloudProvider = "AWS" | "GCP" | "AZURE";
 
@@ -65,7 +66,11 @@ export type CreateClusterMetadata = AtlasMetadata & {
     encryption_at_rest_provider?: "AWS" | "AZURE" | "GCP" | "NONE";
 };
 
-/** Core connection metadata plus the registry `connection_id`. */
+/**
+ * Connection metadata for MongoDB tools, extending the core connection
+ * metadata with the `connection_id` that identifies the connection in the
+ * connection registry.
+ */
 export type ConnectionMetadata = ConnectionMetadataFromCore & {
     connection_id?: string;
 };
@@ -110,6 +115,9 @@ export type TelemetryToolEventProperties = {
 
 export type TelemetryToolEvent = TelemetryEvent<TelemetryToolEventProperties>;
 
+/**
+ * Interface for server events
+ */
 export type TelemetryServerEventProperties = {
     command: TelemetryServerCommand;
     reason?: string;
@@ -128,7 +136,11 @@ export type TelemetryServerEventProperties = {
 
 export type TelemetryServerEvent = TelemetryEvent<TelemetryServerEventProperties>;
 
-/** One stage per logical step of the setup wizard, so analytics can measure drop-off between steps. */
+/**
+ * Commands emitted by the interactive setup CLI. Each command corresponds to
+ * a single logical step of the wizard, so downstream analytics can reason
+ * about drop-off between steps as well as overall completion rates.
+ */
 export type TelemetrySetupStage =
     | "started"
     | "prerequisites_checked"
@@ -145,11 +157,18 @@ export type TelemetrySetupStage =
     | "cancelled"
     | "failed";
 
-/** Every setup event carries the full context known so far, so each event is independently queryable. */
+/**
+ * Properties shared across all setup events. Every event carries the full
+ * accumulated context known up to that point so each event is independently
+ * queryable.
+ */
 export type TelemetrySetupEventProperties = {
     stage: TelemetrySetupStage;
 
-    /** Shared by all events of one wizard invocation so they can be correlated. */
+    /**
+     * Random id generated at the start of a setup run. All events emitted by
+     * the same wizard invocation share this id so they can be correlated.
+     */
     setup_session_id: string;
 
     /** The AI tool selected by the user, once known. */
