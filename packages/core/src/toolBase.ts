@@ -155,10 +155,51 @@ function omitSchemaDialect(jsonSchema: Record<string, unknown>): Record<string, 
     return withoutDialect;
 }
 
+function deepFreeze<T>(value: T): T {
+    if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
+        Object.freeze(value);
+        for (const child of Object.values(value)) {
+            deepFreeze(child);
+        }
+    }
+    return value;
+}
+
+type JsonSchemaConverter = StandardSchemaWithJSON["~standard"]["jsonSchema"]["input"];
+
+/**
+ * Memoizes a schema's JSON Schema conversion per conversion target.
+ *
+ * Each 2026-07-28 HTTP request builds a fresh `McpServer`, and the SDK converts
+ * every tool's schema from zod to JSON Schema on each `tools/list` (and keeps no
+ * cache across `McpServer` instances). Since the wrapped schemas are themselves
+ * cached per shape (see `ToolBase.cachedInputSchema`), memoizing here makes the
+ * conversion happen once per process instead of once per tool per request.
+ *
+ * The result is deep-frozen because it is shared between all requests; the SDK
+ * only reads it or copies it before changing it.
+ */
+function memoizeJsonSchema(convert: JsonSchemaConverter): JsonSchemaConverter {
+    const cache = new Map<string, Record<string, unknown>>();
+    return (options) => {
+        // Library-specific options can change the output in ways the target does not capture.
+        if (options.libraryOptions !== undefined) {
+            return omitSchemaDialect(convert(options));
+        }
+        let result = cache.get(options.target);
+        if (result === undefined) {
+            result = deepFreeze(omitSchemaDialect(convert(options)));
+            cache.set(options.target, result);
+        }
+        return result;
+    };
+}
+
 /**
  * Wraps a schema so the JSON Schema the SDK emits in `tools/list` omits the `$schema` key.
  * MCP treats JSON Schema 2020-12 as the default dialect when `$schema` is absent, which is
  * the dialect the SDK converts to, so the key only adds bytes to every tool definition.
+ * The conversion is also memoized (see {@link memoizeJsonSchema}).
  * Validation is delegated to the wrapped schema unchanged.
  */
 function withoutSchemaDialect(schema: StandardSchemaWithJSON): StandardSchemaWithJSON {
@@ -167,8 +208,8 @@ function withoutSchemaDialect(schema: StandardSchemaWithJSON): StandardSchemaWit
         "~standard": {
             ...standard,
             jsonSchema: {
-                input: (options) => omitSchemaDialect(standard.jsonSchema.input(options)),
-                output: (options) => omitSchemaDialect(standard.jsonSchema.output(options)),
+                input: memoizeJsonSchema((options) => standard.jsonSchema.input(options)),
+                output: memoizeJsonSchema((options) => standard.jsonSchema.output(options)),
             },
         },
     };
