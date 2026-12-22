@@ -9,6 +9,7 @@ import type {
     TelemetryToolMetadata as TelemetryToolMetadataFromCore,
     ConnectionMetadata as ConnectionMetadataFromCore,
     StreamsToolMetadata as StreamsToolMetadataFromCore,
+    OperationType,
 } from "@mongodb-js/mcp-types";
 
 export type {
@@ -99,6 +100,8 @@ export type TelemetryToolMetadata =
 
 export type TelemetryToolEventProperties = {
     command: string;
+    /** The operation type the tool declares. Pair with `result` to know whether the operation actually ran. */
+    operation_type: OperationType;
     error_code?: string;
     error_type?: string;
     cluster_name?: string;

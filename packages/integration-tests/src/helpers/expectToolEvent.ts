@@ -2,6 +2,7 @@ import { packageInfo } from "mongodb-mcp-server";
 import { expect } from "vitest";
 
 import type { ReceivedTelemetryEvent } from "@mongodb-js/mcp-test-utils";
+import type { OperationType } from "@mongodb-js/mcp-types";
 import { DEFAULT_CLIENT_NAME, DEFAULT_CLIENT_VERSION } from "./connectClient.js";
 
 /** Property keys the server stamps on every tool event in the stdio setup. */
@@ -18,6 +19,7 @@ const TOOL_EVENT_KEYS = [
     "mcp_client_version",
     "mcp_server_name",
     "mcp_server_version",
+    "operation_type",
     "os_type",
     "os_version",
     "platform",
@@ -26,6 +28,7 @@ const TOOL_EVENT_KEYS = [
 
 export type ToolEventExpectation = {
     command: string;
+    operationType: OperationType;
     result: "success" | "failure";
     /** The machine's actual device id, resolved the same way the server resolves it. */
     deviceId: string;
@@ -35,7 +38,7 @@ export type ToolEventExpectation = {
 
 /** Asserts the full envelope and common-property shape of a tool telemetry event. */
 export function expectToolEvent(event: ReceivedTelemetryEvent, expected: ToolEventExpectation): void {
-    const { command, result, deviceId, extraKeys = [] } = expected;
+    const { command, operationType, result, deviceId, extraKeys = [] } = expected;
 
     expect(Object.keys(event).sort()).toEqual(["properties", "source", "timestamp"]);
     expect(event.source).toBe("mdbmcp");
@@ -45,6 +48,7 @@ export function expectToolEvent(event: ReceivedTelemetryEvent, expected: ToolEve
         component: "tool",
         command,
         category: "mongodb",
+        operation_type: operationType,
         result,
         mcp_server_name: packageInfo.mcpServerName,
         mcp_server_version: packageInfo.version,

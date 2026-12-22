@@ -1,4 +1,6 @@
 import type { McpProtocol } from "./transport.js";
+// Type-only import; `tool.ts` imports `ITelemetry` from here the same way, so there is no runtime cycle.
+import type { OperationType } from "./tool.js";
 
 export type TelemetryEvents = {
     "events-emitted": [];
@@ -117,6 +119,8 @@ export type TelemetryToolMetadata =
 
 export type ToolEventProperties = {
     command: string;
+    /** The operation type the tool declares. Pair with `result` to know whether the operation actually ran. */
+    operation_type: OperationType;
     error_code?: string;
     error_type?: string;
     is_atlas?: boolean;
