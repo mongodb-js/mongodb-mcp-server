@@ -14,7 +14,7 @@ export { AggregateTool } from "./read/aggregate.js";
 export { AggregateDBTool } from "./read/aggregateDB.js";
 export { UpdateManyTool, type UpdateManyOutput } from "./update/updateMany.js";
 export { RenameCollectionTool, type RenameCollectionOutput } from "./update/renameCollection.js";
-export { DeprecatedMongoDBTools, migrateDeprecatedToolNames, type DeprecatedToolRedirect } from "./deprecatedTools.js";
+export type { DeprecatedToolRedirect } from "./deprecatedTools.js";
 export { UpdateCollectionTool, type UpdateCollectionOutput } from "./update/updateCollection.js";
 export { DropDatabaseTool, type DropDatabaseOutput } from "./delete/dropDatabase.js";
 export { DropCollectionTool, type DropCollectionOutput } from "./delete/dropCollection.js";

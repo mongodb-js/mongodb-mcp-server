@@ -447,6 +447,11 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
 
     public registerTools(): void {
         for (const toolConstructor of this.toolConstructors) {
+            // Deprecated tools stay in the exported lists for compatibility, but are never registered or listed.
+            // Calls to them are redirected to their replacement by the tools/call wrapper.
+            if ("deprecatedReplacement" in toolConstructor) {
+                continue;
+            }
             const tool = new toolConstructor({ server: this, transportRequest: this.transportRequest });
             if (tool.register()) {
                 this.tools.push(tool);

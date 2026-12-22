@@ -3,6 +3,7 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/server";
 import { CompositeLogger, Elicitation, Keychain, LoggerBase } from "@mongodb-js/mcp-core";
 import type { LogLevel, LogPayload } from "@mongodb-js/mcp-types";
+import { MongoDBTools } from "@mongodb-js/mcp-tools-mongodb";
 import type {
     ConnectionRegistry,
     ExportsManager,
@@ -13,7 +14,7 @@ import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import type { AtlasTelemetry } from "@mongodb-js/mcp-atlas-telemetry";
 import type { IMetrics, DefaultMetricDefinitions } from "@mongodb-js/mcp-types";
 import type { AnyToolBase } from "@mongodb-js/mcp-core";
-import { CliServer } from "./cliServer.js";
+import { CliServer, type ToolRegistry } from "./cliServer.js";
 import { validateAppConfig } from "./createServerServices.js";
 import { UserConfigSchema, type UserConfig } from "./config/userConfig.js";
 
@@ -59,7 +60,8 @@ function makeServer(
     {
         connectionRegistry = {} as unknown as ConnectionRegistry,
         exports = { exportsRegistry: {} as unknown as ExportsRegistry },
-    }: { connectionRegistry?: ConnectionRegistry; exports?: ExportsOptions } = {}
+        tools = [],
+    }: { connectionRegistry?: ConnectionRegistry; exports?: ExportsOptions; tools?: ToolRegistry } = {}
 ): CliServer {
     const mcpServer = new McpServer({ name: "test-server", version: "1.0.0" });
     // `register()` wraps the SDK's existing `tools/call` handler, which a tool's
@@ -79,8 +81,8 @@ function makeServer(
         mcpServer,
         telemetry: {} as unknown as AtlasTelemetry,
         elicitation: new Elicitation({ server: mcpServer.server }),
-        metrics: {} as unknown as IMetrics<DefaultMetricDefinitions>,
-        tools: [],
+        metrics: { labels: {} } as unknown as IMetrics<DefaultMetricDefinitions>,
+        tools,
         resources: [],
         serverMetadata,
     });
@@ -141,6 +143,17 @@ describe("CliServer deprecated tools", () => {
     }
 
     const renameArgs = { connectionId: "c", database: "db", collection: "a", newName: "b" };
+
+    it("registers update-collection from MongoDBTools, but not the deprecated rename-collection", async () => {
+        const { apiClient } = makeApiClient();
+        const server = makeServer(makeConfig(), apiClient, { tools: MongoDBTools });
+
+        await server.register();
+
+        const names = server.tools.map((tool) => tool.name);
+        expect(names).toContain("update-collection");
+        expect(names).not.toContain("rename-collection");
+    });
 
     it("redirects a rename-collection call to update-collection when it is registered", async () => {
         const { error, normalizedArgs } = await callTool("rename-collection", renameArgs, {

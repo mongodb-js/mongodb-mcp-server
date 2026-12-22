@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DeprecatedMongoDBTools, migrateDeprecatedToolNames } from "./deprecatedTools.js";
+import { DeprecatedMongoDBTools, migrateDeprecatedToolNames, MongoDBTools } from "../index.js";
 import { RenameCollectionTool } from "./update/renameCollection.js";
-import * as tools from "./tools.js";
-import { MongoDBTools } from "../index.js";
 
 const hasDeprecatedReplacement = (value: unknown): value is { toolName: string; deprecatedReplacement: unknown } =>
     typeof value === "function" && "deprecatedReplacement" in value;
@@ -20,8 +18,8 @@ describe("DeprecatedMongoDBTools", () => {
 });
 
 describe("deprecated tool classes", () => {
-    it("lists every exported tool class that has a deprecatedReplacement, with the same redirect", () => {
-        const deprecated = (Object.values(tools) as unknown[]).filter(hasDeprecatedReplacement);
+    it("redirects every class in MongoDBTools that has a deprecatedReplacement", () => {
+        const deprecated = (MongoDBTools as unknown[]).filter(hasDeprecatedReplacement);
 
         expect(deprecated.length).toBeGreaterThan(0);
         for (const tool of deprecated) {
@@ -29,9 +27,8 @@ describe("deprecated tool classes", () => {
         }
     });
 
-    it("does not register a class that has a deprecatedReplacement", () => {
-        expect(MongoDBTools.length).toBeGreaterThan(0);
-        expect((MongoDBTools as unknown[]).filter(hasDeprecatedReplacement).map((tool) => tool.toolName)).toEqual([]);
+    it("keeps RenameCollectionTool in MongoDBTools", () => {
+        expect(MongoDBTools).toContain(RenameCollectionTool);
     });
 });
 

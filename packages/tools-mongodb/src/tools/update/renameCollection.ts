@@ -27,9 +27,9 @@ const RenameCollectionArgsShapeVariants = connectionScopedArgsShape({
 });
 
 /**
- * @deprecated Replaced by `update-collection` with a "rename" update. This class is no longer registered in
- * `MongoDBTools`: calls to `rename-collection` are redirected to `update-collection` as described by
- * `deprecatedReplacement`, which `DeprecatedMongoDBTools` is built from.
+ * @deprecated Replaced by `update-collection` with a "rename" update. This class stays in `MongoDBTools` for
+ * compatibility, but the server never registers it: calls to `rename-collection` are redirected to
+ * `update-collection` as described by `deprecatedReplacement`, which `DeprecatedMongoDBTools` is built from.
  */
 export class RenameCollectionTool extends MongoDBToolBase {
     static toolName = "rename-collection";

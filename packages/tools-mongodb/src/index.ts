@@ -136,6 +136,7 @@ import {
     DropCollectionTool,
     DropDatabaseTool,
     UpdateCollectionTool,
+    RenameCollectionTool,
 } from "./tools/tools.js";
 import {
     ListCollectionsTool,
@@ -148,6 +149,7 @@ import {
 } from "./tools/tools.js";
 import type { ToolClass } from "@mongodb-js/mcp-core";
 import type { MongoDBToolServer } from "./mongodbTool.js";
+import type { DeprecatedToolRedirect } from "./tools/deprecatedTools.js";
 
 export const MongoDBTools: ToolClass<MongoDBToolServer>[] = [
     AggregateDBTool,
@@ -173,6 +175,34 @@ export const MongoDBTools: ToolClass<MongoDBToolServer>[] = [
     ListConnectionsTool,
     ListDatabasesTool,
     LogsTool,
+    RenameCollectionTool,
     UpdateCollectionTool,
     UpdateManyTool,
 ] as const;
+
+// The deprecated tools stay in `MongoDBTools` for compatibility. Each one says, in `deprecatedReplacement`, what
+// replaced it. No prototype, so that a name like "constructor" or "toString" is never found. The type does not know
+// that `__proto__: null` removes the prototype rather than adding a property.
+export const DeprecatedMongoDBTools = {
+    __proto__: null,
+    ...Object.fromEntries(
+        (MongoDBTools as { toolName: string; deprecatedReplacement?: DeprecatedToolRedirect }[])
+            .filter((tool) => tool.deprecatedReplacement)
+            .map((tool) => [tool.toolName, tool.deprecatedReplacement])
+    ),
+} as unknown as Readonly<Record<string, DeprecatedToolRedirect>>;
+
+/**
+ * Adds the replacement of each deprecated tool right after its name, without duplicates. The deprecated name is kept,
+ * so that a setting that names it still applies to it.
+ */
+export function migrateDeprecatedToolNames(names: readonly string[]): string[] {
+    return [
+        ...new Set(
+            names.flatMap((name) => {
+                const redirect = DeprecatedMongoDBTools[name];
+                return redirect ? [name, redirect.replacement] : [name];
+            })
+        ),
+    ];
+}
