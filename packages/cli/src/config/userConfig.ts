@@ -148,6 +148,7 @@ const ServerConfigSchema = z.object({
         .register(configRegistry, { overrideBehavior: "merge" }),
     elicitationTimeoutMs: z.coerce
         .number()
+        .positive()
         .default(300_000)
         .describe(
             "Time in milliseconds the user has to respond to an elicitation request (such as a tool confirmation prompt) before it fails."
