@@ -223,6 +223,7 @@ describe("configOverrides", () => {
                         "loggers",
                         "logPath",
                         "telemetry",
+                        "telemetrySource",
                         "transport",
                         "httpPort",
                         "httpHost",
@@ -261,6 +262,24 @@ describe("configOverrides", () => {
                 };
                 expect(() => applyConfigOverrides({ baseConfig: baseConfig as UserConfig, request })).toThrow(
                     "Config key apiBaseUrl is not allowed to be overridden"
+                );
+            });
+
+            it("should reject a telemetrySource override from a header", () => {
+                const request: TransportRequestContext = {
+                    headers: { "x-mongodb-mcp-telemetry-source": "atlasmcp" },
+                };
+                expect(() => applyConfigOverrides({ baseConfig: baseConfig as UserConfig, request })).toThrow(
+                    "Config key telemetrySource is not allowed to be overridden"
+                );
+            });
+
+            it("should reject a telemetrySource override from a query parameter", () => {
+                const request: TransportRequestContext = {
+                    query: { mongodbMcpTelemetrySource: "atlasmcp" },
+                };
+                expect(() => applyConfigOverrides({ baseConfig: baseConfig as UserConfig, request })).toThrow(
+                    "Config key telemetrySource is not allowed to be overridden"
                 );
             });
 

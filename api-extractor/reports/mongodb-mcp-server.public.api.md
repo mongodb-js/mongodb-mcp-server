@@ -998,7 +998,7 @@ export type TelemetryConfig = {
 // @public (undocumented)
 export type TelemetryEvent<T> = {
     timestamp: string;
-    source: "mdbmcp";
+    source: string;
     properties: T & {
         component: string;
         duration_ms: number;
@@ -1162,6 +1162,7 @@ export const UserConfigSchema: z.ZodObject<{
         enabled: "enabled";
         disabled: "disabled";
     }>>;
+    telemetrySource: z.ZodDefault<z.ZodString>;
     transport: z.ZodDefault<z.ZodEnum<{
         stdio: "stdio";
         http: "http";

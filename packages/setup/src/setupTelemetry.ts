@@ -60,7 +60,7 @@ export class SetupTelemetry {
         keychain,
         serverMetadata,
     }: {
-        config: { apiBaseUrl: string; telemetry: "enabled" | "disabled" };
+        config: { apiBaseUrl: string; telemetry: "enabled" | "disabled"; telemetrySource?: string };
         keychain: Keychain;
         serverMetadata: ServerMetadata;
     }): SetupTelemetry {
@@ -86,19 +86,30 @@ export class SetupTelemetry {
             enabled: config.telemetry === "enabled",
             serverMetadata,
         });
-        return new SetupTelemetry({ telemetry, deviceId });
+        return new SetupTelemetry({ telemetry, deviceId, source: config.telemetrySource });
     }
 
     private readonly telemetry: ITelemetry;
     private readonly deviceId: DeviceId;
+    private readonly source: string;
 
     /**
      * Direct construction is primarily for tests that want to inject a mock
      * telemetry pipeline. Production code should use {@link SetupTelemetry.create}.
+     * `source` is the value of the telemetry events' `source` field (default `"mdbmcp"`).
      */
-    public constructor({ telemetry, deviceId }: { telemetry: ITelemetry; deviceId: DeviceId }) {
+    public constructor({
+        telemetry,
+        deviceId,
+        source,
+    }: {
+        telemetry: ITelemetry;
+        deviceId: DeviceId;
+        source?: string;
+    }) {
         this.telemetry = telemetry;
         this.deviceId = deviceId;
+        this.source = source ?? "mdbmcp";
     }
 
     /**
@@ -127,7 +138,7 @@ export class SetupTelemetry {
         const now = Date.now();
         const event: TelemetrySetupEvent = {
             timestamp: new Date(now).toISOString(),
-            source: "mdbmcp",
+            source: this.source,
             properties: {
                 component: "setup",
                 category: "setup",

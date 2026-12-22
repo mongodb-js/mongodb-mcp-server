@@ -24,6 +24,7 @@ const expectedDefaults = {
     exportCleanupIntervalMs: 2 * 60 * 1000, // 2 minutes
     disabledTools: [],
     telemetry: "enabled",
+    telemetrySource: "mdbmcp",
     readOnly: false,
     indexCheck: false,
     disableUntrustedDataWarning: false,
@@ -218,6 +219,7 @@ describe("config", () => {
                 { envVar: "MDB_MCP_API_CLIENT_ID", property: "apiClientId", value: "ClientIdLol" },
                 { envVar: "MDB_MCP_API_CLIENT_SECRET", property: "apiClientSecret", value: "SuperClientSecret" },
                 { envVar: "MDB_MCP_TELEMETRY", property: "telemetry", value: "enabled" },
+                { envVar: "MDB_MCP_TELEMETRY_SOURCE", property: "telemetrySource", value: "atlasmcp" },
                 { envVar: "MDB_MCP_LOG_PATH", property: "logPath", value: "/var/log" },
                 { envVar: "MDB_MCP_CONNECTION_STRING", property: "connectionString", value: "mongodb://localhost" },
                 { envVar: "MDB_MCP_READ_ONLY", property: "readOnly", value: true },
@@ -1032,6 +1034,42 @@ describe("config", () => {
                     )
                 );
             });
+        });
+
+        describe("telemetrySource", () => {
+            const { setVariable, clearVariables } = createEnvironment();
+
+            afterEach(() => {
+                clearVariables();
+            });
+
+            it("defaults to mdbmcp", () => {
+                const { parsed: actual } = parseUserConfig({ args: [] });
+                expect(actual?.telemetrySource).toEqual("mdbmcp");
+            });
+
+            it("can be set with the MDB_MCP_TELEMETRY_SOURCE environment variable", () => {
+                setVariable("MDB_MCP_TELEMETRY_SOURCE", "atlasmcp");
+                const { parsed: actual } = parseUserConfig({ args: [] });
+                expect(actual?.telemetrySource).toEqual("atlasmcp");
+            });
+
+            it("rejects an empty value", () => {
+                setVariable("MDB_MCP_TELEMETRY_SOURCE", "");
+                const { parsed, error } = parseUserConfig({ args: [] });
+                expect(parsed).toBeUndefined();
+                expect(error).toContain("telemetrySource");
+            });
+
+            it.each([["--telemetrySource", "atlasmcp"], ["--telemetrySource=atlasmcp"]])(
+                "rejects telemetrySource as a command line argument (%s)",
+                (...args) => {
+                    const { parsed, error } = parseUserConfig({ args });
+                    expect(parsed).toBeUndefined();
+                    expect(error).toContain("--telemetrySource option is not supported as a command line argument");
+                    expect(error).toContain("MDB_MCP_TELEMETRY_SOURCE");
+                }
+            );
         });
 
         describe("telemetry", () => {

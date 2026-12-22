@@ -45,6 +45,24 @@ describe("SetupTelemetry", () => {
         expect(mock.emitted[0]!.source).toBe("mdbmcp");
     });
 
+    it("should use the configured source on every event when one is provided", () => {
+        const customMock = createMockTelemetry();
+        const custom = new SetupTelemetry({
+            telemetry: customMock.telemetry,
+            deviceId: {
+                get: vi.fn().mockResolvedValue("test-device-id"),
+                close: vi.fn().mockResolvedValue(undefined),
+            } as unknown as DeviceId,
+            source: "atlasmcp",
+        });
+
+        custom.emitStarted();
+        custom.emitCompleted();
+
+        expect(customMock.emitted).toHaveLength(2);
+        expect(customMock.emitted.every((e) => e.source === "atlasmcp")).toBe(true);
+    });
+
     it("should assign a stable setup_session_id across a run", () => {
         setupTelemetry.emitStarted();
         setupTelemetry.emitAiToolSelected("cursor");

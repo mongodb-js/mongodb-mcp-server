@@ -784,7 +784,7 @@ export type TelemetryConfig = {
 // @public (undocumented)
 export type TelemetryEvent<T> = {
     timestamp: string;
-    source: "mdbmcp";
+    source: string;
     properties: T & {
         component: string;
         duration_ms: number;

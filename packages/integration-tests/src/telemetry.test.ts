@@ -88,6 +88,38 @@ describe("telemetry over the AI SDK MCP client", () => {
         });
     });
 
+    describe("with a custom telemetry source", () => {
+        const server = useBinaryServer({
+            telemetry,
+            args: SERVER_ARGS,
+            env: { MDB_MCP_TELEMETRY_SOURCE: "atlasmcp" },
+        });
+
+        it("labels tool and server events with the configured source", async () => {
+            const client = await connectClient(server);
+
+            const result = await client.callTool({ name: "list-connections", arguments: {} });
+            expect(result.isError).toBe(false);
+
+            await client.close();
+
+            const toolEvent = await telemetry.waitForEvent(
+                (e) => e.properties.component === "tool" && e.properties.command === "list-connections"
+            );
+            expectToolEvent(toolEvent, {
+                command: "list-connections",
+                result: "success",
+                deviceId: actualDeviceId,
+                source: "atlasmcp",
+            });
+
+            const serverEvent = await telemetry.waitForEvent((e) => e.properties.component === "server");
+            expect(serverEvent.source).toBe("atlasmcp");
+
+            expect(telemetry.received.every((e) => e.source === "atlasmcp")).toBe(true);
+        });
+    });
+
     describe("with telemetry disabled", () => {
         const server = useBinaryServer({ telemetry, args: ["--telemetry", "disabled", ...SERVER_ARGS] });
 

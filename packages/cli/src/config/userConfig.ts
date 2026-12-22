@@ -192,6 +192,12 @@ const ServerConfigSchema = z.object({
         .default("enabled")
         .describe("When set to disabled, disables telemetry collection.")
         .register(configRegistry, { overrideBehavior: "not-allowed" }),
+    // Undocumented: the `source` label stamped on telemetry events (used by hosted deployments).
+    telemetrySource: z
+        .string()
+        .min(1)
+        .default("mdbmcp")
+        .register(configRegistry, { overrideBehavior: "not-allowed", cliArgument: false }),
     transport: z
         .enum(["stdio", "http"])
         .default("stdio")
