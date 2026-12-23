@@ -620,6 +620,7 @@ export const ErrorCodes: {
     readonly UnknownConnectionId: 1000010;
     readonly ConfirmationDeclined: 1000011;
     readonly InvalidArgument: 1000012;
+    readonly ForbiddenInternalOperator: 1000013;
 };
 
 // @public

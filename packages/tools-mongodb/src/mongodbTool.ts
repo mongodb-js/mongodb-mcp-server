@@ -17,7 +17,12 @@ import type { NodeDriverServiceProvider } from "@mongosh/service-provider-node-d
 import { ErrorCodes, MongoDBError } from "./common/errors.js";
 import type { ConnectionEntry, ConnectionRegistry } from "./common/connectionRegistry.js";
 import { PRECONFIGURED_CONNECTION_ID } from "./common/connectionRegistry.js";
-import { assertNoServerSideJS, assertNoWriteStages, type WriteStageTarget } from "./helpers/mqlGuards.js";
+import {
+    assertNoInternalOperators,
+    assertNoServerSideJS,
+    assertNoWriteStages,
+    type WriteStageTarget,
+} from "./helpers/mqlGuards.js";
 import { buildWriteStageConfirmationMessage } from "./helpers/writeStageConfirmation.js";
 import { EXPORT_TOOL_NAME } from "./helpers/constants.js";
 import type { ExportsRegistry } from "./common/exportsManager.js";
@@ -249,6 +254,9 @@ export abstract class MongoDBToolBase extends ToolBase<MongoDBToolServer> {
     /**
      * Rejects the operation when the provided MQL input is not permitted by the
      * current configuration:
+     *  - internal operators and aggregation stages (names starting with
+     *    `$_internal`) are always rejected, regardless of any configuration
+     *    option: they are not part of MongoDB's public API.
      *  - server-side JavaScript operators (such as $where, $function, or
      *    $accumulator) are rejected when the `disableServerSideJs` configuration
      *    option is enabled. This applies to both query filters and aggregation
@@ -311,6 +319,12 @@ export abstract class MongoDBToolBase extends ToolBase<MongoDBToolServer> {
         config: IMongoDBConfig,
         value: Record<string, unknown> | Record<string, unknown>[] | undefined
     ): void {
+        // Internal operators and stages (names starting with `$_internal`) are
+        // never allowed, regardless of any configuration option: they are not
+        // part of MongoDB's public API. This is checked before the configurable
+        // checks below so that internal operators always report this reason.
+        assertNoInternalOperators(value);
+
         if (config.disableServerSideJs) {
             assertNoServerSideJS(value);
         }

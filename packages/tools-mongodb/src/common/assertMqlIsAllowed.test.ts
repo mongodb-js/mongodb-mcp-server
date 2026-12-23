@@ -85,6 +85,27 @@ describe("assertMqlIsAllowed", () => {
             const assert = makeTool({ disableServerSideJs: false });
             expect(() => assert({}, jsProjection)).not.toThrow();
         });
+
+        it("still rejects internal operators and stages in any fragment", () => {
+            const assert = makeTool({ disableServerSideJs: false });
+            expect(() => assert({}, internalJsProjection)).toThrow(/\$_internalJsEmit/);
+            expect(() => assert({}, { scores: { $_internalGreatestN: { n: 3, input: "$s" } } })).toThrow(
+                /\$_internalGreatestN/
+            );
+            expect(() => assert([{ $_internalInhibitOptimization: {} }])).toThrow(/\$_internalInhibitOptimization/);
+        });
+    });
+
+    describe("internal operators and stages", () => {
+        it("are rejected regardless of the disableServerSideJs setting", () => {
+            for (const disableServerSideJs of [true, false]) {
+                const assert = makeTool({ disableServerSideJs });
+                expect(() => assert({}, internalJsProjection)).toThrow(/\$_internalJsEmit/);
+                expect(() => assert([{ $match: { age: { $gt: 8 } } }, { $_internalInhibitOptimization: {} }])).toThrow(
+                    /not part of the public API/
+                );
+            }
+        });
     });
 
     describe("write-stage checks still apply per fragment", () => {
