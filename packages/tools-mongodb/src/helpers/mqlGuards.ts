@@ -23,12 +23,22 @@ const SERVER_SIDE_JS_OPERATORS = ["$where", "$function", "$accumulator"] as cons
 const INTERNAL_OPERATOR_PREFIX = "$_internal";
 
 /**
+ * Expression operators whose argument the server returns verbatim instead of
+ * evaluating it, so any operator-looking keys inside it are plain data.
+ */
+const LITERAL_OPERATORS = ["$literal", "$const"];
+
+/**
  * Recursively scans an arbitrary value (typically an aggregation pipeline or a
  * query filter) for the presence of an operator matching the given predicate.
  *
- * Every object key is inspected at every nesting depth, so this covers both
+ * Object keys are inspected at every nesting depth, so this covers both
  * aggregation stage names (the top-level keys of a pipeline stage) and MQL
- * operators nested inside query filters, projections and expressions.
+ * operators nested inside query filters, projections and expressions. The only
+ * exception is the argument of a `$literal` or `$const` expression, which is
+ * never evaluated. In query filters, where neither is an operator, the server
+ * either rejects them or compares them as plain values, so nothing inside them
+ * is executed there either.
  *
  * @returns the name of the first matching operator found, or `undefined` if
  * none are present.
@@ -42,6 +52,10 @@ function findOperator(value: unknown, isForbidden: (key: string) => boolean): st
         for (const [key, nested] of Object.entries(value)) {
             if (isForbidden(key)) {
                 return key;
+            }
+
+            if (LITERAL_OPERATORS.includes(key)) {
+                continue;
             }
 
             const found = findOperator(nested, isForbidden);
