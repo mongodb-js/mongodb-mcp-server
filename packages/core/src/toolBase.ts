@@ -1058,12 +1058,13 @@ export abstract class ToolBase<
             } catch (error: unknown) {
                 // Metadata is telemetry-only: if resolving it fails we still emit the
                 // event with the built-in properties, so tool outcomes are never lost.
-                this.server.logger.debug({
+                // The marker keeps the loss visible to consumers of the event stream.
+                this.server.logger.warning({
                     id: LogId.telemetryMetadataError,
                     context: "tool",
-                    message: `Error resolving telemetry metadata for tool ${this.name}: ${error as string}`,
+                    message: `Error resolving telemetry metadata for tool ${this.name}, emitting the event without the tool's metadata: ${error as string}`,
                 });
-                metadata = {};
+                metadata = { telemetry_metadata_error: "true" };
             }
             const event: ToolEvent = {
                 timestamp,

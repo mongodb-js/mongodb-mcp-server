@@ -353,7 +353,7 @@ describe("ToolBase", () => {
 
     describe("telemetry when resolving metadata fails", () => {
         it("still emits the tool event with the built-in properties", async () => {
-            const debugLog = vi.spyOn(mockLogger, "debug");
+            const warningLog = vi.spyOn(mockLogger, "warning");
             const tool = new ThrowingTelemetryMetadataTool({ server: mockServer });
             tool.register();
 
@@ -368,8 +368,9 @@ describe("ToolBase", () => {
             expectDefined(event);
             expect(event.properties.command).toBe("throwing-telemetry-metadata-tool");
             expect(event.properties.result).toBe("failure");
+            expect(event.properties.telemetry_metadata_error).toBe("true");
 
-            expect(debugLog).toHaveBeenCalledWith(
+            expect(warningLog).toHaveBeenCalledWith(
                 expect.objectContaining({
                     id: LogId.telemetryMetadataError,
                     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
