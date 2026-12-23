@@ -46,7 +46,7 @@ function exportArgsShapeVariants(aggregateArgs: typeof NestedAggregateArgs) {
             .describe(
                 [
                     "The format to be used when exporting collection data as EJSON with default being relaxed.",
-                    "relaxed: A string format that emphasizes readability and interoperability at the expense of type preservation. That is, conversion from relaxed format to BSON can lose type information. Integers too large for a JavaScript number are written as $numberLong.",
+                    'relaxed: A string format that emphasizes readability and interoperability at the expense of type preservation. That is, conversion from relaxed format to BSON can lose type information. This deviates from the Extended JSON specification in one way: 64-bit integers that a JavaScript number cannot represent exactly are written as {"$numberLong": "..."} instead of a plain integer.',
                     "canonical: A string format that emphasizes type preservation at the expense of readability and interoperability. That is, conversion from canonical to BSON will generally preserve type information except in certain specific cases.",
                 ].join("\n")
             ),

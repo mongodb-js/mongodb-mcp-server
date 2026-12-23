@@ -4,6 +4,9 @@ import { isRecord } from "./isRecord.js";
 /**
  * Like `EJSON.stringify` in relaxed mode, but an int64 that a JavaScript number
  * cannot hold exactly is written as `{ "$numberLong": "..." }` instead of being rounded.
+ *
+ * This deviates from the spec, where relaxed format writes every int64 as a plain integer:
+ * https://github.com/mongodb/specifications/blob/master/source/extended-json/extended-json.md
  */
 export function stringifyRelaxedEJSON(value: unknown): string {
     const relaxed: unknown = EJSON.serialize(value, { relaxed: true });
