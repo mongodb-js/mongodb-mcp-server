@@ -591,7 +591,7 @@ You can enable index check mode using:
 
 > **💡 Platform Note:** For Windows users, see [Environment Variables](#environment-variables) for platform-specific instructions.
 
-When index check mode is active, you'll see an error message if a query is rejected due to not using an index.
+When index check mode is active, a query is allowed only when the explain plan proves that every accessed shard and execution branch uses an index. Queries with a proven collection scan are rejected with a `COLLSCAN` message. Queries whose plan is incomplete or unrecognized (for example, `$lookup` or `$graphLookup` sub-plans omitted from `explain("queryPlanner")`) are also rejected, with a message explaining that index usage could not be verified.
 
 #### Exports
 
