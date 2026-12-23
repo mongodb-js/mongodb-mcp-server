@@ -1059,6 +1059,7 @@ export abstract class ToolBase<
                 properties: {
                     command: this.name,
                     category: this.category,
+                    operation_type: this.operationType,
                     component: "tool",
                     duration_ms: duration,
                     result: declined ? "declined" : result.isError ? "failure" : "success",

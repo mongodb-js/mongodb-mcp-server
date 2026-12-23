@@ -35,7 +35,12 @@ describe("telemetry over the AI SDK MCP client", () => {
             const event = await telemetry.waitForEvent(
                 (e) => e.properties.component === "tool" && e.properties.command === "list-connections"
             );
-            expectToolEvent(event, { command: "list-connections", result: "success", deviceId: actualDeviceId });
+            expectToolEvent(event, {
+                command: "list-connections",
+                operationType: "metadata",
+                result: "success",
+                deviceId: actualDeviceId,
+            });
         });
 
         it("delivers a failure tool event for a tool call that fails", async () => {
@@ -54,6 +59,7 @@ describe("telemetry over the AI SDK MCP client", () => {
             );
             expectToolEvent(event, {
                 command: "find",
+                operationType: "read",
                 result: "failure",
                 deviceId: actualDeviceId,
                 extraKeys: ["connection_id"],
@@ -72,11 +78,13 @@ describe("telemetry over the AI SDK MCP client", () => {
             const listDatabases = await telemetry.waitForEvent((e) => e.properties.command === "list-databases");
             expectToolEvent(listConnections, {
                 command: "list-connections",
+                operationType: "metadata",
                 result: "success",
                 deviceId: actualDeviceId,
             });
             expectToolEvent(listDatabases, {
                 command: "list-databases",
+                operationType: "metadata",
                 result: "failure",
                 deviceId: actualDeviceId,
                 extraKeys: ["connection_id"],
