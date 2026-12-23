@@ -676,7 +676,7 @@ describe("AtlasTelemetry", () => {
                 expect(eventProps.platform).toBe("linux-<password>");
                 expect(eventProps.arch).toBe("x64-<password>");
                 expect(eventProps.os_type).toBe("linux-<password>");
-                expect(eventProps.os_version).toBe("<password>-version");
+                expect(eventProps.os_version).toBe("<password>");
             });
 
             it("should redact sensitive data from CommonProperties", async () => {

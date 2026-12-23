@@ -239,7 +239,7 @@ Package|Version|License
 **[minimist](#8162d302efd0533ce00fc8a52dd6703dbb4205435af84e72b7694c608a729de4)**|1.2.8|MIT
 **[mkdirp-classic](#e79cc875152b50c2eb57a97163d99f0155bf4e4af7ba4a7e01c12a17a4a3305c)**|0.5.3|MIT
 **[mongodb-client-encryption](#3a96696aca95427aae39160f8770f2c62ac59d4cce3caf9120d164aea2f1ce88)**|7.2.2|Apache-2.0
-**[mongodb-connection-string-url](#267005f447433080cc6f4777fd158a8ea3dc603ee3a9d3d77cace34dcf82718c)**|7.0.2|Apache-2.0
+**[mongodb-connection-string-url](#e68e0b7b36fd8406815720371a126602916bbf12ffad08c0a60c0289f3cbed7a)**|7.0.3|Apache-2.0
 **[mongodb-log-writer](#b78847d07c7dd1ce2789bf7c4265339a01a842565a53acd95f992815960e4234)**|3.0.6|Apache-2.0
 **[mongodb](#93d611e97e6de2862e3bc04e3817cdecbb654d0aaf4d079597b78fc5780af7e5)**|7.10.0|Apache-2.0
 **[ms](#2083576c5af8054927640b4788059806d07e250a26066c9ccb2d928394fb9226)**|2.1.3|MIT
@@ -342,6 +342,7 @@ Package|Version|License
 **[tdigest](#ed19746c42a2b60b6918df2d08f1775c3be9096b7afd7323d7c97dbf773355c0)**|0.1.2|MIT
 **[toidentifier](#2067d1f99d35f28c8384d3e9762282f3c2ded0041392af855caf28ba2209bd2a)**|1.0.1|MIT
 **[tr46](#4feee99112f5c98ed690b06fef9805b3626bef43e424319f97ca7dc48c928206)**|5.1.1|MIT
+**[tr46](#582a9fa99fc24f8bf2cd21baa37ac28ee3ae1e07bd24cc60ccf115d83bea461f)**|6.0.0|MIT
 **[ts-levenshtein](#af2a55ec7565c75341ef112cb39defd712976a7d504eaefafe7bb686cf49faca)**|1.0.7|MIT
 **[tslib](#b15471035cb0e3fd0f67f5f2a9ba9d02b10199a0c7444b602f4db58821b076cb)**|2.8.1|0BSD
 **[tunnel-agent](#09f746d17a1777efda5a12a6072da10c6820d7f56ea8aa0af202a2c83d6ccb67)**|0.6.0|Apache-2.0
@@ -357,7 +358,9 @@ Package|Version|License
 **[vary](#d308bd3935a6f29310b20de016cdb7b3de3aa40a7d4c3365b96e35d2c248d74a)**|1.1.2|MIT
 **[web-streams-polyfill](#2349028b62115a87d9af122218c79a38cd90411e2b53a91c1cff7249e16f45f0)**|3.3.3|MIT
 **[webidl-conversions](#cb7c681998e7ee3c598e6e37432bcf448946924eefe816636c3cb122bae46e1c)**|7.0.0|BSD-2-Clause
+**[webidl-conversions](#0cf351ca4a9be62d7fb57240b9387ce2356cf6fa478f63129215ffed37e5ff2e)**|8.0.1|BSD-2-Clause
 **[whatwg-url](#17a00d3c2cc51711db5016df22cecd190a597149966f4d3d0539457d982f2c68)**|14.2.0|MIT
+**[whatwg-url](#f32aea284c98c039335eb80935cb2a1c9c2172d90c974153d271dda55767e924)**|15.1.0|MIT
 **[which-boxed-primitive](#5dd7f4855dc2b9d0fa3190e7e2422ef66f24de41adb96bf9ec17fdeef3f2cb3d)**|1.1.1|MIT
 **[which-builtin-type](#c427f3690487ee7a7d1708d3a3b7183aaf678201f78b0c27a04e47f0f5ecc08f)**|1.2.1|MIT
 **[which-collection](#8d30c0dc07cdaccc2163cb70ff87fa91c48abdf4963bf5603218d66dbd6ae538)**|1.0.2|MIT
@@ -1546,8 +1549,8 @@ License tags: MIT
 License tags: Apache-2.0
 
 
-<a id="267005f447433080cc6f4777fd158a8ea3dc603ee3a9d3d77cace34dcf82718c"></a>
-### [mongodb-connection-string-url](https://www.npmjs.com/package/mongodb-connection-string-url) (version 7.0.2)
+<a id="e68e0b7b36fd8406815720371a126602916bbf12ffad08c0a60c0289f3cbed7a"></a>
+### [mongodb-connection-string-url](https://www.npmjs.com/package/mongodb-connection-string-url) (version 7.0.3)
 License tags: Apache-2.0
 
 
@@ -2081,6 +2084,11 @@ License tags: MIT
 License tags: MIT
 
 
+<a id="582a9fa99fc24f8bf2cd21baa37ac28ee3ae1e07bd24cc60ccf115d83bea461f"></a>
+### [tr46](https://www.npmjs.com/package/tr46) (version 6.0.0)
+License tags: MIT
+
+
 <a id="af2a55ec7565c75341ef112cb39defd712976a7d504eaefafe7bb686cf49faca"></a>
 ### [ts-levenshtein](https://www.npmjs.com/package/ts-levenshtein) (version 1.0.7)
 License tags: MIT
@@ -2156,8 +2164,18 @@ License tags: MIT
 License tags: BSD-2-Clause
 
 
+<a id="0cf351ca4a9be62d7fb57240b9387ce2356cf6fa478f63129215ffed37e5ff2e"></a>
+### [webidl-conversions](https://www.npmjs.com/package/webidl-conversions) (version 8.0.1)
+License tags: BSD-2-Clause
+
+
 <a id="17a00d3c2cc51711db5016df22cecd190a597149966f4d3d0539457d982f2c68"></a>
 ### [whatwg-url](https://www.npmjs.com/package/whatwg-url) (version 14.2.0)
+License tags: MIT
+
+
+<a id="f32aea284c98c039335eb80935cb2a1c9c2172d90c974153d271dda55767e924"></a>
+### [whatwg-url](https://www.npmjs.com/package/whatwg-url) (version 15.1.0)
 License tags: MIT
 
 

@@ -32,7 +32,7 @@
     "@modelcontextprotocol/client": "^2.6.0",
     "@modelcontextprotocol/server": "^2.6.0",
     "@mongodb-js/devtools-proxy-support": "^0.7.19",
-    "@mongodb-js/mongodb-redact": "^1.4.19",
+    "@mongodb-js/mongodb-redact": "^1.4.27",
     "mongodb-log-writer": "^2.5.13"
   },
   "devDependencies": {
