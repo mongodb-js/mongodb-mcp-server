@@ -174,6 +174,29 @@ describe("StreamsToolBase", () => {
             expect((result.content[0] as { text: string }).text).toContain("invalid configuration");
         });
 
+        it("should return checkpoint advice for a 400 that mentions resumeFromCheckpoint", () => {
+            const error = createApiClientError(
+                400,
+                "resumeFromCheckpoint must be false to modify a stream processor's $source stage"
+            );
+            const result = tool.testHandleError(error, defaultArgs) as CallToolResult;
+            expect(result.isError).toBe(true);
+            const text = (result.content[0] as { text: string }).text;
+            expect(text).toContain("resumeFromCheckpoint must be false");
+            expect(text).toContain("modify-processor");
+            expect(text).toContain("resumeFromCheckpoint=false");
+            expect(text).toContain("window state");
+        });
+
+        it("should not return checkpoint advice for a 400 that does not mention resumeFromCheckpoint", () => {
+            const error = createApiClientError(400, "Some other bad request");
+            const result = tool.testHandleError(error, defaultArgs) as CallToolResult;
+            const text = (result.content[0] as { text: string }).text;
+            // Generic hint present, checkpoint retry advice absent.
+            expect(text).toContain("invalid configuration");
+            expect(text).not.toContain("modify-processor");
+        });
+
         it("redacts submitted DataCatalog secrets from Atlas error messages", () => {
             const privateKey = "private-key-that-must-not-echo";
             const error = createApiClientError(400, `Invalid privateKey: ${privateKey}`);

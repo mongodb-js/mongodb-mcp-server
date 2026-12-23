@@ -556,6 +556,87 @@ describe("StreamsManageTool", () => {
             expect((result.content[0] as { text: string }).text).toContain("options");
             expect(result.structuredContent).toEqual({ processorState: "STOPPED" });
         });
+
+        it("should send resumeFromCheckpoint false in options when modifying", async () => {
+            mockApiClient.getStreamProcessor!.mockResolvedValue({ state: "STOPPED", name: "proc1" });
+            const newPipeline = [{ $source: { connectionName: "new-src" } }];
+
+            const result = await exec({
+                ...baseArgs,
+                action: "modify-processor",
+                resourceName: "proc1",
+                pipeline: newPipeline,
+                resumeFromCheckpoint: false,
+            });
+
+            expect(mockApiClient.updateStreamProcessor).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: {
+                        pipeline: newPipeline,
+                        options: { resumeFromCheckpoint: false },
+                    },
+                }),
+                expect.anything()
+            );
+            expect((result.content[0] as { text: string }).text).toContain("modified");
+        });
+
+        it("should send resumeFromCheckpoint true in options when modifying", async () => {
+            mockApiClient.getStreamProcessor!.mockResolvedValue({ state: "STOPPED", name: "proc1" });
+
+            await exec({
+                ...baseArgs,
+                action: "modify-processor",
+                resourceName: "proc1",
+                tier: "SP10",
+                resumeFromCheckpoint: true,
+            });
+
+            expect(mockApiClient.updateStreamProcessor).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: {
+                        tier: "SP10",
+                        options: { resumeFromCheckpoint: true },
+                    },
+                }),
+                expect.anything()
+            );
+        });
+
+        it("should not send resumeFromCheckpoint when it is not set", async () => {
+            mockApiClient.getStreamProcessor!.mockResolvedValue({ state: "STOPPED", name: "proc1" });
+            const newPipeline = [{ $source: { connectionName: "new-src" } }];
+
+            await exec({
+                ...baseArgs,
+                action: "modify-processor",
+                resourceName: "proc1",
+                pipeline: newPipeline,
+            });
+
+            expect(mockApiClient.updateStreamProcessor).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: { pipeline: newPipeline },
+                }),
+                expect.anything()
+            );
+        });
+
+        it("should return error when only resumeFromCheckpoint is provided", async () => {
+            mockApiClient.getStreamProcessor!.mockResolvedValue({ state: "STOPPED", name: "proc1" });
+
+            const result = await exec({
+                ...baseArgs,
+                action: "modify-processor",
+                resourceName: "proc1",
+                resumeFromCheckpoint: false,
+            });
+
+            expect(result.isError).toBe(true);
+            expect((result.content[0] as { text: string }).text).toContain("No modifications");
+            expect(result.structuredContent).toBeUndefined();
+            expect(mockApiClient.updateStreamProcessor).not.toHaveBeenCalled();
+        });
     });
 
     describe("update-workspace", () => {
@@ -1218,6 +1299,34 @@ describe("StreamsManageTool", () => {
             });
             expect(msg).toContain("modify");
             expect(msg).toContain("proc1");
+        });
+
+        it("should include checkpoint loss warning for modify-processor when resumeFromCheckpoint is false", () => {
+            const msg = confirmMsg({
+                ...baseArgs,
+                action: "modify-processor",
+                resourceName: "proc1",
+                resumeFromCheckpoint: false,
+            });
+            expect(msg).toContain("resumeFromCheckpoint is false");
+            expect(msg).toContain("window state will be permanently lost");
+        });
+
+        it("should not include checkpoint warning for modify-processor when resumeFromCheckpoint is true or unset", () => {
+            const msgTrue = confirmMsg({
+                ...baseArgs,
+                action: "modify-processor",
+                resourceName: "proc1",
+                resumeFromCheckpoint: true,
+            });
+            expect(msgTrue).not.toContain("window state will be permanently lost");
+
+            const msgUnset = confirmMsg({
+                ...baseArgs,
+                action: "modify-processor",
+                resourceName: "proc1",
+            });
+            expect(msgUnset).not.toContain("window state will be permanently lost");
         });
 
         it("should mention workspace update for update-workspace", () => {
