@@ -59,6 +59,46 @@ describe("IndexCheck integration tests", () => {
                         const content = getResponseContent(response.content);
                         expect(content).toContain('Query on collection "find-test-collection" resulted in');
                     });
+                    it("should allow queries whose $or branches all use indexes", async () => {
+                        const collection = integration
+                            .mongoClient()
+                            .db(integration.randomDbName())
+                            .collection("find-test-collection");
+                        await collection.createIndex({ category: 1 });
+                        await collection.createIndex({ value: 1 });
+                        const response = await integration.mcpClient().callTool({
+                            name: "find",
+                            arguments: {
+                                connectionId,
+                                database: integration.randomDbName(),
+                                collection: "find-test-collection",
+                                filter: { $or: [{ category: "A" }, { value: 1 }] },
+                            },
+                        });
+                        expect(response.isError).toBeFalsy();
+                        const content = getResponseContent(response.content);
+                        expect(content).toContain('Query on collection "find-test-collection" resulted in');
+                    });
+                    it("should reject queries when an $or branch performs a collection scan", async () => {
+                        const collection = integration
+                            .mongoClient()
+                            .db(integration.randomDbName())
+                            .collection("find-test-collection");
+                        await collection.createIndex({ category: 1 });
+                        const response = await integration.mcpClient().callTool({
+                            name: "find",
+                            arguments: {
+                                connectionId,
+                                database: integration.randomDbName(),
+                                collection: "find-test-collection",
+                                filter: { $or: [{ category: "A" }, { value: 1 }] }, // No index on value
+                            },
+                        });
+                        expect(response.isError).toBe(true);
+                        const content = getResponseContent(response.content);
+                        expect(content).toContain("Index check failed");
+                        expect(content).toContain("MDB_MCP_INDEX_CHECK");
+                    });
                     it("should allow queries using _id (IDHACK)", async () => {
                         const docs = await integration
                             .mongoClient()
@@ -185,6 +225,164 @@ describe("IndexCheck integration tests", () => {
                         expect(response.isError).toBeFalsy();
                         const content = getResponseContent(response.content);
                         expect(content).toContain("The aggregation resulted in");
+                    });
+                    it("should allow aggregation queries with an indexed $match followed by $group", async () => {
+                        await integration
+                            .mongoClient()
+                            .db(integration.randomDbName())
+                            .collection("aggregate-test-collection")
+                            .createIndex({ category: 1 });
+                        const response = await integration.mcpClient().callTool({
+                            name: "aggregate",
+                            arguments: {
+                                connectionId,
+                                database: integration.randomDbName(),
+                                collection: "aggregate-test-collection",
+                                pipeline: [
+                                    { $match: { category: "A" } },
+                                    { $group: { _id: "$category", count: { $sum: 1 } } },
+                                ],
+                            },
+                        });
+                        expect(response.isError).toBeFalsy();
+                        const content = getResponseContent(response.content);
+                        expect(content).toContain("The aggregation resulted in");
+                    });
+                    it("should allow aggregation queries with an indexed $match followed by $count", async () => {
+                        await integration
+                            .mongoClient()
+                            .db(integration.randomDbName())
+                            .collection("aggregate-test-collection")
+                            .createIndex({ category: 1 });
+                        const response = await integration.mcpClient().callTool({
+                            name: "aggregate",
+                            arguments: {
+                                connectionId,
+                                database: integration.randomDbName(),
+                                collection: "aggregate-test-collection",
+                                pipeline: [{ $match: { category: "A" } }, { $count: "count" }],
+                            },
+                        });
+                        expect(response.isError).toBeFalsy();
+                        const content = getResponseContent(response.content);
+                        expect(content).toContain("The aggregation resulted in");
+                    });
+                    it("should allow aggregation queries whose $unionWith branches all use indexes", async () => {
+                        const db = integration.mongoClient().db(integration.randomDbName());
+                        await db.collection("aggregate-test-collection").createIndex({ category: 1 });
+                        await db.collection("union-test-collection").createIndex({ category: 1 });
+                        await db.collection("union-test-collection").insertOne({ category: "B" });
+                        const response = await integration.mcpClient().callTool({
+                            name: "aggregate",
+                            arguments: {
+                                connectionId,
+                                database: integration.randomDbName(),
+                                collection: "aggregate-test-collection",
+                                pipeline: [
+                                    { $match: { category: "A" } },
+                                    {
+                                        $unionWith: {
+                                            coll: "union-test-collection",
+                                            pipeline: [{ $match: { category: "B" } }],
+                                        },
+                                    },
+                                ],
+                            },
+                        });
+                        expect(response.isError).toBeFalsy();
+                        const content = getResponseContent(response.content);
+                        expect(content).toContain("The aggregation resulted in");
+                    });
+                    it("should reject aggregation queries when a $unionWith branch performs a collection scan", async () => {
+                        const db = integration.mongoClient().db(integration.randomDbName());
+                        await db.collection("aggregate-test-collection").createIndex({ category: 1 });
+                        await db.collection("union-test-collection").insertOne({ category: "B" });
+                        const response = await integration.mcpClient().callTool({
+                            name: "aggregate",
+                            arguments: {
+                                connectionId,
+                                database: integration.randomDbName(),
+                                collection: "aggregate-test-collection",
+                                pipeline: [
+                                    { $match: { category: "A" } },
+                                    {
+                                        $unionWith: {
+                                            coll: "union-test-collection",
+                                            pipeline: [{ $match: { category: "B" } }],
+                                        },
+                                    },
+                                ],
+                            },
+                        });
+                        expect(response.isError).toBe(true);
+                        const content = getResponseContent(response.content);
+                        expect(content).toContain("Index check failed");
+                        expect(content).toContain("collection scan (COLLSCAN)");
+                    });
+                    it("should reject an aggregation $lookup that uses a hash join without an index", async () => {
+                        const db = integration.mongoClient().db(integration.randomDbName());
+                        await db.collection("aggregate-test-collection").createIndex({ category: 1 });
+                        await db.collection("lookup-test-collection").insertOne({ ref: "A" });
+                        const response = await integration.mcpClient().callTool({
+                            name: "aggregate",
+                            arguments: {
+                                connectionId,
+                                database: integration.randomDbName(),
+                                collection: "aggregate-test-collection",
+                                pipeline: [
+                                    { $match: { category: "A" } },
+                                    {
+                                        $lookup: {
+                                            from: "lookup-test-collection",
+                                            localField: "category",
+                                            foreignField: "ref",
+                                            as: "matches",
+                                        },
+                                    },
+                                ],
+                            },
+                        });
+                        expect(response.isError).toBe(true);
+                        const content = getResponseContent(response.content);
+                        expect(content).toContain("Index check failed");
+                        expect(content).toContain("collection scan (COLLSCAN)");
+                    });
+                    it("should reject a $lookup pipeline when explain omits the foreign query plan", async () => {
+                        const db = integration.mongoClient().db(integration.randomDbName());
+                        await db.collection("aggregate-test-collection").createIndex({ category: 1 });
+                        await db.collection("lookup-test-collection").createIndex({ ref: 1 });
+                        await db.collection("lookup-test-collection").insertOne({ ref: "A" });
+                        const response = await integration.mcpClient().callTool({
+                            name: "aggregate",
+                            arguments: {
+                                connectionId,
+                                database: integration.randomDbName(),
+                                collection: "aggregate-test-collection",
+                                pipeline: [
+                                    { $match: { category: "A" } },
+                                    {
+                                        $lookup: {
+                                            from: "lookup-test-collection",
+                                            let: { category: "$category" },
+                                            pipeline: [
+                                                {
+                                                    $match: {
+                                                        $expr: { $eq: ["$ref", "$$category"] },
+                                                    },
+                                                },
+                                            ],
+                                            as: "matches",
+                                        },
+                                    },
+                                ],
+                            },
+                        });
+                        expect(response.isError).toBe(true);
+                        const content = getResponseContent(response.content);
+                        expect(content).toContain("Index check failed");
+                        expect(content).toContain("could not be verified to use an index");
+                        expect(content).toContain('collection access through "$lookup"');
+                        expect(content).not.toContain("collection scan (COLLSCAN)");
                     });
                 });
                 describe("updateMany operations", () => {
