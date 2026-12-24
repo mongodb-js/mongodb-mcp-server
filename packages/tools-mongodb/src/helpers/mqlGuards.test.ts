@@ -166,6 +166,22 @@ describe("mqlGuards", () => {
         });
     });
 
+    describe.each([
+        { guard: assertNoServerSideJS, code: ErrorCodes.ForbiddenServerSideJS, operator: "$function" },
+        { guard: assertNoInternalOperators, code: ErrorCodes.ForbiddenInternalOperator, operator: "$_internalJsEmit" },
+    ])("$guard.name with literal payloads", ({ guard, code, operator }) => {
+        it.each(["$literal", "$const"])("does not inspect the argument of %s", (literal) => {
+            const payload = { [literal]: [{ nested: { [operator]: 1 } }] };
+            expect(() => guard([{ $project: { value: payload } }])).not.toThrow();
+            expect(() => guard({ $expr: { $eq: ["$value", payload] } })).not.toThrow();
+        });
+
+        it.each(["$literal", "$const"])("still inspects the siblings of %s", (literal) => {
+            const pipeline = [{ $project: { a: { [literal]: 1 }, b: { [operator]: {} } } }];
+            expectGuardToThrow(guard, code, pipeline, operator);
+        });
+    });
+
     describe("isWriteStage", () => {
         it("returns true for $out and $merge stages", () => {
             expect(isWriteStage({ $out: "results" })).toBe(true);
