@@ -262,8 +262,9 @@ describe("StreamsManageTool", () => {
                 resumeFromCheckpoint: false,
             });
 
-            expect((result.content[0] as { text: string }).text).toContain("Window state dropped");
+            expect((result.content[0] as { text: string }).text).toContain("Checkpoint dropped");
             expect((result.content[0] as { text: string }).text).toContain("committed offsets");
+            expect((result.content[0] as { text: string }).text).toContain("For other sources, check the Atlas docs");
             expect((result.content[0] as { text: string }).text).not.toContain("from the beginning");
         });
 
@@ -279,10 +280,25 @@ describe("StreamsManageTool", () => {
             });
 
             const text = (result.content[0] as { text: string }).text;
-            expect(text).toContain("Window state dropped");
+            expect(text).toContain("Checkpoint dropped");
             expect(text).toContain("committed offsets");
             expect(text).toContain("starts at the startAtOperationTime timestamp");
             expect(text).not.toContain("current position");
+        });
+
+        it("should report the checkpoint drop when startAtOperationTime is set without resumeFromCheckpoint", async () => {
+            mockApiClient.getStreamProcessor!.mockResolvedValue({ state: "STOPPED", name: "proc1" });
+
+            const result = await exec({
+                ...baseArgs,
+                action: "start-processor",
+                resourceName: "proc1",
+                startAtOperationTime: "2026-01-01T00:00:00Z",
+            });
+
+            const text = (result.content[0] as { text: string }).text;
+            expect(text).toContain("Checkpoint dropped");
+            expect(text).not.toContain("Resuming from last checkpoint");
         });
     });
 
@@ -1291,14 +1307,25 @@ describe("StreamsManageTool", () => {
                 resourceName: "proc1",
                 resumeFromCheckpoint: true,
             });
-            expect(msgTrue).not.toContain("window state will be permanently lost");
+            expect(msgTrue).not.toContain("will be permanently lost");
 
             const msgUnset = confirmMsg({
                 ...baseArgs,
                 action: "start-processor",
                 resourceName: "proc1",
             });
-            expect(msgUnset).not.toContain("window state will be permanently lost");
+            expect(msgUnset).not.toContain("will be permanently lost");
+        });
+
+        it("should include checkpoint loss warning when startAtOperationTime is set without resumeFromCheckpoint", () => {
+            const msg = confirmMsg({
+                ...baseArgs,
+                action: "start-processor",
+                resourceName: "proc1",
+                startAtOperationTime: "2026-01-01T00:00:00Z",
+            });
+            expect(msg).toContain("startAtOperationTime clears the checkpoint");
+            expect(msg).toContain("will be permanently lost");
         });
 
         it("should mention in-flight data for stop-processor", () => {
@@ -1364,6 +1391,12 @@ describe("StreamsManageTool", () => {
             it("should account for startAtOperationTime in the resumeFromCheckpoint description", () => {
                 const desc = description("resumeFromCheckpoint");
                 expect(desc).toContain("or from startAtOperationTime when that is also set");
+            });
+
+            it("should not enumerate source types as exhaustive in the resumeFromCheckpoint description", () => {
+                const desc = description("resumeFromCheckpoint");
+                expect(desc).toContain("Where the source starts depends on its type");
+                expect(desc).toContain("For other sources, check the Atlas docs");
             });
 
             it("should not describe resumeFromCheckpoint=false as starting from the beginning", () => {

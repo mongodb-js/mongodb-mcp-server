@@ -33,11 +33,17 @@ const ProcessorState = z.enum(["STARTED", "STOPPED", "CREATED", "FAILED"]);
 const ConnectionState = z.enum(["PENDING", "READY", "DELETING", "FAILED"]);
 const PeeringState = z.enum(["ACCEPTED", "REJECTED"]);
 
-/** Shown when an action explicitly opts out of checkpoint resume. */
-const checkpointLossWarning = (resumeFromCheckpoint: boolean | undefined): string =>
-    resumeFromCheckpoint === false
-        ? ` WARNING: resumeFromCheckpoint is false — all accumulated window state will be permanently lost.`
-        : "";
+/** Shown when an action will drop checkpointed state. A modify with
+ * resumeFromCheckpoint=false clears the checkpoint; a start with
+ * startAtOperationTime does too (SPM forces the flag to false internally). */
+const checkpointLossWarning = (resumeFromCheckpoint: boolean | undefined, clearsCheckpoint: boolean): string => {
+    if (!clearsCheckpoint) {
+        return "";
+    }
+    const reason =
+        resumeFromCheckpoint === false ? "resumeFromCheckpoint is false" : "startAtOperationTime clears the checkpoint";
+    return ` WARNING: ${reason} — checkpointed source position and all accumulated window state will be permanently lost.`;
+};
 
 const ManageOutputSchema = z.object({
     processorState: ProcessorState.optional().describe("Processor state after a lifecycle action"),
@@ -87,9 +93,10 @@ const StreamsManageArgsShape = {
         .optional()
         .describe(
             "Resume from last checkpoint. Default: true. " +
-                "Set false to drop accumulated window state: a Kafka source then resumes from its consumer group's " +
-                "committed offsets if any; a change stream starts from its current position, " +
-                "or from startAtOperationTime when that is also set. " +
+                "Set false to discard checkpointed source position and window state; only summary stats are kept. " +
+                "Where the source starts depends on its type: for example, a Kafka source resumes from its consumer " +
+                "group's committed offsets if any, and a change stream starts from its current position " +
+                "(or from startAtOperationTime when that is also set). For other sources, check the Atlas docs. " +
                 "modify-processor accepts this field: it must be false when changing the $source stage, " +
                 "changing a window's type or interval, or removing a window."
         ),
@@ -197,7 +204,7 @@ export class StreamsManageTool extends StreamsToolBase {
                 return (
                     `You are about to start processor '${name}' in workspace '${args.workspaceName}'. ` +
                     `Starting a processor will begin billing for stream processing usage based on the workspace tier.` +
-                    `${checkpointLossWarning(args.resumeFromCheckpoint)} Proceed?`
+                    `${checkpointLossWarning(args.resumeFromCheckpoint, args.resumeFromCheckpoint === false || args.startAtOperationTime !== undefined)} Proceed?`
                 );
             }
             case "stop-processor": {
@@ -206,7 +213,7 @@ export class StreamsManageTool extends StreamsToolBase {
             }
             case "modify-processor": {
                 const name = this.requireResourceName(args.resourceName, "modify-processor");
-                return `You are about to modify processor '${name}' in workspace '${args.workspaceName}'. This may affect pipeline behavior.${checkpointLossWarning(args.resumeFromCheckpoint)} Proceed?`;
+                return `You are about to modify processor '${name}' in workspace '${args.workspaceName}'. This may affect pipeline behavior.${checkpointLossWarning(args.resumeFromCheckpoint, args.resumeFromCheckpoint === false)} Proceed?`;
             }
             case "update-workspace":
                 return `You are about to update workspace '${args.workspaceName}'. Proceed?`;
@@ -341,10 +348,15 @@ export class StreamsManageTool extends StreamsToolBase {
         }
 
         const checkpointNote =
-            args.resumeFromCheckpoint === false
-                ? args.startAtOperationTime !== undefined
-                    ? " Window state dropped: a Kafka source resumes from its consumer group's committed offsets if any; a change stream starts at the startAtOperationTime timestamp."
-                    : " Window state dropped: a Kafka source resumes from its consumer group's committed offsets if any; a change stream starts from its current position."
+            args.resumeFromCheckpoint === false || args.startAtOperationTime !== undefined
+                ? " Checkpoint dropped: source position and window state are discarded; only summary stats are kept. " +
+                  "Where the source restarts depends on its type. For example, a Kafka source resumes from its " +
+                  "consumer group's committed offsets if any; " +
+                  (args.startAtOperationTime !== undefined
+                      ? "a change stream starts at the startAtOperationTime timestamp: events before it are skipped, " +
+                        "and events after it may be processed again."
+                      : "a change stream starts from its current position and can miss events that arrived while stopped.") +
+                  " For other sources, check the Atlas docs."
                 : " Resuming from last checkpoint.";
 
         return {
