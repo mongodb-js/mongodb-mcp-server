@@ -138,6 +138,40 @@ describe("StreamsBuildTool", () => {
             );
         });
 
+        it("should pass maxTierSize through to the create body when set", async () => {
+            await exec({
+                ...baseArgs,
+                resource: "workspace",
+                cloudProvider: "AWS",
+                region: "VIRGINIA_USA",
+                tier: "SP10",
+                maxTierSize: "SP30",
+            });
+
+            expect(mockApiClient.withStreamSampleConnections).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    body: expect.objectContaining({
+                        streamConfig: { tier: "SP10", maxTierSize: "SP30" },
+                    }),
+                }),
+                expect.anything()
+            );
+        });
+
+        it("should reject a maxTierSize below the tier with an actionable error", async () => {
+            await expect(
+                exec({
+                    ...baseArgs,
+                    resource: "workspace",
+                    cloudProvider: "AWS",
+                    region: "VIRGINIA_USA",
+                    tier: "SP30",
+                    maxTierSize: "SP10",
+                })
+            ).rejects.toThrow("tier 'SP30' exceeds maxTierSize 'SP10'");
+            expect(mockApiClient.withStreamSampleConnections).not.toHaveBeenCalled();
+        });
+
         it("should skip sample data when includeSampleData is false", async () => {
             await exec({
                 ...baseArgs,

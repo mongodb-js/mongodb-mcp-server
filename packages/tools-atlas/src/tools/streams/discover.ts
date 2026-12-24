@@ -521,8 +521,10 @@ export class StreamsDiscoverTool extends StreamsToolBase {
             region: w.dataProcessRegion
                 ? `${w.dataProcessRegion.cloudProvider}/${w.dataProcessRegion.region}`
                 : "unknown",
+            // tier is always set by the API, so "unknown" means the lookup
+            // failed; maxTierSize is optional and "none set" is a normal state.
             tier: w.streamConfig?.tier ?? "unknown",
-            maxTier: w.streamConfig?.maxTierSize ?? "unknown",
+            maxTier: w.streamConfig?.maxTierSize ?? "none set",
         }));
         const workspaces = format === "concise" ? conciseWorkspaces : data.results;
 
@@ -567,7 +569,7 @@ export class StreamsDiscoverTool extends StreamsToolBase {
                 ? `${data.dataProcessRegion.cloudProvider}/${data.dataProcessRegion.region}`
                 : "unknown",
             tier: data.streamConfig?.tier ?? "unknown",
-            maxTier: data.streamConfig?.maxTierSize ?? "unknown",
+            maxTier: data.streamConfig?.maxTierSize ?? "none set",
             connectionCount: data.connections?.length ?? 0,
         };
         // The detailed form carries the raw workspace object (with embedded
