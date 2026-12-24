@@ -32,6 +32,7 @@ import {
     TestToolWithoutStructuredContent,
     ErrorTool,
     ConfirmingTool,
+    ThrowingTelemetryMetadataTool,
     type TestServer,
 } from "./mocks/tools.js";
 import { Keychain, ConfirmationDeclinedError, LogId } from "@mongodb-js/mcp-core";
@@ -347,6 +348,35 @@ describe("ToolBase", () => {
 
             expect(event.properties.result).to.equal("success");
             expect(event.properties).toHaveProperty("test_param2", "three");
+        });
+    });
+
+    describe("telemetry when resolving metadata fails", () => {
+        it("still emits the tool event with the built-in properties", async () => {
+            const warningLog = vi.spyOn(mockLogger, "warning");
+            const tool = new ThrowingTelemetryMetadataTool({ server: mockServer });
+            tool.register();
+
+            const result = await tool.invoke({}, { request: { signal: new AbortController().signal } });
+            expect(result.isError).toBe(true);
+
+            await vi.waitFor(() =>
+                expect((mockAtlasTelemetry.emitEvents as Mock).mock.calls.length).toBeGreaterThan(0)
+            );
+
+            const event = ((mockAtlasTelemetry.emitEvents as Mock).mock.lastCall?.[0] as ToolEvent[])[0];
+            expectDefined(event);
+            expect(event.properties.command).toBe("throwing-telemetry-metadata-tool");
+            expect(event.properties.result).toBe("failure");
+            expect(event.properties.telemetry_metadata_error).toBe("true");
+
+            expect(warningLog).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    id: LogId.telemetryMetadataError,
+                    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+                    message: expect.stringContaining("Error resolving telemetry metadata"),
+                })
+            );
         });
     });
 
