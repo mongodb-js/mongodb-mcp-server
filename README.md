@@ -329,7 +329,7 @@ For custom HTTP clients and hosts, see the library guide's [HTTP compatibility r
 
 - `aggregate` - Run an aggregation against a MongoDB collection
 - `aggregate-db` - Run an aggregation against a MongoDB database
-- `collection-indexes` - Describe the indexes for a collection
+- `collection-indexes` - Describe the indexes for a collection or view
 - `collection-schema` - Describe the schema for a collection
 - `collection-storage-size` - Gets the size of the collection
 - `connect` - Connect to a MongoDB instance
@@ -346,7 +346,7 @@ For custom HTTP clients and hosts, see the library guide's [HTTP compatibility r
 - `export` - Export a query or aggregation results in the specified EJSON format.
 - `find` - Run a find query against a MongoDB collection
 - `insert-many` - Insert an array of documents into a MongoDB collection. If the list of documents is above com.mongodb/maxRequestPayloadBytes, consider inserting them in batches.
-- `list-collections` - List all collections for a given database
+- `list-collections` - List all collections and views for a given database
 - `list-connections` - List the active MongoDB connections and their connectionIds. Use this to find a connectionId established earlier.
 - `list-databases` - List all databases for a MongoDB connection
 - `mongodb-logs` - Returns the most recent in-memory log entries (up to ~1024) of the mongod this connection is talking to, using getLog. Has no history or filtering. For dedicated Atlas clusters, use atlas-get-cluster-logs to search older logs, filter by severity/component/text, or read a specific node.

@@ -28,10 +28,12 @@ describeWithMongoDB({
             expect(getResponseContent(response.content)).toEqual(
                 `Collection "before" renamed to "after" in database "${integration.randomDbName()}".`
             );
+            // The shape rename-collection had, not update-collection's.
             expect(response.structuredContent).toEqual({
                 database: integration.randomDbName(),
-                collection: "before",
-                update: { type: "rename", newName: "after", renamed: true },
+                oldCollection: "before",
+                newCollection: "after",
+                renamed: true,
             });
             const names = (
                 await integration.mongoClient().db(integration.randomDbName()).listCollections().toArray()
@@ -58,6 +60,34 @@ describeWithMongoDB({
 
             expect(response.isError).toBeFalsy();
             expect(await db.collection("after").find().toArray()).toEqual([expect.objectContaining({ v: 1 })]);
+        });
+
+        it.each([
+            ["the source is missing", "missing", "other", false],
+            ["the target exists", "before", "after", false],
+            ["the connection is unknown", "before", "other", true],
+        ])("reports renamed: false when %s", async (_name, collection, newName, unknownConnection) => {
+            const db = integration.mongoClient().db(integration.randomDbName());
+            await db.collection("before").insertOne({ v: 1 });
+            await db.collection("after").insertOne({ v: 2 });
+            const connectionId = await integration.connectMcpClient();
+            const response = await integration.mcpClient().callTool({
+                name: "rename-collection",
+                arguments: {
+                    connectionId: unknownConnection ? "unknown" : connectionId,
+                    database: integration.randomDbName(),
+                    collection,
+                    newName,
+                },
+            });
+
+            expect(response.isError).toBe(true);
+            expect(response.structuredContent).toEqual({
+                database: integration.randomDbName(),
+                oldCollection: collection,
+                newCollection: newName,
+                renamed: false,
+            });
         });
     },
 });

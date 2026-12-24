@@ -14,6 +14,7 @@ import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import type { AtlasTelemetry } from "@mongodb-js/mcp-atlas-telemetry";
 import type { IMetrics, DefaultMetricDefinitions } from "@mongodb-js/mcp-types";
 import type { AnyToolBase } from "@mongodb-js/mcp-core";
+import type { CallToolResult } from "@mongodb-js/mcp-types";
 import { CliServer, type ToolRegistry } from "./cliServer.js";
 import { validateAppConfig } from "./createServerServices.js";
 import { UserConfigSchema, type UserConfig } from "./config/userConfig.js";
@@ -168,6 +169,62 @@ describe("CliServer deprecated tools", () => {
                 update: [{ type: "rename", newName: "b" }],
             },
         ]);
+    });
+
+    /** Calls rename-collection when the fake update-collection tool returns `replacementResult`. */
+    async function callRedirected(replacementResult: CallToolResult): Promise<CallToolResult | undefined> {
+        const { apiClient } = makeApiClient();
+        const server = makeServer(makeConfig(), apiClient);
+        const { mcpServer } = server as unknown as { mcpServer: McpServer };
+        mcpServer.registerTool("update-collection", { inputSchema: z.object({}).loose() }, () =>
+            Promise.resolve(replacementResult)
+        );
+        await server.register();
+        server.tools.push({
+            name: "update-collection",
+            normalizeRawArgs: (a: unknown) => a,
+            isEnabled: () => true,
+        } as unknown as AnyToolBase);
+        const handlers = mcpServer.server["_requestHandlers"] as Map<
+            string,
+            (request: unknown, ctx: unknown) => Promise<CallToolResult>
+        >;
+
+        return handlers.get("tools/call")?.(
+            { method: "tools/call", params: { name: "rename-collection", arguments: renameArgs } },
+            { mcpReq: { requestState: () => undefined } }
+        );
+    }
+
+    it.each([
+        ["a successful", false],
+        ["a failed", true],
+    ])("returns the rename-collection output shape for %s redirected call", async (_name, failed) => {
+        const result = await callRedirected({
+            content: [{ type: "text", text: "text" }],
+            isError: failed,
+            structuredContent: {
+                database: "db",
+                collection: "a",
+                update: { type: "rename", newName: "b", renamed: !failed },
+            },
+        });
+
+        expect(result?.isError).toBe(failed);
+        expect(result?.structuredContent).toEqual({
+            database: "db",
+            oldCollection: "a",
+            newCollection: "b",
+            renamed: !failed,
+        });
+    });
+
+    it("passes a result without structured content through unchanged", async () => {
+        const replacementResult: CallToolResult = { content: [{ type: "text", text: "declined" }], isError: true };
+
+        const result = await callRedirected(replacementResult);
+
+        expect(result).toEqual(replacementResult);
     });
 
     it("passes dropTarget on", async () => {

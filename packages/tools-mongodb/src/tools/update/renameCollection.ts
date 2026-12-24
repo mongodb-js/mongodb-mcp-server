@@ -9,7 +9,7 @@ import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { ErrorCodes, MongoDBError } from "../../common/errors.js";
 import type { DeprecatedToolRedirect } from "../deprecatedTools.js";
-import { UpdateCollectionTool } from "./updateCollection.js";
+import { UpdateCollectionTool, type UpdateCollectionOutput } from "./updateCollection.js";
 
 const RenameCollectionOutputSchema = {
     database: z.string(),
@@ -40,6 +40,23 @@ export class RenameCollectionTool extends MongoDBToolBase {
             // update-collection defaults an undefined dropTarget to false.
             update: [{ type: "rename", newName, dropTarget }],
         }),
+        mapResult: (result) => {
+            // Without structured content (e.g. a declined confirmation) there is nothing to convert.
+            if (!result.structuredContent) {
+                return result;
+            }
+            const { database, collection, update } = result.structuredContent as UpdateCollectionOutput;
+            if (update?.type !== "rename") {
+                return result;
+            }
+            const structuredContent: RenameCollectionOutput = {
+                database,
+                oldCollection: collection,
+                newCollection: update.newName,
+                renamed: update.renamed,
+            };
+            return { ...result, structuredContent };
+        },
     };
     public title = "Rename Collection";
     public description = "Renames a collection in a MongoDB database";

@@ -51,11 +51,7 @@ const UpdateCollectionArgsShapeVariants = connectionScopedArgsShape({
         z.object({
             type: z.literal("rename"),
             newName: z.string().describe("The new name for the collection"),
-            dropTarget: z
-                .boolean()
-                .optional()
-                .default(false)
-                .describe("If true, drops the target collection if it exists"),
+            dropTarget: z.boolean().default(false).describe("If true, drops the target collection if it exists"),
         }),
         z.object({
             type: z.literal("view"),
@@ -199,12 +195,14 @@ export class UpdateCollectionTool extends MongoDBToolBase {
     }
 
     protected override async handleError(error: unknown, args: Args): Promise<CallToolResult> {
+        const update = args.update[0];
+        // For view changes MongoDB's own error is returned.
+        if (update?.type !== "rename") {
+            return super.handleError(error, args);
+        }
+
         const codeName = error instanceof Error ? (error as { codeName?: string }).codeName : undefined;
-        // These replacements are for renames only. For view changes MongoDB's own error is returned.
         const text = ((): string | undefined => {
-            if (args.update[0]?.type !== "rename") {
-                return undefined;
-            }
             switch (codeName) {
                 case "NamespaceNotFound":
                     return `Cannot update "${args.collection}" because it doesn't exist in database "${args.database}".`;
@@ -214,11 +212,17 @@ export class UpdateCollectionTool extends MongoDBToolBase {
                     return undefined;
             }
         })();
-        if (text) {
-            return { content: [{ type: "text", text }], isError: true };
-        }
-        // MongoDB's own message, e.g. "View cycle detected: ...", is passed through as is.
-        return super.handleError(error, args);
+        const result: CallToolResult = text
+            ? { content: [{ type: "text", text }], isError: true }
+            : // MongoDB's own message is passed through as is.
+              await super.handleError(error, args);
+
+        const structuredContent: UpdateCollectionOutput = {
+            database: args.database,
+            collection: args.collection,
+            update: { type: "rename", newName: update.newName, renamed: false },
+        };
+        return { ...result, structuredContent };
     }
 
     protected override async resolveTelemetryMetadata(

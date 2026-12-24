@@ -211,15 +211,15 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
         return this.exportsRegistry;
     }
 
-    /** The replacement for a removed tool, if it is deprecated and its replacement is registered and enabled. */
+    /** The replacement for a deprecated tool, if its replacement is registered and enabled. */
     private deprecatedToolRedirect(
         name: string
-    ): { tool: AnyToolBase; mapArguments: DeprecatedToolRedirect["mapArguments"] } | undefined {
+    ): ({ tool: AnyToolBase } & Pick<DeprecatedToolRedirect, "mapArguments" | "mapResult">) | undefined {
         const redirect = DeprecatedMongoDBTools[name];
         if (!redirect) return undefined;
-        const { replacement, mapArguments } = redirect;
+        const { replacement, mapArguments, mapResult } = redirect;
         const tool = this.tools.find((t) => t.name === replacement && t.isEnabled());
-        return tool ? { tool, mapArguments } : undefined;
+        return tool ? { tool, mapArguments, mapResult } : undefined;
     }
 
     async connect(transport: Transport): Promise<void> {
@@ -280,20 +280,23 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
             const args = request.params.arguments ?? {};
             let tool = this.tools.find((t) => t.name === request.params.name);
             let toolArgs: Record<string, unknown> = args;
+            let mapResult: DeprecatedToolRedirect["mapResult"];
 
             if (!tool) {
-                // A removed tool is quietly redirected to its replacement, when that is available.
+                // A deprecated tool is quietly redirected to its replacement, when that is available.
                 const redirect = this.deprecatedToolRedirect(request.params.name);
                 if (redirect) {
                     tool = redirect.tool;
                     toolArgs = redirect.mapArguments(args);
+                    mapResult = redirect.mapResult;
                     request.params.name = tool.name;
                 }
             }
 
             request.params.arguments = tool ? tool.normalizeRawArgs(toolArgs) : toolArgs;
 
-            return existingHandler(request, ctx);
+            const result = existingHandler(request, ctx);
+            return mapResult ? result.then(mapResult) : result;
         });
 
         this.mcpServer.server.setRequestHandler("resources/subscribe", ({ params }) => {

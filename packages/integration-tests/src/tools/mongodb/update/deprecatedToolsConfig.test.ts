@@ -113,6 +113,7 @@ describe("rename-collection named in the config", () => {
                         expect(mockElicitInput.mock).toHaveBeenCalledTimes(1);
                         expect(response.isError).toBeTruthy();
                         expect(getResponseContent(response.content)).toContain("User did not confirm");
+                        expect(response.structuredContent).toBeUndefined();
                         const names = await collectionNames(integration);
                         expect(names).toContain("before");
                         expect(names).not.toContain("after");

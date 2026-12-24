@@ -33,7 +33,7 @@ describe("deprecated tool classes", () => {
 });
 
 describe("migrateDeprecatedToolNames", () => {
-    it("keeps a removed tool name and adds its replacement right after it", () => {
+    it("keeps a deprecated tool name and adds its replacement right after it", () => {
         expect(migrateDeprecatedToolNames(["find", "rename-collection"])).toEqual([
             "find",
             "rename-collection",

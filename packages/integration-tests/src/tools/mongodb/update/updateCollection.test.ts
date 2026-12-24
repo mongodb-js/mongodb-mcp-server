@@ -155,6 +155,11 @@ describeWithMongoDB({
                 expect(content).toEqual(
                     `Cannot rename the requested collection because the target collection already exists. If you want to overwrite it, set the "dropTarget" argument to true.`
                 );
+                expect(response.structuredContent).toEqual({
+                    database: integration.randomDbName(),
+                    collection: "before",
+                    update: { type: "rename", newName: "after", renamed: false },
+                });
                 // Ensure no data was lost
                 const docsInBefore = await integration
                     .mongoClient()

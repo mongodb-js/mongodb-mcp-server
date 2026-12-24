@@ -28,7 +28,7 @@ describeWithMongoDB({
         validateToolMetadata({
             integration,
             name: "collection-indexes",
-            description: "Describe the indexes for a collection",
+            description: "Describe the indexes for a collection or view",
             operationType: "metadata",
             parameters: databaseCollectionParameters,
         });

@@ -16,7 +16,7 @@ describeWithMongoDB({
         validateToolMetadata({
             integration,
             name: "list-collections",
-            description: "List all collections for a given database",
+            description: "List all collections and views for a given database",
             operationType: "metadata",
             parameters: databaseParameters,
         });
