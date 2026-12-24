@@ -33,6 +33,18 @@ const ProcessorState = z.enum(["STARTED", "STOPPED", "CREATED", "FAILED"]);
 const ConnectionState = z.enum(["PENDING", "READY", "DELETING", "FAILED"]);
 const PeeringState = z.enum(["ACCEPTED", "REJECTED"]);
 
+/** Shown when an action will drop checkpointed state. A modify with
+ * resumeFromCheckpoint=false clears the checkpoint; a start with
+ * startAtOperationTime does too (SPM forces the flag to false internally). */
+const checkpointLossWarning = (resumeFromCheckpoint: boolean | undefined, clearsCheckpoint: boolean): string => {
+    if (!clearsCheckpoint) {
+        return "";
+    }
+    const reason =
+        resumeFromCheckpoint === false ? "resumeFromCheckpoint is false" : "startAtOperationTime clears the checkpoint";
+    return ` WARNING: ${reason} — checkpointed source position and all accumulated window state will be permanently lost.`;
+};
+
 const ManageOutputSchema = z.object({
     processorState: ProcessorState.optional().describe("Processor state after a lifecycle action"),
     connectionState: ConnectionState.optional().describe("Connection state after an update"),
@@ -80,8 +92,13 @@ const StreamsManageArgsShape = {
         .boolean()
         .optional()
         .describe(
-            "Resume from last checkpoint on start. Default: true. " +
-                "Set false to reprocess from beginning (drops accumulated window state). Only for 'start-processor'."
+            "Resume from last checkpoint. Default: true. " +
+                "Set false to discard checkpointed source position and window state; only summary stats are kept. " +
+                "Where the source starts depends on its type: for example, a Kafka source resumes from its consumer " +
+                "group's committed offsets if any, and a change stream starts from its current position " +
+                "(or from startAtOperationTime when that is also set). For other sources, check the Atlas docs. " +
+                "modify-processor accepts this field: it must be false when changing the $source stage, " +
+                "changing a window's type or interval, or removing a window."
         ),
     startAtOperationTime: z
         .string()
@@ -93,7 +110,8 @@ const StreamsManageArgsShape = {
         "New pipeline stages as an array of objects, e.g. " +
             "[{$source: {connectionName: 'src'}}, {$match: {status: 'active'}}, {$merge: {into: {connectionName: 'dest', db: 'db', coll: 'coll'}}}]. " +
             "Only for 'modify-processor'. Processor must be stopped first. " +
-            "If changing a window stage interval, the processor must be restarted with resumeFromCheckpoint=false."
+            "Pass resumeFromCheckpoint=false on this modify when changing the $source stage, " +
+            "changing a window's type or interval, or removing a window."
     ),
     dlq: z
         .object({
@@ -183,13 +201,10 @@ export class StreamsManageTool extends StreamsToolBase {
         switch (args.action) {
             case "start-processor": {
                 const name = this.requireResourceName(args.resourceName, "start-processor");
-                const checkpointWarning =
-                    args.resumeFromCheckpoint === false
-                        ? ` WARNING: resumeFromCheckpoint is false — all accumulated window state will be permanently lost.`
-                        : "";
                 return (
                     `You are about to start processor '${name}' in workspace '${args.workspaceName}'. ` +
-                    `Starting a processor will begin billing for stream processing usage based on the workspace tier.${checkpointWarning} Proceed?`
+                    `Starting a processor will begin billing for stream processing usage based on the workspace tier.` +
+                    `${checkpointLossWarning(args.resumeFromCheckpoint, args.resumeFromCheckpoint === false || args.startAtOperationTime !== undefined)} Proceed?`
                 );
             }
             case "stop-processor": {
@@ -198,7 +213,7 @@ export class StreamsManageTool extends StreamsToolBase {
             }
             case "modify-processor": {
                 const name = this.requireResourceName(args.resourceName, "modify-processor");
-                return `You are about to modify processor '${name}' in workspace '${args.workspaceName}'. This may affect pipeline behavior. Proceed?`;
+                return `You are about to modify processor '${name}' in workspace '${args.workspaceName}'. This may affect pipeline behavior.${checkpointLossWarning(args.resumeFromCheckpoint, args.resumeFromCheckpoint === false)} Proceed?`;
             }
             case "update-workspace":
                 return `You are about to update workspace '${args.workspaceName}'. Proceed?`;
@@ -333,8 +348,15 @@ export class StreamsManageTool extends StreamsToolBase {
         }
 
         const checkpointNote =
-            args.resumeFromCheckpoint === false
-                ? " Starting from the beginning (no checkpoint resume)."
+            args.resumeFromCheckpoint === false || args.startAtOperationTime !== undefined
+                ? " Checkpoint dropped: source position and window state are discarded; only summary stats are kept. " +
+                  "Where the source restarts depends on its type. For example, a Kafka source resumes from its " +
+                  "consumer group's committed offsets if any; " +
+                  (args.startAtOperationTime !== undefined
+                      ? "a change stream starts at the startAtOperationTime timestamp: events before it are skipped, " +
+                        "and events after it may be processed again."
+                      : "a change stream starts from its current position and can miss events that arrived while stopped.") +
+                  " For other sources, check the Atlas docs."
                 : " Resuming from last checkpoint.";
 
         return {
@@ -434,7 +456,7 @@ export class StreamsManageTool extends StreamsToolBase {
         if (args.pipeline) body.pipeline = args.pipeline;
         if (args.newName) body.name = args.newName;
         if (args.tier) body.tier = args.tier;
-        const options = {
+        const options: Record<string, unknown> = {
             ...(args.dlq !== undefined && { dlq: args.dlq }),
             ...(args.autoscaling !== undefined && { autoscaling: args.autoscaling }),
         };
@@ -450,6 +472,14 @@ export class StreamsManageTool extends StreamsToolBase {
                 ],
                 isError: true,
             };
+        }
+
+        // resumeFromCheckpoint accompanies a change; on its own it modifies
+        // nothing, so it rides along only after the "at least one change"
+        // check above — including when it is false, which Atlas requires for
+        // $source and window-interval changes.
+        if (args.resumeFromCheckpoint !== undefined) {
+            body.options = { ...options, resumeFromCheckpoint: args.resumeFromCheckpoint };
         }
 
         const updated = await this.server.apiClient.updateStreamProcessor(
