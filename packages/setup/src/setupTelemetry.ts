@@ -127,7 +127,6 @@ export class SetupTelemetry {
         const now = Date.now();
         const event: TelemetrySetupEvent = {
             timestamp: new Date(now).toISOString(),
-            source: "mdbmcp",
             properties: {
                 component: "setup",
                 category: "setup",

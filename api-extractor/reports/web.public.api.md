@@ -722,7 +722,7 @@ export class Telemetry implements ITelemetry {
     protected detectContainerEnv(): Promise<boolean>;
     // (undocumented)
     protected readonly deviceId: IDeviceId;
-    emitEvents(events: TelemetryBaseEvent[]): void;
+    emitEvents(events: TelemetryBaseEventInput[]): void;
     // (undocumented)
     protected readonly enabled: boolean;
     // (undocumented)
@@ -738,10 +738,14 @@ export class Telemetry implements ITelemetry {
     // (undocumented)
     setup(): Promise<void>;
     setupPromise: Promise<[string, boolean]> | undefined;
+    protected readonly source: string;
 }
 
 // @public (undocumented)
 export type TelemetryBaseEvent = TelemetryEvent<unknown>;
+
+// @public
+export type TelemetryBaseEventInput = TelemetryEventInput<unknown>;
 
 // @public (undocumented)
 export type TelemetryBoolSet = "true" | "false";
@@ -779,12 +783,13 @@ export type TelemetryConfig = {
     enabled: boolean;
     serverMetadata: ServerMetadata;
     eventCache?: EventCache<TelemetryEvent<TelemetryCommonProperties>>;
+    source?: string;
 };
 
 // @public (undocumented)
 export type TelemetryEvent<T> = {
     timestamp: string;
-    source: "mdbmcp";
+    source: string;
     properties: T & {
         component: string;
         duration_ms: number;
@@ -792,6 +797,9 @@ export type TelemetryEvent<T> = {
         category: string;
     } & Record<string, string | number | string[]>;
 };
+
+// @public
+export type TelemetryEventInput<T> = Omit<TelemetryEvent<T>, "source">;
 
 // @public (undocumented)
 export type TelemetryEvents = {

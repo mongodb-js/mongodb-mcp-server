@@ -96,7 +96,6 @@ describe("Telemetry in browser environment", () => {
         telemetry.emitEvents([
             {
                 timestamp: new Date().toISOString(),
-                source: "mdbmcp",
                 properties: {
                     component: "browser-test",
                     duration_ms: 0,

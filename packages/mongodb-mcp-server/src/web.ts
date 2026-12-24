@@ -72,7 +72,9 @@ export type {
     TelemetryEvents,
     TelemetryConfig,
     TelemetryEvent,
+    TelemetryEventInput,
     TelemetryBaseEvent,
+    TelemetryBaseEventInput,
 } from "@mongodb-js/mcp-atlas-telemetry";
 export { getRandomUUID } from "@mongodb-js/mcp-core";
 export type { AuthProvider } from "@mongodb-js/mcp-atlas-api-client";
