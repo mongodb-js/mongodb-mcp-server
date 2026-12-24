@@ -896,6 +896,47 @@ describeAccuracyTests(
             mockedTools,
         },
         {
+            // Verifies the cluster $source db/coll optionality in the pipeline
+            // description: "copy every collection in this database" means a $source
+            // with db and no coll (whole-database watch), not one processor per collection.
+            prompt:
+                `Deploy a processor named 'db-copy' in workspace '${workspaceName}' that copies every collection ` +
+                `in the 'sales' database from the Atlas cluster connection 'mycluster' and writes them to ` +
+                `the 'backup' database on the same cluster`,
+            systemPrompt: projectContext,
+            expectedToolCalls: [
+                ...optionalWorkspaceDiscovery,
+                {
+                    toolName: "atlas-streams-build",
+                    parameters: {
+                        ...optionalProcessorParams,
+                        projectId,
+                        resource: "processor",
+                        workspaceName,
+                        processorName: "db-copy",
+                        pipeline: Matcher.anyValue,
+                    },
+                },
+            ],
+            mockedTools,
+            customScorer: (baselineScore: number, actualToolCalls: LLMToolCall[]): number => {
+                const builds = actualToolCalls.filter(
+                    (call) => call.toolName === "atlas-streams-build" && call.parameters.resource === "processor"
+                );
+                if (builds.length !== 1) {
+                    return 0;
+                }
+                const stages = builds[0]?.parameters.pipeline as Array<Record<string, unknown>> | undefined;
+                if (!Array.isArray(stages) || stages.length === 0) {
+                    return 0;
+                }
+                const source = stages[0]?.["$source"] as Record<string, unknown> | undefined;
+                return source && source.connectionName === "mycluster" && source.db === "sales" && !("coll" in source)
+                    ? baselineScore
+                    : 0;
+            },
+        },
+        {
             prompt: "Create a streams workspace 'eu-analytics' on Azure in West Europe",
             systemPrompt: projectContext,
             expectedToolCalls: [

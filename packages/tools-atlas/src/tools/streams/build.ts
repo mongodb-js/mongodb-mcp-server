@@ -322,7 +322,7 @@ const StreamsBuildArgsShape = {
             "By default $https.onError is 'dlq', which requires a DLQ (see dlq parameter). Set {$https: {connectionName, onError: 'ignore'}} to skip DLQ. " +
             "For Kafka $emit with Schema Registry: {$emit: {connectionName, topic, schemaRegistry: {connectionName: '<sr-connection>', valueSchema: {type: 'avro', schema: {<avro-schema>}, options: {subjectNameStrategy: 'TopicNameStrategy', autoRegisterSchemas: true}}}}}. " +
             "Note: valueSchema.type must be lowercase 'avro'. valueSchema.schema (Avro schema definition) is always required even with autoRegisterSchemas. " +
-            "Kafka/Kinesis $source must include a 'topic'/'stream' field. Cluster $source must include db and coll: {$source: {connectionName, db, coll}}. " +
+            "Kafka/Kinesis $source must include a 'topic'/'stream' field. Cluster $source takes db and coll: {$source: {connectionName, db, coll}}. Omit coll to watch the whole database, or omit both to watch the whole cluster. " +
             "$$NOW and $$CURRENT are not available in streaming request. " +
             "Connections referenced in $source/$merge/$emit/$iceberg/$https/$externalFunction must already exist in the workspace."
     ),

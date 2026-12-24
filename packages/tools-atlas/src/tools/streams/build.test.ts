@@ -2990,4 +2990,13 @@ describe("StreamsBuildTool", () => {
             expect(text).not.toContain("$$ROOT");
         });
     });
+
+    describe("description accuracy guards", () => {
+        it("says a cluster $source can omit coll or both db and coll", () => {
+            const pipelineDescription = tool.argsShape()["pipeline"].description ?? "";
+            expect(pipelineDescription).not.toContain("must include db and coll");
+            expect(pipelineDescription).toContain("Omit coll to watch the whole database");
+            expect(pipelineDescription).toContain("omit both to watch the whole cluster");
+        });
+    });
 });
