@@ -31,16 +31,14 @@ export type ToolEventExpectation = {
     deviceId: string;
     /** Property keys this tool event adds beyond {@link TOOL_EVENT_KEYS}. */
     extraKeys?: string[];
-    /** The expected `source` of the event. Defaults to `"mdbmcp"`. */
-    source?: string;
 };
 
 /** Asserts the full envelope and common-property shape of a tool telemetry event. */
 export function expectToolEvent(event: ReceivedTelemetryEvent, expected: ToolEventExpectation): void {
-    const { command, result, deviceId, extraKeys = [], source = "mdbmcp" } = expected;
+    const { command, result, deviceId, extraKeys = [] } = expected;
 
     expect(Object.keys(event).sort()).toEqual(["properties", "source", "timestamp"]);
-    expect(event.source).toBe(source);
+    expect(event.source).toBe("mdbmcp");
     expect(new Date(event.timestamp).toISOString()).toBe(event.timestamp);
 
     expect(event.properties).toMatchObject({

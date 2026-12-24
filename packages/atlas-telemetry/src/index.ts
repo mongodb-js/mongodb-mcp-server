@@ -1,5 +1,6 @@
 export {
     AtlasTelemetry,
+    DEFAULT_TELEMETRY_SOURCE,
     nextBackoffMs,
     BATCH_SIZE,
     SEND_INTERVAL_MS,
@@ -12,9 +13,11 @@ export { Timer } from "./timer.js";
 export { detectContainerEnv } from "./containerEnv.js";
 export type {
     TelemetryBaseEvent,
+    TelemetryBaseEventInput,
     TelemetryCommonProperties,
     TelemetryCommonStaticProperties,
     TelemetryEvent,
+    TelemetryEventInput,
     TelemetryResult,
     TelemetryBoolSet,
     TelemetryServerCommand,

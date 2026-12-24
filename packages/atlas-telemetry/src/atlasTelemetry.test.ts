@@ -6,6 +6,7 @@ import {
 } from "@mongodb-js/mcp-atlas-api-client";
 import {
     AtlasTelemetry,
+    DEFAULT_TELEMETRY_SOURCE,
     nextBackoffMs,
     BATCH_SIZE,
     SEND_INTERVAL_MS,
@@ -13,7 +14,13 @@ import {
     MAX_BACKOFF_MS,
     type TelemetryConfig,
 } from "./atlasTelemetry.js";
-import type { TelemetryBaseEvent, TelemetryCommonProperties, TelemetryEvent, TelemetryResult } from "./types.js";
+import type {
+    TelemetryBaseEvent,
+    TelemetryBaseEventInput,
+    TelemetryCommonProperties,
+    TelemetryEvent,
+    TelemetryResult,
+} from "./types.js";
 import { EventCache } from "./eventCache.js";
 import { afterAll, afterEach, beforeEach, describe, it, vi, expect } from "vitest";
 
@@ -160,7 +167,7 @@ describe("AtlasTelemetry", () => {
      * Emits events and advances fake timers to trigger the send timer.
      * Returns once the telemetry emits an outcome event.
      */
-    async function emitEventsForTest(events: TelemetryBaseEvent[]): Promise<void> {
+    async function emitEventsForTest(events: TelemetryBaseEventInput[]): Promise<void> {
         const eventFired = new Promise<void>((resolve) => {
             telemetry.events.once("events-emitted", resolve);
             telemetry.events.once("events-send-failed", resolve);
@@ -469,6 +476,76 @@ describe("AtlasTelemetry", () => {
             expect((event as TelemetryEvent<TelemetryCommonProperties>).properties.hosting_mode).toBe(
                 "vscode-extension"
             );
+        });
+
+        describe("event source", () => {
+            /** Replaces the default pipeline, mirroring the `hosting_mode` test above. */
+            async function useTelemetry(overrides: Parameters<typeof createAtlasTelemetry>[0]): Promise<void> {
+                vi.clearAllTimers();
+                telemetry = createAtlasTelemetry(overrides);
+                await telemetry.setupPromise;
+            }
+
+            /** An event as a writer produces it: no `source`, the pipeline adds it. */
+            function createInputEvent(command: string): TelemetryBaseEventInput {
+                return {
+                    timestamp: new Date().toISOString(),
+                    properties: {
+                        component: "test-component",
+                        duration_ms: 100,
+                        result: "success",
+                        category: "test",
+                        command,
+                    },
+                };
+            }
+
+            async function sentEvents(): Promise<TelemetryEvent<TelemetryCommonProperties>[]> {
+                await emitEventsForTest([createInputEvent("a"), createInputEvent("b")]);
+                return mockApiClient.sendEvents.mock.calls[0]?.[0] as TelemetryEvent<TelemetryCommonProperties>[];
+            }
+
+            it("should stamp the default source on every event", async () => {
+                const events = await sentEvents();
+
+                expect(events).toHaveLength(2);
+                expect(events.map((event) => event.source)).toEqual([
+                    DEFAULT_TELEMETRY_SOURCE,
+                    DEFAULT_TELEMETRY_SOURCE,
+                ]);
+                expect(DEFAULT_TELEMETRY_SOURCE).toBe("mdbmcp");
+            });
+
+            it("should stamp the configured source on every event", async () => {
+                await useTelemetry({ source: "atlasmcp" });
+
+                const events = await sentEvents();
+
+                expect(events.map((event) => event.source)).toEqual(["atlasmcp", "atlasmcp"]);
+            });
+
+            it("should keep the configured source in subclasses that override common properties", async () => {
+                await useTelemetry({
+                    source: "atlasmcp",
+                    commonPropertiesOverride: () => ({ hosting_mode: "remote" }),
+                });
+
+                const events = await sentEvents();
+
+                expect(events.map((event) => event.source)).toEqual(["atlasmcp", "atlasmcp"]);
+                expect(events[0]?.properties.hosting_mode).toBe("remote");
+            });
+
+            it("should not let an event override the pipeline source", async () => {
+                await useTelemetry({ source: "atlasmcp" });
+                // Writers do not set a source, but a caller that bypasses the types must not win.
+                const event = { ...createInputEvent("a"), source: "evil" } as TelemetryBaseEventInput;
+
+                await emitEventsForTest([event]);
+
+                const sent = mockApiClient.sendEvents.mock.calls[0]?.[0] as TelemetryEvent<TelemetryCommonProperties>[];
+                expect(sent[0]?.source).toBe("atlasmcp");
+            });
         });
 
         describe("device ID resolution", () => {
@@ -1173,7 +1250,6 @@ describe("AtlasTelemetry credentials handling", () => {
         telemetry.emitEvents([
             {
                 timestamp: new Date().toISOString(),
-                source: "mdbmcp",
                 properties: {
                     component: "test-component",
                     duration_ms: 0,

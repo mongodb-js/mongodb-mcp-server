@@ -1,4 +1,4 @@
-import type { TelemetryBaseEvent, TelemetryCommonProperties, TelemetryEvent } from "./types.js";
+import type { TelemetryBaseEventInput, TelemetryCommonProperties, TelemetryEvent } from "./types.js";
 import { LogId } from "@mongodb-js/mcp-core";
 import { detectContainerEnv as detectContainerEnvImpl } from "./containerEnv.js";
 import type { LoggerBase } from "@mongodb-js/mcp-core";
@@ -61,7 +61,17 @@ export type TelemetryConfig = {
      * that already include this pipeline's common properties.
      */
     eventCache?: EventCache<TelemetryEvent<TelemetryCommonProperties>>;
+
+    /**
+     * The `source` stamped on every event this pipeline emits, identifying the
+     * producer of the events. Hosts that embed the server can set their own
+     * value; defaults to {@link DEFAULT_TELEMETRY_SOURCE} (`"mdbmcp"`).
+     */
+    source?: string;
 };
+
+/** The default `source` of telemetry events. */
+export const DEFAULT_TELEMETRY_SOURCE = "mdbmcp";
 
 /** The timeout for individual send requests in milliseconds. */
 const SEND_TIMEOUT_MS = 5_000;
@@ -106,6 +116,8 @@ export class AtlasTelemetry implements ITelemetry {
     protected readonly keychain: IKeychain;
     protected readonly enabled: boolean;
     protected readonly serverMetadata: ServerMetadata;
+    /** The `source` stamped on every emitted event. */
+    protected readonly source: string;
     /**
      * device_id and is_container_env, resolved during setup. Subclass overrides
      * of {@link getCommonProperties} should call `super` to include these.
@@ -123,6 +135,7 @@ export class AtlasTelemetry implements ITelemetry {
         this.keychain = config.keychain;
         this.enabled = config.enabled;
         this.serverMetadata = config.serverMetadata;
+        this.source = config.source ?? DEFAULT_TELEMETRY_SOURCE;
         this.eventCache = config.eventCache ?? new EventCache<TelemetryEvent<TelemetryCommonProperties>>();
         this.deviceId = config.deviceId;
         this.pipelineCommonProperties = {};
@@ -196,7 +209,7 @@ export class AtlasTelemetry implements ITelemetry {
      *
      * Events cached after {@link close} are flushed immediately, since the timer is gone.
      */
-    public emitEvents(events: TelemetryBaseEvent[]): void {
+    public emitEvents(events: TelemetryBaseEventInput[]): void {
         if (!this.isTelemetryEnabled()) {
             this.events.emit("events-skipped");
             return;
@@ -207,6 +220,7 @@ export class AtlasTelemetry implements ITelemetry {
                 this.eventCache.appendEvents(
                     events.map((event) => ({
                         ...event,
+                        source: this.source,
                         properties: { ...commonProperties, ...event.properties },
                     }))
                 );

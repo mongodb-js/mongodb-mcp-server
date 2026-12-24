@@ -11,8 +11,6 @@ export interface IToolConfig {
     confirmationRequiredTools: string[];
     previewFeatures: PreviewFeature[];
     disableUntrustedDataWarning?: boolean;
-    /** Value of the `source` field on telemetry events. Defaults to `"mdbmcp"` when unset. */
-    telemetrySource?: string;
 }
 
 /** Server metadata for the server. */

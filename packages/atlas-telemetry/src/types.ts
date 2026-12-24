@@ -3,6 +3,7 @@ import type {
     TelemetryCommonProperties,
     TelemetryCommonStaticProperties,
     TelemetryEvent,
+    TelemetryEventInput,
     TelemetryResult,
     AtlasMetadata,
     AtlasLocalToolMetadata,
@@ -16,6 +17,7 @@ export type {
     TelemetryCommonProperties,
     TelemetryCommonStaticProperties,
     TelemetryEvent,
+    TelemetryEventInput,
     TelemetryResult,
     AtlasMetadata,
     AtlasLocalToolMetadata,
@@ -32,6 +34,9 @@ export type AtlasCloudProvider = "AWS" | "GCP" | "AZURE";
 export type TelemetryServerCommand = "start" | "stop";
 
 export type TelemetryBaseEvent = TelemetryEvent<unknown>;
+
+/** An event as passed to `emitEvents`, before the pipeline stamps its `source`. */
+export type TelemetryBaseEventInput = TelemetryEventInput<unknown>;
 
 export type UpgradeClusterMetadata = AtlasMetadata & {
     original_tier?: string;
@@ -110,7 +115,7 @@ export type TelemetryToolEventProperties = {
     mcp_client_protocol?: string;
 } & TelemetryToolMetadata;
 
-export type TelemetryToolEvent = TelemetryEvent<TelemetryToolEventProperties>;
+export type TelemetryToolEvent = TelemetryEventInput<TelemetryToolEventProperties>;
 
 /**
  * Interface for server events
@@ -131,7 +136,7 @@ export type TelemetryServerEventProperties = {
     mcp_client_protocol?: string;
 };
 
-export type TelemetryServerEvent = TelemetryEvent<TelemetryServerEventProperties>;
+export type TelemetryServerEvent = TelemetryEventInput<TelemetryServerEventProperties>;
 
 /**
  * Commands emitted by the interactive setup CLI. Each command corresponds to
@@ -217,4 +222,4 @@ export type TelemetrySetupEventProperties = {
     total_duration_ms?: number;
 } & Pick<TelemetryCommonProperties, "has_docker">;
 
-export type TelemetrySetupEvent = TelemetryEvent<TelemetrySetupEventProperties>;
+export type TelemetrySetupEvent = TelemetryEventInput<TelemetrySetupEventProperties>;

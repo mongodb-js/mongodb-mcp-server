@@ -42,25 +42,8 @@ describe("SetupTelemetry", () => {
         expect(mock.emitted).toHaveLength(1);
         expect(mock.emitted[0]!.properties.component).toBe("setup");
         expect(mock.emitted[0]!.properties.category).toBe("setup");
-        expect(mock.emitted[0]!.source).toBe("mdbmcp");
-    });
-
-    it("should use the configured source on every event when one is provided", () => {
-        const customMock = createMockTelemetry();
-        const custom = new SetupTelemetry({
-            telemetry: customMock.telemetry,
-            deviceId: {
-                get: vi.fn().mockResolvedValue("test-device-id"),
-                close: vi.fn().mockResolvedValue(undefined),
-            } as unknown as DeviceId,
-            source: "atlasmcp",
-        });
-
-        custom.emitStarted();
-        custom.emitCompleted();
-
-        expect(customMock.emitted).toHaveLength(2);
-        expect(customMock.emitted.every((e) => e.source === "atlasmcp")).toBe(true);
+        // Writers leave `source` to the telemetry pipeline, which stamps it on emit.
+        expect(mock.emitted[0]).not.toHaveProperty("source");
     });
 
     it("should assign a stable setup_session_id across a run", () => {

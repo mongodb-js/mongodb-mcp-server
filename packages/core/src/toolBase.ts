@@ -1055,7 +1055,6 @@ export abstract class ToolBase<
             const metadata = await this.resolveTelemetryMetadata(args, { result });
             const event: ToolEvent = {
                 timestamp,
-                source: this.server.config.telemetrySource ?? "mdbmcp",
                 properties: {
                     command: this.name,
                     category: this.category,

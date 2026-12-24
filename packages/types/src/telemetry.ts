@@ -41,6 +41,7 @@ export type TelemetryCommonProperties = {
 
 export type TelemetryEvent<T> = {
     timestamp: string;
+    /** Label identifying the producer of the event, stamped by the telemetry pipeline. */
     source: string;
     properties: T & {
         component: string;
@@ -49,6 +50,13 @@ export type TelemetryEvent<T> = {
         category: string;
     } & Record<string, string | number | string[]>;
 };
+
+/**
+ * A telemetry event as produced by an event writer (server, tool, setup).
+ * The `source` is not set by writers: the telemetry pipeline stamps it when
+ * the event is emitted (see `TelemetryConfig.source`).
+ */
+export type TelemetryEventInput<T> = Omit<TelemetryEvent<T>, "source">;
 
 export type TelemetryToolMetadataValue = string | number | boolean | undefined | string[];
 
@@ -127,4 +135,4 @@ export type ToolEventProperties = {
     mcp_client_protocol?: string;
 } & TelemetryToolMetadata;
 
-export type ToolEvent = TelemetryEvent<ToolEventProperties>;
+export type ToolEvent = TelemetryEventInput<ToolEventProperties>;
