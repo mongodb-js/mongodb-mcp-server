@@ -370,7 +370,8 @@ export class AggregateTool extends MongoDBToolBase {
      * MongoDB 8.0 adds a view's pipeline in front of the user's pipeline, so $search, $searchMeta,
      * $vectorSearch and $listSearchIndexes are no longer the first stage and fail with "<stage> is only
      * valid as the first stage in a pipeline" (seen on 8.0.41). 8.1+ runs them on views. The server
-     * error is returned unchanged; when the target is a view, a note is added. No version check is made.
+     * error is returned unchanged; a note is added when the target is a view and the server is older than 8.1,
+     * as on 8.1+ the same error has another cause (e.g. a second search stage).
      */
     protected override async handleError(
         error: unknown,
@@ -380,12 +381,13 @@ export class AggregateTool extends MongoDBToolBase {
             return super.handleError(error, args);
         }
 
-        // Any failure of the lookup is treated as "not a view".
-        const [result, info] = await Promise.all([
+        // Any failure of a lookup means no note.
+        const [result, info, olderThan81] = await Promise.all([
             super.handleError(error, args),
             this.findNamespaceForError(args.connectionId, { database: args.database, name: args.collection }),
+            this.isServerOlderThan81(args.connectionId),
         ]);
-        if (info?.type !== "view") {
+        if (info?.type !== "view" || !olderThan81) {
             return result;
         }
 
@@ -400,6 +402,26 @@ export class AggregateTool extends MongoDBToolBase {
                 ),
             ],
         };
+    }
+
+    /**
+     * Best-effort version check for an error handler. False when the version cannot be read. An error handler has
+     * no request, so only the time limit applies (as for a write), not the abort signal.
+     */
+    private async isServerOlderThan81(connectionId: string): Promise<boolean> {
+        try {
+            const provider = await this.resolveConnection(connectionId);
+            const timeLimit = await this.getWriteOperationOptions(connectionId);
+            const buildInfo = await provider.runCommand("admin", this.withTimeLimit({ buildInfo: 1 }, timeLimit));
+            const versionArray = buildInfo["versionArray"] as unknown;
+            const [major, minor] = Array.isArray(versionArray) ? (versionArray as unknown[]) : [];
+            if (typeof major !== "number" || typeof minor !== "number") {
+                return false;
+            }
+            return major < 8 || (major === 8 && minor < 1);
+        } catch {
+            return false;
+        }
     }
 
     /**

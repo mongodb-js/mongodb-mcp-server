@@ -7,12 +7,14 @@ const textOf = (result: ToolResult, index = 0): string => result.content[index]?
 
 // The instance is created without running the constructor and only the members that handleError
 // touches are stubbed, like in updateCollection.test.ts.
-function setup(provider: { listCollections: ReturnType<typeof vi.fn> }): {
+function setup(provider: { listCollections: ReturnType<typeof vi.fn>; runCommand?: ReturnType<typeof vi.fn> }): {
     handleError: (error: unknown, args: Record<string, unknown>) => Promise<ToolResult>;
     resolveConnection: ReturnType<typeof vi.fn>;
 } {
     const tool = Object.create(AggregateTool.prototype) as Record<string, unknown>;
     tool.name = "aggregate";
+    // A server older than 8.1, unless the test says otherwise.
+    provider.runCommand ??= buildInfoOf(8, 0);
     const resolveConnection = vi.fn().mockResolvedValue(provider);
     tool.resolveConnection = resolveConnection;
     tool.peekConnection = vi.fn().mockResolvedValue(undefined);
@@ -26,6 +28,9 @@ function setup(provider: { listCollections: ReturnType<typeof vi.fn> }): {
         resolveConnection,
     };
 }
+
+const buildInfoOf = (major: number, minor: number): ReturnType<typeof vi.fn> =>
+    vi.fn().mockResolvedValue({ versionArray: [major, minor, 0, 0] });
 
 const searchError = (stage: string): Error =>
     Object.assign(new Error(`${stage} is only valid as the first stage in a pipeline.`), {
@@ -43,7 +48,7 @@ const argsWith = (pipeline: Record<string, unknown>[]): Record<string, unknown> 
 const viewListing = [{ name: "v", type: "view", options: { viewOn: "src" } }];
 
 describe("AggregateTool handleError for search stages on views", () => {
-    // $search and $vectorSearch run against a real MongoDB 8.0 in the integration tests.
+    // The integration tests also run all four search stages, these two included, against a real MongoDB 8.0.
     it.each(["$searchMeta", "$listSearchIndexes"])(
         "keeps the server error and adds a note with viewOn when %s is first and the target is a view",
         async (stage) => {
@@ -111,5 +116,20 @@ describe("AggregateTool handleError for search stages on views", () => {
         expect(textOf(result, 1)).toBe(
             "The target is a view. On MongoDB 8.0, $search, $searchMeta, $vectorSearch and $listSearchIndexes cannot run against a view that has stages of its own; on MongoDB 8.1+ they can."
         );
+    });
+
+    it.each([
+        ["the server is 8.1", buildInfoOf(8, 1)],
+        ["the server is 9.0", buildInfoOf(9, 0)],
+        ["buildInfo fails", vi.fn().mockRejectedValue(new Error("Unauthorized"))],
+        ["buildInfo has no versionArray", vi.fn().mockResolvedValue({})],
+    ])("returns the server error alone when %s", async (_name, runCommand) => {
+        const provider = { listCollections: vi.fn().mockResolvedValue(viewListing), runCommand };
+        const { handleError } = setup(provider);
+
+        const result = await handleError(searchError("$search"), argsWith([{ $search: {} }]));
+
+        expect(result.content).toHaveLength(1);
+        expect(textOf(result)).toBe("Error running aggregate: $search is only valid as the first stage in a pipeline.");
     });
 });

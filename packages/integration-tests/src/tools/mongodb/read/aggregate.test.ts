@@ -1760,4 +1760,27 @@ describe("aggregate tool errors for search stages on views", () => {
         },
         config: { downloadOptions: { search: true, image: "mongodb/mongodb-atlas-local:8.0" } },
     });
+
+    // 8.1+ runs search stages on views, so there the same error has another cause and no note is added.
+    describeWithMongoDB({
+        name: "on a deployment with search (MongoDB 8.3)",
+        fn: (integration) => {
+            it("returns the server error without a note for a second $search on a view", async () => {
+                await waitUntilSearchIsReady({ mongoClient: integration.mongoClient() });
+                const db = integration.mongoClient().db(integration.randomDbName());
+                await db.collection("src").insertOne({ a: 1 });
+                await db.createCollection("v", { viewOn: "src", pipeline: [{ $addFields: { b: 1 } }] });
+                const searchStage = { $search: { index: "default", text: { query: "x", path: "a" } } };
+
+                const single = await callAggregate(integration, "v", [searchStage]);
+                expect(single.isError).toBeFalsy();
+
+                const response = await callAggregate(integration, "v", [searchStage, searchStage]);
+                expect(response.isError).toBe(true);
+                expect(response.content).toHaveLength(1);
+                expect(getResponseContent(response)).toContain("is only valid as the first stage in a pipeline");
+            });
+        },
+        config: { downloadOptions: { search: true, image: "mongodb/mongodb-atlas-local:8.3" } },
+    });
 });
