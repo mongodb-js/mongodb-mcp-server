@@ -266,6 +266,24 @@ describe("StreamsManageTool", () => {
             expect((result.content[0] as { text: string }).text).toContain("committed offsets");
             expect((result.content[0] as { text: string }).text).not.toContain("from the beginning");
         });
+
+        it("should report the explicit start time when resumeFromCheckpoint is false and startAtOperationTime is set", async () => {
+            mockApiClient.getStreamProcessor!.mockResolvedValue({ state: "STOPPED", name: "proc1" });
+
+            const result = await exec({
+                ...baseArgs,
+                action: "start-processor",
+                resourceName: "proc1",
+                resumeFromCheckpoint: false,
+                startAtOperationTime: "2026-01-01T00:00:00Z",
+            });
+
+            const text = (result.content[0] as { text: string }).text;
+            expect(text).toContain("Window state dropped");
+            expect(text).toContain("committed offsets");
+            expect(text).toContain("starts at the startAtOperationTime timestamp");
+            expect(text).not.toContain("current position");
+        });
     });
 
     describe("stop-processor", () => {
@@ -1341,6 +1359,11 @@ describe("StreamsManageTool", () => {
                 expect(desc).toContain("changing the $source stage");
                 expect(desc).toContain("changing a window's type or interval");
                 expect(desc).toContain("removing a window");
+            });
+
+            it("should account for startAtOperationTime in the resumeFromCheckpoint description", () => {
+                const desc = description("resumeFromCheckpoint");
+                expect(desc).toContain("or from startAtOperationTime when that is also set");
             });
 
             it("should not describe resumeFromCheckpoint=false as starting from the beginning", () => {

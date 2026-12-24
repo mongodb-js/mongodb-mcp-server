@@ -88,7 +88,8 @@ const StreamsManageArgsShape = {
         .describe(
             "Resume from last checkpoint. Default: true. " +
                 "Set false to drop accumulated window state: a Kafka source then resumes from its consumer group's " +
-                "committed offsets if any; a change stream starts from its current position. " +
+                "committed offsets if any; a change stream starts from its current position, " +
+                "or from startAtOperationTime when that is also set. " +
                 "modify-processor accepts this field: it must be false when changing the $source stage, " +
                 "changing a window's type or interval, or removing a window."
         ),
@@ -341,7 +342,9 @@ export class StreamsManageTool extends StreamsToolBase {
 
         const checkpointNote =
             args.resumeFromCheckpoint === false
-                ? " Window state dropped: a Kafka source resumes from its consumer group's committed offsets if any; a change stream starts from its current position."
+                ? args.startAtOperationTime !== undefined
+                    ? " Window state dropped: a Kafka source resumes from its consumer group's committed offsets if any; a change stream starts at the startAtOperationTime timestamp."
+                    : " Window state dropped: a Kafka source resumes from its consumer group's committed offsets if any; a change stream starts from its current position."
                 : " Resuming from last checkpoint.";
 
         return {
