@@ -104,6 +104,16 @@ export type IndexMetadata = ConnectionMetadata & {
     index_type: "classic" | "vectorSearch" | "search";
 };
 
+export type CollectionMetadata = ConnectionMetadata & {
+    /** Whether a collection or a view was requested, worked out from the tool arguments. */
+    collection_type: "collection" | "view";
+};
+
+export type UpdateCollectionMetadata = ConnectionMetadata & {
+    /** The kind of update requested, worked out from the tool arguments. */
+    update_action?: "rename" | "view";
+};
+
 export type CollectionSchemaMetadata = ConnectionMetadata & {
     schema_source?: "validator" | "sample" | "merged";
 };
@@ -114,6 +124,8 @@ export type TelemetryToolMetadata =
     | PerfAdvisorToolMetadata
     | StreamsToolMetadata
     | IndexMetadata
+    | CollectionMetadata
+    | UpdateCollectionMetadata
     | CollectionSchemaMetadata;
 
 export type ToolEventProperties = {

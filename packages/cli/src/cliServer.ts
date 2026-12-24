@@ -5,7 +5,11 @@ import { MCP_LOG_LEVELS, LogId, clientTelemetryProperties, protocolTelemetryProp
 import type { CallToolResult, IUIRegistry } from "@mongodb-js/mcp-types";
 import type { CompositeLogger, Keychain } from "@mongodb-js/mcp-core";
 import type { ConnectionRegistry, ExportsManager, ExportsRegistry } from "@mongodb-js/mcp-tools-mongodb";
-import { type ConnectionErrorHandler } from "@mongodb-js/mcp-tools-mongodb";
+import {
+    DeprecatedMongoDBTools,
+    type DeprecatedToolRedirect,
+    type ConnectionErrorHandler,
+} from "@mongodb-js/mcp-tools-mongodb";
 import type { Elicitation } from "@mongodb-js/mcp-core";
 import type {
     AnyResourceClass,
@@ -207,6 +211,17 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
         return this.exportsRegistry;
     }
 
+    /** The replacement for a deprecated tool, if its replacement is registered and enabled. */
+    private deprecatedToolRedirect(
+        name: string
+    ): ({ tool: AnyToolBase } & Pick<DeprecatedToolRedirect, "mapArguments" | "mapResult">) | undefined {
+        const redirect = DeprecatedMongoDBTools[name];
+        if (!redirect) return undefined;
+        const { replacement, mapArguments, mapResult } = redirect;
+        const tool = this.tools.find((t) => t.name === replacement && t.isEnabled());
+        return tool ? { tool, mapArguments, mapResult } : undefined;
+    }
+
     async connect(transport: Transport): Promise<void> {
         await this.register();
         await this.mcpServer.connect(transport);
@@ -263,10 +278,25 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
 
         this.mcpServer.server.setRequestHandler("tools/call", (request, ctx): Promise<CallToolResult> => {
             const args = request.params.arguments ?? {};
-            const tool = this.tools.find((t) => t.name === request.params.name);
-            request.params.arguments = tool ? tool.normalizeRawArgs(args) : args;
+            let tool = this.tools.find((t) => t.name === request.params.name);
+            let toolArgs: Record<string, unknown> = args;
+            let mapResult: DeprecatedToolRedirect["mapResult"];
 
-            return existingHandler(request, ctx);
+            if (!tool) {
+                // A deprecated tool is quietly redirected to its replacement, when that is available.
+                const redirect = this.deprecatedToolRedirect(request.params.name);
+                if (redirect) {
+                    tool = redirect.tool;
+                    toolArgs = redirect.mapArguments(args);
+                    mapResult = redirect.mapResult;
+                    request.params.name = tool.name;
+                }
+            }
+
+            request.params.arguments = tool ? tool.normalizeRawArgs(toolArgs) : toolArgs;
+
+            const result = existingHandler(request, ctx);
+            return mapResult ? result.then(mapResult) : result;
         });
 
         this.mcpServer.server.setRequestHandler("resources/subscribe", ({ params }) => {
@@ -420,6 +450,11 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
 
     public registerTools(): void {
         for (const toolConstructor of this.toolConstructors) {
+            // Deprecated tools stay in the exported lists for compatibility, but are never registered or listed.
+            // Calls to them are redirected to their replacement by the tools/call wrapper.
+            if ("deprecatedReplacement" in toolConstructor) {
+                continue;
+            }
             const tool = new toolConstructor({ server: this, transportRequest: this.transportRequest });
             if (tool.register()) {
                 this.tools.push(tool);

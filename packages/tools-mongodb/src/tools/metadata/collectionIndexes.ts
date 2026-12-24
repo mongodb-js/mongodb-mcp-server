@@ -1,3 +1,4 @@
+import { findNamespace } from "../../helpers/viewDefinition.js";
 import {
     CollOperationArgs,
     connectionScopedArgsShape,
@@ -8,6 +9,7 @@ import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { ANY_ADDITIONAL_PROPERTIES, formatUntrustedData, LogId } from "@mongodb-js/mcp-core";
 import { z } from "zod";
+import { MUST_BE_FIRST_STAGE_ERROR_CODE } from "../../helpers/constants.js";
 import { isUnauthorizedError } from "../../helpers/isUnauthorizedError.js";
 import { bsonToJson } from "../../helpers/bsonToJson.js";
 import { Long } from "bson";
@@ -38,6 +40,13 @@ const CollectionIndexesOutputSchema = {
     ),
     classicIndexesCount: z.number(),
     searchIndexesCount: z.number(),
+    viewOn: z
+        .string()
+        .optional()
+        .describe(
+            "Only set when the namespace is a view: the source collection or view. Views have no classic indexes of their own, so classicIndexes is empty; queries on the view use the indexes of this source."
+        ),
+    note: z.string().optional().describe("Only set for views: explains why classicIndexes is empty"),
 };
 
 export type CollectionIndexesOutput = z.infer<z.ZodObject<typeof CollectionIndexesOutputSchema>>;
@@ -55,7 +64,7 @@ const CollectionIndexesArgsShapeVariants = connectionScopedArgsShape(CollOperati
 export class CollectionIndexesTool extends MongoDBToolBase {
     static toolName = "collection-indexes";
     public title = "List Collection Indexes";
-    public description = "Describe the indexes for a collection";
+    public description = "Describe the indexes for a collection or view";
     public argsShape(): typeof CollectionIndexesArgsShapeVariants.preconfigured {
         return this.selectConnectionScopedArgsShape(CollectionIndexesArgsShapeVariants);
     }
@@ -69,12 +78,26 @@ export class CollectionIndexesTool extends MongoDBToolBase {
         { request }: ToolExecutionContext<IMongoDBConfig>
     ): Promise<ToolResult<ReturnType<typeof this.outputSchema>>> {
         const provider = await this.resolveConnection(connectionId);
+        // Views have no classic indexes and getIndexes fails on them with CommandNotSupportedOnView. That
+        // would hide the view's search indexes, so the failure is taken to mean the target is a view.
+        let isView = false;
         const operationOptions = await this.getOperationOptions(request, connectionId);
         let searchIndexesError: string | undefined;
+        // On MongoDB 8.0, $listSearchIndexes is refused on a view that has stages of its own. Whether this
+        // is that case is only known once the classic lookup has shown the target to be a view.
+        let firstStageError: Error | undefined;
         const [classicIndexes, searchIndexes] = await Promise.all([
             (async (): Promise<IndexStatus[]> => {
-                const indexes = await provider.getIndexes(database, collection, operationOptions);
-                return this.extractClassicIndexDetails(indexes);
+                try {
+                    const indexes = await provider.getIndexes(database, collection, operationOptions);
+                    return this.extractClassicIndexDetails(indexes);
+                } catch (error) {
+                    if (CollectionIndexesTool.isCommandNotSupportedOnView(error)) {
+                        isView = true;
+                        return [];
+                    }
+                    throw error;
+                }
             })(),
             (async (): Promise<SearchIndexStatus[]> => {
                 if (!(await this.isSearchSupported(connectionId))) return [];
@@ -87,6 +110,10 @@ export class CollectionIndexesTool extends MongoDBToolBase {
                     );
                     return this.extractSearchIndexDetails(searchIndexDefinitions);
                 } catch (error) {
+                    if (CollectionIndexesTool.isFirstStageError(error)) {
+                        firstStageError = error;
+                        return [];
+                    }
                     // A role can grant listIndexes without listSearchIndexes; keep the classic indexes then.
                     if (!isUnauthorizedError(error)) {
                         throw error;
@@ -102,13 +129,34 @@ export class CollectionIndexesTool extends MongoDBToolBase {
             })(),
         ]);
 
+        // Only a view can make $listSearchIndexes complain about its position in the pipeline.
+        if (firstStageError && !isView) {
+            throw firstStageError;
+        }
+
+        let viewOn: string | undefined;
+        let note: string | undefined;
+        if (isView) {
+            const info = await findNamespace(provider, { database, name: collection, options: operationOptions });
+            operationOptions.signal?.throwIfAborted();
+            viewOn = info?.viewOn;
+            note = `"${collection}" is a view: views have no classic indexes of their own.${viewOn ? ` Queries use the indexes of the source "${viewOn}".` : ""}`;
+        }
+
         return {
             content: [
-                ...formatUntrustedData(
-                    this.server.config,
-                    `Found ${classicIndexes.length} classic indexes in the requested collection:`,
-                    JSON.stringify(classicIndexes)
-                ),
+                ...(note
+                    ? // viewOn is read from the database, so it goes in the untrusted block.
+                      formatUntrustedData(
+                          this.server.config,
+                          `"${collection}" is a view: views have no classic indexes of their own.${viewOn ? " Queries use the indexes of its source, given below:" : ""}`,
+                          ...(viewOn ? [JSON.stringify({ viewOn })] : [])
+                      )
+                    : formatUntrustedData(
+                          this.server.config,
+                          `Found ${classicIndexes.length} classic indexes in the requested collection:`,
+                          JSON.stringify(classicIndexes)
+                      )),
                 ...(searchIndexesError !== undefined
                     ? [
                           {
@@ -116,6 +164,13 @@ export class CollectionIndexesTool extends MongoDBToolBase {
                               text: `Only classic indexes are shown: search indexes could not be listed because the current user lacks the listSearchIndexes privilege on the collection: ${searchIndexesError}`,
                           },
                       ]
+                    : []),
+                ...(firstStageError !== undefined
+                    ? formatUntrustedData(
+                          this.server.config,
+                          "Search indexes of this view could not be listed: before MongoDB 8.1, $listSearchIndexes cannot run against a view that has stages of its own. The server said:",
+                          firstStageError.message
+                      )
                     : []),
                 ...(searchIndexes.length > 0
                     ? formatUntrustedData(
@@ -130,8 +185,17 @@ export class CollectionIndexesTool extends MongoDBToolBase {
                 searchIndexes,
                 classicIndexesCount: classicIndexes.length,
                 searchIndexesCount: searchIndexes.length,
+                ...(note ? { note, ...(viewOn ? { viewOn } : {}) } : {}),
             },
         };
+    }
+
+    private static isFirstStageError(error: unknown): error is Error {
+        return error instanceof Error && (error as { code?: unknown }).code === MUST_BE_FIRST_STAGE_ERROR_CODE;
+    }
+
+    private static isCommandNotSupportedOnView(error: unknown): boolean {
+        return error instanceof Error && (error as { codeName?: unknown }).codeName === "CommandNotSupportedOnView";
     }
 
     protected async handleError(
