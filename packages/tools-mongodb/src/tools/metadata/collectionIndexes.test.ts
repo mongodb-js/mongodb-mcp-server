@@ -142,6 +142,12 @@ describe("CollectionIndexesTool classic index details", () => {
         ]);
     });
 
+    it("keeps int64 values in the index key as Extended JSON", () => {
+        expect(extractClassic([{ name: "score_1", key: { score: Long.fromString("9007199254740993") } }])).toEqual([
+            { name: "score_1", key: { score: { $numberLong: "9007199254740993" } } },
+        ]);
+    });
+
     it("leaves out internal and type-specific fields", () => {
         expect(
             extractClassic([
