@@ -147,6 +147,55 @@ describeWithAtlas("ip access lists", (integration) => {
             });
         });
 
+        describe("atlas-delete-access-list", () => {
+            it("should have correct metadata", async () => {
+                const { tools } = await integration.mcpClient().listTools();
+                const deleteAccessList = tools.find((tool) => tool.name === "atlas-delete-access-list");
+                expectDefined(deleteAccessList);
+                expect(deleteAccessList.inputSchema.type).toBe("object");
+                expectDefined(deleteAccessList.inputSchema.properties);
+                expect(deleteAccessList.inputSchema.properties).toHaveProperty("projectId");
+                expect(deleteAccessList.inputSchema.properties).toHaveProperty("ipAddresses");
+                expect(deleteAccessList.inputSchema.properties).toHaveProperty("cidrBlocks");
+            });
+
+            it("removes a CIDR block and an IP address that were added", async () => {
+                const projectId = getProjectId();
+                const ip = generateRandomIp();
+                const cidr = generateRandomIp() + "/24";
+
+                const createResponse = await integration.mcpClient().callTool({
+                    name: "atlas-create-access-list",
+                    arguments: { projectId, ipAddresses: [ip], cidrBlocks: [cidr] },
+                });
+                expect(createResponse.isError).toBeFalsy();
+
+                const deleteResponse = await integration.mcpClient().callTool({
+                    name: "atlas-delete-access-list",
+                    arguments: { projectId, ipAddresses: [ip], cidrBlocks: [cidr] },
+                });
+                expect(deleteResponse.isError).toBeFalsy();
+                expect(getResponseElements(deleteResponse.content)[0]?.text).toContain("Removed 2 of 2 entries");
+                expect(deleteResponse.structuredContent).toEqual({
+                    projectId,
+                    results: [
+                        { entry: ip, deleted: true },
+                        { entry: cidr, deleted: true },
+                    ],
+                });
+
+                const inspectResponse = await integration
+                    .mcpClient()
+                    .callTool({ name: "atlas-inspect-access-list", arguments: { projectId } });
+                expect(inspectResponse.isError).toBeFalsy();
+                const remaining = (
+                    inspectResponse.structuredContent as { entries: { ipAddress?: string; cidrBlock?: string }[] }
+                ).entries.map((entry) => entry.ipAddress ?? entry.cidrBlock);
+                expect(remaining).not.toContain(ip);
+                expect(remaining).not.toContain(cidr);
+            });
+        });
+
         describe("ensureCurrentIpInAccessList helper", () => {
             it("should add the current IP to the access list and be idempotent", async () => {
                 const server = integration.mcpServer();
