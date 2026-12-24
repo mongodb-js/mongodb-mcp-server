@@ -262,7 +262,9 @@ describe("StreamsManageTool", () => {
                 resumeFromCheckpoint: false,
             });
 
-            expect((result.content[0] as { text: string }).text).toContain("from the beginning");
+            expect((result.content[0] as { text: string }).text).toContain("Window state dropped");
+            expect((result.content[0] as { text: string }).text).toContain("committed offsets");
+            expect((result.content[0] as { text: string }).text).not.toContain("from the beginning");
         });
     });
 
@@ -1327,6 +1329,33 @@ describe("StreamsManageTool", () => {
                 resourceName: "proc1",
             });
             expect(msgUnset).not.toContain("window state will be permanently lost");
+        });
+
+        describe("resumeFromCheckpoint and pipeline descriptions", () => {
+            const description = (key: string): string =>
+                (tool.argsShape() as unknown as Record<string, { description?: string }>)[key]?.description ?? "";
+
+            it("should say modify-processor accepts resumeFromCheckpoint and when it is required", () => {
+                const desc = description("resumeFromCheckpoint");
+                expect(desc).toContain("modify-processor accepts this field");
+                expect(desc).toContain("changing the $source stage");
+                expect(desc).toContain("changing a window's type or interval");
+                expect(desc).toContain("removing a window");
+            });
+
+            it("should not describe resumeFromCheckpoint=false as starting from the beginning", () => {
+                const desc = description("resumeFromCheckpoint");
+                expect(desc).not.toContain("from the beginning");
+                expect(desc).not.toContain("Only for 'start-processor'");
+            });
+
+            it("should list the checkpoint-conflicting changes in the pipeline description", () => {
+                const desc = description("pipeline");
+                expect(desc).toContain("changing the $source stage");
+                expect(desc).toContain("changing a window's type or interval");
+                expect(desc).toContain("removing a window");
+                expect(desc).toContain("resumeFromCheckpoint=false");
+            });
         });
 
         it("should mention workspace update for update-workspace", () => {

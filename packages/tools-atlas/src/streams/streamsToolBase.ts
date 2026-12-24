@@ -93,7 +93,7 @@ export abstract class StreamsToolBase extends AtlasToolBase {
                                 type: "text",
                                 text:
                                     `Bad Request: ${msg}\n\n` +
-                                    `Atlas rejects changes to a processor's $source stage or window interval unless the modify sends resumeFromCheckpoint: false. ` +
+                                    `Atlas rejects modifying the $source stage or changing a window's type or interval or removing a window unless the modify sends resumeFromCheckpoint: false. ` +
                                     `If the user agrees to lose accumulated window state, retry with \`atlas-streams-manage\` action 'modify-processor' and resumeFromCheckpoint=false.`,
                             },
                         ],
@@ -151,9 +151,8 @@ export abstract class StreamsToolBase extends AtlasToolBase {
                         type: "text",
                         text:
                             `Checkpoint conflict: ${error.message}\n\n` +
-                            `This typically occurs when a window stage interval was changed. Options:\n` +
-                            `1. Retry the modify or start with resumeFromCheckpoint=false after the user agrees to lose accumulated window state\n` +
-                            `2. Delete and recreate the processor if option 1 doesn't work`,
+                            `This typically occurs when the $source stage is modified or a window's type or interval is changed or a window is removed. ` +
+                            `Retry the modify with resumeFromCheckpoint=false after the user agrees to lose accumulated window state.`,
                     },
                 ],
                 isError: true,

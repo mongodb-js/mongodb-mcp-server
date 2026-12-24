@@ -186,6 +186,11 @@ describe("StreamsToolBase", () => {
             expect(text).toContain("modify-processor");
             expect(text).toContain("resumeFromCheckpoint=false");
             expect(text).toContain("window state");
+            // The advice must name every checkpoint-conflicting change:
+            // $source changes, window type/interval changes, window removal.
+            expect(text).toContain("$source stage");
+            expect(text).toContain("changing a window's type or interval");
+            expect(text).toContain("removing a window");
         });
 
         it("should not return checkpoint advice for a 400 that does not mention resumeFromCheckpoint", () => {
@@ -224,8 +229,20 @@ describe("StreamsToolBase", () => {
             const error = new Error("Failed due to resumeFromCheckpoint conflict");
             const result = tool.testHandleError(error, defaultArgs) as CallToolResult;
             expect(result.isError).toBe(true);
-            expect((result.content[0] as { text: string }).text).toContain("Checkpoint conflict");
-            expect((result.content[0] as { text: string }).text).toContain("resumeFromCheckpoint=false");
+            const text = (result.content[0] as { text: string }).text;
+            expect(text).toContain("Checkpoint conflict");
+            expect(text).toContain("resumeFromCheckpoint=false");
+        });
+
+        it("should not suggest recreating the processor in checkpoint advice", () => {
+            const error = new Error("Failed due to resumeFromCheckpoint conflict");
+            const result = tool.testHandleError(error, defaultArgs) as CallToolResult;
+            const text = (result.content[0] as { text: string }).text;
+            expect(text).not.toContain("Delete and recreate");
+            // A start with resumeFromCheckpoint=false drops window state but does
+            // not apply the pipeline change, so only the modify may be named.
+            expect(text).toContain("Retry the modify with resumeFromCheckpoint=false");
+            expect(text).not.toContain("modify or start");
         });
 
         it("should handle SASL authentication error", () => {

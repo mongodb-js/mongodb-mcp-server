@@ -286,6 +286,34 @@ describe("StreamsDiscoverTool", () => {
             ).rejects.toThrow("resourceName is required");
         });
 
+        it("should advise the modify with resumeFromCheckpoint=false for a FAILED processor", async () => {
+            mockApiClient.getStreamProcessor!.mockResolvedValue({
+                name: "proc1",
+                state: "FAILED",
+                tier: "SP10",
+                stats: { inputMessageCount: 10, outputMessageCount: 0, dlqMessageCount: 0 },
+                pipeline: [{ $source: { connectionName: "kafka-in" } }],
+            });
+            mockApiClient.listStreamConnections!.mockResolvedValue({
+                results: [{ name: "kafka-in", type: "Kafka", state: "ACTIVE" }],
+            });
+
+            const result = await exec({
+                ...baseArgs,
+                action: "diagnose-processor",
+                workspaceName: "ws1",
+                resourceName: "proc1",
+            });
+
+            const text = result.content.map((c) => (c as { text: string }).text).join("\n");
+            expect(text).toContain("action 'modify-processor' and resumeFromCheckpoint=false");
+            expect(text).toContain("committed offsets");
+            // The flag goes on the modify; a start with it drops window state
+            // without applying the pipeline change.
+            expect(text).not.toContain("action 'start-processor' and resumeFromCheckpoint=false");
+            expect(text).not.toContain("from the beginning");
+        });
+
         it("should show DLQ warning when all messages go to DLQ", async () => {
             mockApiClient.getStreamProcessor!.mockResolvedValue({
                 name: "proc1",

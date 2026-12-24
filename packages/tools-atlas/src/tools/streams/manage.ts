@@ -87,9 +87,10 @@ const StreamsManageArgsShape = {
         .optional()
         .describe(
             "Resume from last checkpoint. Default: true. " +
-                "Set false to reprocess from beginning (drops accumulated window state). " +
-                "For 'start-processor', controls how the run starts. " +
-                "For 'modify-processor', must be false when changing the $source stage or window interval."
+                "Set false to drop accumulated window state: a Kafka source then resumes from its consumer group's " +
+                "committed offsets if any; a change stream starts from its current position. " +
+                "modify-processor accepts this field: it must be false when changing the $source stage, " +
+                "changing a window's type or interval, or removing a window."
         ),
     startAtOperationTime: z
         .string()
@@ -101,7 +102,8 @@ const StreamsManageArgsShape = {
         "New pipeline stages as an array of objects, e.g. " +
             "[{$source: {connectionName: 'src'}}, {$match: {status: 'active'}}, {$merge: {into: {connectionName: 'dest', db: 'db', coll: 'coll'}}}]. " +
             "Only for 'modify-processor'. Processor must be stopped first. " +
-            "If changing the $source stage or a window stage interval, pass resumeFromCheckpoint=false on this modify."
+            "Pass resumeFromCheckpoint=false on this modify when changing the $source stage, " +
+            "changing a window's type or interval, or removing a window."
     ),
     dlq: z
         .object({
@@ -339,7 +341,7 @@ export class StreamsManageTool extends StreamsToolBase {
 
         const checkpointNote =
             args.resumeFromCheckpoint === false
-                ? " Starting from the beginning (no checkpoint resume)."
+                ? " Window state dropped: a Kafka source resumes from its consumer group's committed offsets if any; a change stream starts from its current position."
                 : " Resuming from last checkpoint.";
 
         return {
