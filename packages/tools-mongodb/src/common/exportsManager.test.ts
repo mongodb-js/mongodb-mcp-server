@@ -645,6 +645,17 @@ describe("ExportsManager unit test", () => {
             expect(unscoped.events).toBe(manager);
         });
 
+        // Windows does not have POSIX file modes.
+        it.skipIf(process.platform === "win32").each([{ scope: undefined }, { scope: "alice" }])(
+            "should give only the current user access to the export file and its directory (scope: $scope)",
+            async ({ scope }) => {
+                const { exportPath } = await createReady(manager.view({ scope }));
+
+                expect((await fs.stat(exportPath)).mode & 0o777).toBe(0o600);
+                expect((await fs.stat(path.dirname(exportPath))).mode & 0o777).toBe(0o700);
+            }
+        );
+
         it("should list and read an export only from the scope that created it", async () => {
             const alice = manager.view({ scope: "alice" });
             const bob = manager.view({ scope: "bob" });
