@@ -380,8 +380,9 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
             const outputStream = await this.runInScopeQueue(scope, async () => {
                 // Released or closed while waiting in the queue: do not create the file.
                 signal.throwIfAborted();
-                await fs.mkdir(this.scopeDirectory(scope), { recursive: true });
-                const stream = createWriteStream(inProgressExport.exportPath);
+                // Exports hold database contents, so only the user running the server gets access to them.
+                await fs.mkdir(this.scopeDirectory(scope), { recursive: true, mode: 0o700 });
+                const stream = createWriteStream(inProgressExport.exportPath, { mode: 0o600 });
                 await once(stream, "open");
                 return stream;
             });
