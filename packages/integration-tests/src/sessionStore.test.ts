@@ -806,3 +806,43 @@ describe("SessionStore<CloseableTransport> eviction under concurrent admissions"
         }
     });
 });
+
+describe("SessionStore<CloseableTransport> Object.prototype key safety", () => {
+    const prototypeKeys = ["toString", "constructor", "valueOf", "hasOwnProperty", "__proto__"];
+
+    it("treats Object.prototype property names as absent when no session is stored", async () => {
+        const store = new SessionStore<CloseableTransport>({
+            options: { idleTimeoutMS: 60_000, notificationTimeoutMS: 30_000, maxSessions: 10 },
+            logger: createMockLogger(),
+            metrics: new MockMetrics(),
+        });
+
+        for (const key of prototypeKeys) {
+            expect(store.hasSession(key)).toBe(false);
+            expect(await store.getSession(key)).toBeUndefined();
+            await expect(store.closeSession({ sessionId: key })).rejects.toThrow(`Session ${key} not found`);
+        }
+    });
+
+    it("allows adding, retrieving, and closing sessions named after Object.prototype properties", async () => {
+        const store = new SessionStore<CloseableTransport>({
+            options: { idleTimeoutMS: 60_000, notificationTimeoutMS: 30_000, maxSessions: 10 },
+            logger: createMockLogger(),
+            metrics: new MockMetrics(),
+        });
+
+        for (const key of prototypeKeys) {
+            const transport = createMockTransport();
+            await store.addSession({
+                sessionId: key,
+                transport,
+                logger: createMockLogger(),
+                session: createMockSession(),
+            });
+            expect(store.hasSession(key)).toBe(true);
+            expect(await store.getSession(key)).toBe(transport);
+            await store.closeSession({ sessionId: key, reason: "transport_closed" });
+            expect(store.hasSession(key)).toBe(false);
+        }
+    });
+});
