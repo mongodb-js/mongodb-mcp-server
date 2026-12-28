@@ -38,6 +38,29 @@ describe("MonitoringServer", () => {
             expect(response.status).toBe(200);
         });
 
+        it("brackets IPv6 addresses in serverAddress", async () => {
+            server = new MonitoringServer({
+                options: {
+                    http: {
+                        host: "::1",
+                        port: 0,
+                    },
+                    features: ["health-check"],
+                },
+                logger,
+                metrics,
+            });
+
+            await server.start();
+
+            const address = server.serverAddress;
+            expect(address).toMatch(/^http:\/\/\[::1\]:\d+$/);
+            expect(() => new URL(address)).not.toThrow();
+
+            const response = await fetch(`${address}/health`);
+            expect(response.status).toBe(200);
+        });
+
         it("exposes health endpoint when health-check feature is enabled", async () => {
             server = new MonitoringServer({
                 options: {
