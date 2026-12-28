@@ -20,7 +20,7 @@
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.54",
     "@ai-sdk/openai": "^4.0.71",
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@mongodb-js/mcp-cli": "workspace:*",
     "@mongodb-js/mcp-core": "workspace:*",
     "ai": "^7.0.107",

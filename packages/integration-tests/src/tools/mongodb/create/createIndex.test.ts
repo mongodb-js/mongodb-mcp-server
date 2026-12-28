@@ -426,6 +426,31 @@ describeWithMongoDB({
             );
             expect(response.isError).toBe(true);
         });
+        it("fails to create an auto-embed vector search index", async () => {
+            const connectionId = await integration.connectMcpClient();
+            const collection = new ObjectId().toString();
+            await integration.mongoClient().db(integration.randomDbName()).createCollection(collection);
+            const response = await integration.mcpClient().callTool({
+                name: "create-index",
+                arguments: {
+                    connectionId,
+                    database: integration.randomDbName(),
+                    collection,
+                    name: "vector_1_vector_auto_embed",
+                    definition: [
+                        {
+                            type: "vectorSearch",
+                            fields: [{ type: "autoEmbed", path: "plot", model: "voyage-4-large", modality: "text" }],
+                        },
+                    ],
+                },
+            });
+            const content = getResponseContent(response.content);
+            expect(content).toContain(
+                "The connected MongoDB deployment does not support Atlas Search or Vector Search indexes."
+            );
+            expect(response.isError).toBe(true);
+        });
         const testCases: {
             name: string;
             direction: IndexDirection;
@@ -778,26 +803,6 @@ describeWithMongoDB({
                 expect(listIndexesElements[1]?.text).toContain('"name":"my-super-index"');
                 // Expect to find my-super-index in the vector search definitions
                 expect(listIndexesElements[3]?.text).toContain('"name":"my-super-index"');
-            });
-            it("should fail to create auto-embed vector search index", async () => {
-                const response = await integration.mcpClient().callTool({
-                    name: "create-index",
-                    arguments: {
-                        connectionId,
-                        database: integration.randomDbName(),
-                        collection: collectionName,
-                        name: "vector_1_vector_auto_embed",
-                        definition: [
-                            {
-                                type: "vectorSearch",
-                                fields: [
-                                    { type: "autoEmbed", path: "plot", model: "voyage-4-large", modality: "text" },
-                                ],
-                            },
-                        ],
-                    },
-                });
-                expect(response.isError).toBe(true);
             });
         });
     },

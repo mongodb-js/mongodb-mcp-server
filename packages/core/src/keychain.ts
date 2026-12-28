@@ -22,7 +22,7 @@ type SecretRecord = Record<string, SecretKind>;
  * onto the raw values.
  **/
 export class Keychain implements IKeychain {
-    private readonly secrets: Readonly<SecretRecord>;
+    private readonly secrets: readonly Secret[];
 
     /**
      * @param secrets - The secrets this keychain will redact, as a value→kind
@@ -31,7 +31,7 @@ export class Keychain implements IKeychain {
     constructor(secrets: SecretRecord = {}) {
         // Clone and freeze so a caller holding the record can't mutate the
         // keychain after construction (it must stay immutable).
-        this.secrets = Object.freeze({ ...secrets });
+        this.secrets = Object.freeze(toSecretArray({ ...secrets }));
     }
 
     /**
@@ -44,7 +44,7 @@ export class Keychain implements IKeychain {
      * `Set` contents are not.
      */
     redact<T>(value: T): T {
-        return redactDeep({ value, secrets: toSecretArray(this.secrets), redacted: new WeakMap() }) as T;
+        return redactDeep({ value, secrets: this.secrets, redacted: new WeakMap() }) as T;
     }
 
     /**
@@ -89,11 +89,14 @@ function redactDeep({
     redacted,
 }: {
     value: unknown;
-    secrets: Secret[];
+    secrets: readonly Secret[];
     redacted: WeakMap<object, unknown>;
 }): unknown {
     if (typeof value === "string") {
-        return redactValue(value, secrets);
+        // `secrets` as frozen when the keychain was constructed,
+        // we can use it as a cache key for the secret redaction
+        // logic that persists beyond this function call.
+        return redactValue(value, secrets as Secret[], secrets);
     }
 
     if (typeof value !== "object" || value === null) {
@@ -117,7 +120,7 @@ function redactChildren({
     redacted,
 }: {
     value: object;
-    secrets: Secret[];
+    secrets: readonly Secret[];
     redacted: WeakMap<object, unknown>;
 }): unknown {
     if (Array.isArray(value)) {

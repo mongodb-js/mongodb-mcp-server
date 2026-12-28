@@ -1,16 +1,30 @@
 import { describe, it, expect } from "vitest";
-import { assertNoServerSideJS, assertNoWriteStages, getWriteStageTargets, isWriteStage } from "./mqlGuards.js";
+import {
+    assertNoInternalOperators,
+    assertNoServerSideJS,
+    assertNoWriteStages,
+    getWriteStageTargets,
+    isWriteStage,
+} from "./mqlGuards.js";
 import { ErrorCodes, MongoDBError } from "../common/errors.js";
 
-function expectForbiddenOperator(value: unknown, operator: string): void {
+function expectGuardToThrow(guard: (value: unknown) => void, code: number, value: unknown, operator: string): void {
     try {
-        assertNoServerSideJS(value);
-        expect.unreachable(`Expected assertNoServerSideJS to throw for ${operator}`);
+        guard(value);
+        expect.unreachable(`Expected the guard to throw for ${operator}`);
     } catch (error) {
         expect(error).toBeInstanceOf(MongoDBError);
-        expect((error as MongoDBError).code).toBe(ErrorCodes.ForbiddenServerSideJS);
+        expect((error as MongoDBError).code).toBe(code);
         expect((error as MongoDBError).message).toContain(`The "${operator}" operator is not allowed.`);
     }
+}
+
+function expectForbiddenOperator(value: unknown, operator: string): void {
+    expectGuardToThrow(assertNoServerSideJS, ErrorCodes.ForbiddenServerSideJS, value, operator);
+}
+
+function expectForbiddenInternalOperator(value: unknown, operator: string): void {
+    expectGuardToThrow(assertNoInternalOperators, ErrorCodes.ForbiddenInternalOperator, value, operator);
 }
 
 describe("mqlGuards", () => {
@@ -62,6 +76,53 @@ describe("mqlGuards", () => {
             expectForbiddenOperator(pipeline, "$accumulator");
         });
 
+        it("detects every documented server-side JavaScript operator", () => {
+            for (const operator of ["$where", "$function", "$accumulator"]) {
+                expectForbiddenOperator({ [operator]: "anything" }, operator);
+            }
+        });
+    });
+
+    describe("assertNoInternalOperators", () => {
+        it("does not throw when no internal operator or stage is present", () => {
+            expect(() =>
+                assertNoInternalOperators([{ $match: { age: { $gt: 8 } } }, { $sort: { name: -1 } }])
+            ).not.toThrow();
+            expect(() => assertNoInternalOperators({ name: "Peter", nested: { values: [1, 2, 3] } })).not.toThrow();
+            expect(() => assertNoInternalOperators(null)).not.toThrow();
+            expect(() => assertNoInternalOperators("just a string")).not.toThrow();
+        });
+
+        it("does not throw for operators that merely contain, but do not start with, the prefix", () => {
+            expect(() => assertNoInternalOperators({ notInternal: { my$_internalValue: 1 } })).not.toThrow();
+        });
+
+        it("throws a MongoDBError with the ForbiddenInternalOperator code for an internal aggregation stage", () => {
+            expectForbiddenInternalOperator(
+                [{ $match: { age: { $gt: 8 } } }, { $_internalInhibitOptimization: {} }],
+                "$_internalInhibitOptimization"
+            );
+        });
+
+        it("throws for an internal operator in a query filter", () => {
+            expectForbiddenInternalOperator(
+                { scores: { $_internalGreatestN: { n: 3, input: "$s" } } },
+                "$_internalGreatestN"
+            );
+        });
+
+        it("detects an internal stage nested inside a sub-pipeline", () => {
+            const pipeline = [
+                {
+                    $unionWith: {
+                        coll: "other",
+                        pipeline: [{ $_internalSetWindowFields: {} }],
+                    },
+                },
+            ];
+            expectForbiddenInternalOperator(pipeline, "$_internalSetWindowFields");
+        });
+
         it("detects $_internalJsEmit inside a projection", () => {
             const pipeline = [
                 {
@@ -78,7 +139,7 @@ describe("mqlGuards", () => {
                 { $unwind: "$emits" },
                 { $replaceRoot: { newRoot: "$emits" } },
             ];
-            expectForbiddenOperator(pipeline, "$_internalJsEmit");
+            expectForbiddenInternalOperator(pipeline, "$_internalJsEmit");
         });
 
         it("detects $_internalJsReduce inside a $group stage", () => {
@@ -95,12 +156,12 @@ describe("mqlGuards", () => {
                     },
                 },
             ];
-            expectForbiddenOperator(pipeline, "$_internalJsReduce");
+            expectForbiddenInternalOperator(pipeline, "$_internalJsReduce");
         });
 
-        it("detects every documented server-side JavaScript operator", () => {
-            for (const operator of ["$where", "$function", "$accumulator", "$_internalJsEmit", "$_internalJsReduce"]) {
-                expectForbiddenOperator({ [operator]: "anything" }, operator);
+        it("rejects internal operators unconditionally, including the server-side JavaScript desugaring targets", () => {
+            for (const operator of ["$_internalJsEmit", "$_internalJsReduce", "$_internalAnythingElse"]) {
+                expectForbiddenInternalOperator({ [operator]: "anything" }, operator);
             }
         });
     });

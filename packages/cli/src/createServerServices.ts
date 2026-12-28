@@ -378,10 +378,14 @@ export function createServerFromConfig({
         requestExports = exportsManager.view({ scope: requestScope, owned });
     }
 
-    const mcpServer = new McpServer({
-        name: serverMetadata.mcpServerName,
-        version: serverMetadata.version,
-    });
+    const mcpServer = new McpServer(
+        {
+            name: serverMetadata.mcpServerName,
+            version: serverMetadata.version,
+        },
+        // Bounds how long a 2025-era client has to answer an elicitation.
+        { inputRequired: { roundTimeoutMs: config.elicitationTimeoutMs } }
+    );
 
     const elicitation = new Elicitation({
         server: mcpServer.server,

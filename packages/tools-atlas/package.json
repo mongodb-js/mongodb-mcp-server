@@ -29,7 +29,7 @@
     "@mongodb-js/mcp-metrics": "workspace:*",
     "@mongodb-js/mcp-tools-mongodb": "workspace:*",
     "@mongodb-js/mcp-types": "workspace:*",
-    "mongodb-connection-string-url": "^7.0.2",
+    "mongodb-connection-string-url": "^7.0.3",
     "zod": "^4.4.2"
   },
   "devDependencies": {
@@ -40,7 +40,7 @@
     "@mongodb-js/mcp-test-utils": "workspace:*",
     "@mongodb-js/mcp-ui": "workspace:*",
     "@mongodb-js/mcp-cli": "workspace:*",
-    "@modelcontextprotocol/server": "^2.4.0"
+    "@modelcontextprotocol/server": "^2.6.0"
   },
   "publishConfig": {
     "access": "public"

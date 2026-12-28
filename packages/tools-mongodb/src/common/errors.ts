@@ -11,6 +11,7 @@ export const ErrorCodes = {
     UnknownConnectionId: 1_000_010,
     ConfirmationDeclined: 1_000_011,
     InvalidArgument: 1_000_012,
+    ForbiddenInternalOperator: 1_000_013,
 } as const;
 
 export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes];

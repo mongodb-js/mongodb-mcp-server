@@ -51,3 +51,4 @@ minimumReleaseAgeExclude:
   - ai@6.0.304
   - "@mongodb-js/mongodb-downloader@3.0.3"
   - "@mongodb-js/mongodb-runner@8.4.1"
+  - "@mongodb-js/mongodb-redact@1.4.27"

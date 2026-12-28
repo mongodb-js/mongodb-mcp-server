@@ -28,7 +28,7 @@ describe("elicitation over stdio", () => {
     async function connectClient(
         era: "legacy" | "modern",
         mediateElicitInput: ReturnType<typeof createMockElicitInput> | undefined,
-        { withElicitationCapability }: { withElicitationCapability: boolean }
+        { withElicitationCapability, env }: { withElicitationCapability: boolean; env?: Record<string, string> }
     ): Promise<{ client: Client; transport: StdioClientTransport }> {
         const transport = new StdioClientTransport({
             command: "node",
@@ -37,6 +37,7 @@ describe("elicitation over stdio", () => {
                 MDB_MCP_TRANSPORT: "stdio",
                 MDB_MCP_CONNECTION_STRING: "",
                 MDB_MCP_TELEMETRY: "disabled",
+                ...env,
             },
         });
         const capabilities = withElicitationCapability ? { elicitation: { form: {} } } : {};
@@ -155,4 +156,34 @@ describe("elicitation over stdio", () => {
             });
         });
     }
+
+    // Only the legacy era has a server-side timeout: the server issues the
+    // elicitation request itself. A 2026-07-28 client prompts on its own time.
+    describe("elicitationTimeoutMs", () => {
+        let client: Client;
+        let transport: StdioClientTransport;
+
+        beforeAll(async () => {
+            const mockElicitInput = createMockElicitInput();
+            mockElicitInput.mock.mockReturnValue(new Promise(() => {}));
+            ({ client, transport } = await connectClient("legacy", mockElicitInput, {
+                withElicitationCapability: true,
+                env: { MDB_MCP_ELICITATION_TIMEOUT_MS: "500" },
+            }));
+        }, 60_000);
+
+        afterAll(async () => {
+            await client?.close();
+            await transport?.close();
+        });
+
+        it("fails the tool call when the user does not answer in time", async () => {
+            const result = await callDropDatabase(client);
+
+            expect(result.isError).toBe(true);
+            expect(result.content).toEqual([
+                expect.objectContaining({ type: "text", text: expect.stringContaining("Request timed out") }),
+            ]);
+        }, 10_000);
+    });
 });

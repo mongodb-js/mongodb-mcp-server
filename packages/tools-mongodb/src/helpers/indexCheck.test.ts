@@ -135,6 +135,145 @@ describe("indexCheck", () => {
             const explainResult: Document = {};
             expect(usesIndex(explainResult)).toBe(false);
         });
+
+        describe("sharded clusters (mongos)", () => {
+            const ixscanPlan = {
+                stage: "LIMIT",
+                inputStage: { stage: "FETCH", inputStage: { stage: "IXSCAN", indexName: "idx" } },
+            };
+            const collscanPlan = { stage: "COLLSCAN" };
+
+            it("should return true for SINGLE_SHARD with an IXSCAN plan", () => {
+                const explainResult: Document = {
+                    queryPlanner: {
+                        winningPlan: { stage: "SINGLE_SHARD", shards: [{ winningPlan: ixscanPlan }] },
+                    },
+                };
+                expect(usesIndex(explainResult)).toBe(true);
+            });
+
+            it("should return false for SINGLE_SHARD with a COLLSCAN plan", () => {
+                const explainResult: Document = {
+                    queryPlanner: {
+                        winningPlan: { stage: "SINGLE_SHARD", shards: [{ winningPlan: collscanPlan }] },
+                    },
+                };
+                expect(usesIndex(explainResult)).toBe(false);
+            });
+
+            it("should return true for SHARD_MERGE when every shard uses an index", () => {
+                const explainResult: Document = {
+                    queryPlanner: {
+                        winningPlan: {
+                            stage: "SHARD_MERGE",
+                            shards: [{ winningPlan: ixscanPlan }, { winningPlan: ixscanPlan }],
+                        },
+                    },
+                };
+                expect(usesIndex(explainResult)).toBe(true);
+            });
+
+            it("should return false for SHARD_MERGE when any shard does a COLLSCAN", () => {
+                const explainResult: Document = {
+                    queryPlanner: {
+                        winningPlan: {
+                            stage: "SHARD_MERGE",
+                            shards: [{ winningPlan: ixscanPlan }, { winningPlan: collscanPlan }],
+                        },
+                    },
+                };
+                expect(usesIndex(explainResult)).toBe(false);
+            });
+
+            it("should return false when a sharded plan has no shards", () => {
+                const explainResult: Document = {
+                    queryPlanner: { winningPlan: { stage: "SINGLE_SHARD", shards: [] } },
+                };
+                expect(usesIndex(explainResult)).toBe(false);
+            });
+
+            // Plans below were captured from `explain` run through mongos on a real
+            // 2-shard cluster (MongoDB 9.0, started with mongodb-runner) and trimmed to
+            // the fields relevant to the plan shape (host info, hashes and cluster
+            // times removed).
+            describe("real explain output captured from a 2-shard cluster", () => {
+                const shardNames = ["shardA", "shardB"];
+
+                it("should return true for a shard-key query targeting one shard (SINGLE_SHARD > FETCH > IXSCAN)", () => {
+                    const explainResult: Document = {
+                        queryPlanner: {
+                            winningPlan: {
+                                stage: "SINGLE_SHARD",
+                                shards: [
+                                    {
+                                        shardName: shardNames[0],
+                                        namespace: "test.items",
+                                        winningPlan: {
+                                            stage: "FETCH",
+                                            inputStage: {
+                                                stage: "IXSCAN",
+                                                keyPattern: { k: 1 },
+                                                indexName: "k_1",
+                                                indexBounds: { k: ["[5, 5]"] },
+                                            },
+                                        },
+                                    },
+                                ],
+                            },
+                        },
+                    };
+                    expect(usesIndex(explainResult)).toBe(true);
+                });
+
+                it("should return true for an indexed range query spanning both shards (SHARD_MERGE > FETCH > SHARDING_FILTER > IXSCAN)", () => {
+                    const shardPlan = {
+                        stage: "FETCH",
+                        inputStage: {
+                            stage: "SHARDING_FILTER",
+                            inputStage: {
+                                stage: "IXSCAN",
+                                keyPattern: { k: 1 },
+                                indexName: "k_1",
+                                indexBounds: { k: ["[500, 1500)"] },
+                            },
+                        },
+                    };
+                    const explainResult: Document = {
+                        queryPlanner: {
+                            winningPlan: {
+                                stage: "SHARD_MERGE",
+                                shards: shardNames.map((shardName) => ({
+                                    shardName,
+                                    namespace: "test.items",
+                                    winningPlan: shardPlan,
+                                })),
+                            },
+                        },
+                    };
+                    expect(usesIndex(explainResult)).toBe(true);
+                });
+
+                it("should return false for an unindexed query spanning both shards (SHARD_MERGE > SHARDING_FILTER > COLLSCAN)", () => {
+                    const shardPlan = {
+                        stage: "SHARDING_FILTER",
+                        inputStage: { stage: "COLLSCAN", filter: { v: { $eq: "x5" } }, direction: "forward" },
+                    };
+                    const explainResult: Document = {
+                        queryPlanner: {
+                            winningPlan: {
+                                stage: "SHARD_MERGE",
+                                shards: shardNames.map((shardName) => ({
+                                    shardName,
+                                    namespace: "test.items",
+                                    winningPlan: shardPlan,
+                                })),
+                            },
+                        },
+                    };
+                    expect(usesIndex(explainResult)).toBe(false);
+                });
+            });
+        });
     });
 
     describe("getIndexCheckErrorMessage", () => {

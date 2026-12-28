@@ -30,7 +30,14 @@ export default defineConfig([
             "vitest/expect-expect": [
                 "error",
                 {
-                    assertFunctionNames: ["expect", "expectDefined", "verifyMockCalls", "expectForbiddenOperator"],
+                    assertFunctionNames: [
+                        "expect",
+                        "expectDefined",
+                        "verifyMockCalls",
+                        "expectGuardToThrow",
+                        "expectForbiddenOperator",
+                        "expectForbiddenInternalOperator",
+                    ],
                 },
             ],
         },
