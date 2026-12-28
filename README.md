@@ -567,7 +567,14 @@ or pass `--confirmationRequiredTools ""`. Only do this when the agent is trusted
 
 The `readOnly` configuration option allows you to restrict the MCP server to only use tools with "read", "connect", and "metadata" operation types. When enabled, all tools that have "create", "update" or "delete" operation types will not be registered with the server.
 
-This is useful for scenarios where you want to provide access to MongoDB data for analysis without allowing any modifications to the data or infrastructure.
+This is useful for scenarios where you want to provide access to MongoDB data for analysis without exposing tools whose purpose is to modify your data or infrastructure.
+
+> **⚠️ Atlas connections:** `atlas-connect-cluster` is a "connect" tool, so it stays available in read-only mode, and it makes two changes to your Atlas project:
+>
+> - It adds the server's current public IP address to the project's IP access list, if it isn't already there.
+> - It creates a temporary database user for the connection. In read-only mode, this user can only read data.
+>
+> Both are created with an expiry, set by [`atlasTemporaryDatabaseUserLifetimeMs`](#configuration-options) (4 hours by default). To prevent these changes, add `atlas-connect-cluster` to [`disabledTools`](#disabled-tools) and connect with a connection string instead.
 
 You can enable read-only mode using:
 
