@@ -18,7 +18,10 @@ export function getResponseBytesLimit(
     // negative values in which case we consider that no limit is to be
     // applied from tool call perspective unless we have a maxBytesPerQuery
     // configured.
-    const toolResponseLimitIsNotApplicable = typeof toolResponseBytesLimit !== "number" || toolResponseBytesLimit <= 0;
+    const toolResponseLimitIsNotApplicable =
+        typeof toolResponseBytesLimit !== "number" ||
+        !Number.isFinite(toolResponseBytesLimit) ||
+        toolResponseBytesLimit <= 0;
 
     if (configuredLimitIsNotApplicable) {
         return {

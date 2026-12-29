@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import type { FindCursor } from "mongodb";
 import { calculateObjectSize } from "bson";
 import { collectCursorUntilMaxBytesLimit } from "@mongodb-js/mcp-tools-mongodb";
+import { getResponseBytesLimit } from "./collectCursorUntilMaxBytes.js";
 
 describe("collectCursorUntilMaxBytesLimit", () => {
     function createMockCursor(
@@ -207,5 +208,34 @@ describe("collectCursorUntilMaxBytesLimit", () => {
         });
         expect(result.documents).toEqual([doc1]);
         expect(result.cappedBy).toBe("tool.responseBytesLimit");
+    });
+
+    it("ignores NaN toolResponseBytesLimit and still enforces configuredMaxBytesPerQuery", async () => {
+        const doc1 = { a: "x".repeat(100) };
+        const doc2 = { b: "y".repeat(1000) };
+        const cursor = createMockCursor([doc1, doc2]);
+        const configLimit = calculateObjectSize(doc1) + 10;
+
+        expect(getResponseBytesLimit(Number.NaN, configLimit)).toEqual({
+            cappedBy: "config.maxBytesPerQuery",
+            limit: configLimit,
+        });
+
+        const result = await collectCursorUntilMaxBytesLimit({
+            cursor,
+            configuredMaxBytesPerQuery: configLimit,
+            toolResponseBytesLimit: Number.NaN,
+        });
+        expect(result.documents).toEqual([doc1]);
+        expect(result.cappedBy).toBe("config.maxBytesPerQuery");
+    });
+
+    it("treats non-finite toolResponseBytesLimit as inapplicable when config limit is disabled", () => {
+        for (const limit of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+            expect(getResponseBytesLimit(limit, -1)).toEqual({
+                cappedBy: undefined,
+                limit: 0,
+            });
+        }
     });
 });
