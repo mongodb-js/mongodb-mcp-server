@@ -5,7 +5,13 @@ export { StreamsToolBase } from "./streams/streamsToolBase.js";
 export { StreamsArgs, ConnectionConfig, PrivateLinkConfig } from "./streams/streamsArgs.js";
 export { ATLAS_REGIONS, type AtlasRegion } from "./tools/read/getRegions.js";
 export { ensureCurrentIpInAccessList, DEFAULT_ACCESS_LIST_COMMENT } from "./helpers/accessListUtils.js";
-export { runSharedTierAlertsHook } from "./helpers/sharedTierAlertsHook.js";
+export {
+    findSharedTierAlerts,
+    runSharedTierAlertsHook,
+    type FindSharedTierAlertsParams,
+    type RunSharedTierAlertsHookParams,
+    type SharedTierAlertsResult,
+} from "./helpers/sharedTierAlertsHook.js";
 export { getDefaultRoleFromConfig } from "./helpers/roles.js";
 export {
     AtlasArgs,

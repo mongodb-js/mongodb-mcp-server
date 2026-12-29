@@ -21,13 +21,24 @@ const SharedTierAlertSchema = z.object({
     updated: z.string().optional(),
 });
 
-export type RunSharedTierAlertsHookParams = {
+export type FindSharedTierAlertsParams = {
     projectId: string;
     clusterName: string;
     instanceType: "FREE" | "FLEX" | "DEDICATED";
     apiClient: ApiClient;
-    logger: ILogger;
     context?: ApiClientRequestContext;
+    /** Cancels the alerts request when aborted. */
+    signal?: AbortSignal;
+};
+
+export type RunSharedTierAlertsHookParams = FindSharedTierAlertsParams & {
+    logger: ILogger;
+};
+
+export type SharedTierAlertsResult = {
+    recommendationText: string;
+    tier: SharedTierTier;
+    alertTypes: SharedTierMetricName[];
 };
 
 function buildRecommendationParagraph({
@@ -48,49 +59,36 @@ function buildRecommendationParagraph({
 }
 
 /**
- * Post-connect: inspect tier; for Free/Flex only, fetch OPEN alerts and return upgrade guidance when filters match.
- * Returns tier, alert type names, and recommendation text for the caller to surface and attach to telemetry.
+ * For Free/Flex clusters only, fetches OPEN alerts and returns upgrade guidance when filters match.
+ * Returns undefined when there is nothing to report and rejects when the alerts cannot be listed.
  */
-export async function runSharedTierAlertsHook({
+export async function findSharedTierAlerts({
     projectId,
     clusterName,
     instanceType,
     apiClient,
-    logger,
     context,
-}: RunSharedTierAlertsHookParams): Promise<
-    { recommendationText: string; tier: SharedTierTier; alertTypes: SharedTierMetricName[] } | undefined
-> {
+    signal,
+}: FindSharedTierAlertsParams): Promise<SharedTierAlertsResult | undefined> {
     if (!["FREE", "FLEX"].includes(instanceType)) {
         return undefined;
     }
 
-    let data;
-    try {
-        data = await apiClient.listAlerts(
-            {
-                params: {
-                    path: { groupId: projectId },
-                    query: {
-                        status: "OPEN",
-                        itemsPerPage: LIST_ALERTS_PAGE_SIZE,
-                        pageNum: 1,
-                        includeCount: false,
-                    },
+    const data = await apiClient.listAlerts(
+        {
+            params: {
+                path: { groupId: projectId },
+                query: {
+                    status: "OPEN",
+                    itemsPerPage: LIST_ALERTS_PAGE_SIZE,
+                    pageNum: 1,
+                    includeCount: false,
                 },
             },
-            context
-        );
-    } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
-        logger.warning({
-            id: LogId.atlasSharedTierAlertsHookWarning,
-            context: "shared-tier-alerts-hook",
-            message: `Failed to list Atlas alerts for shared-tier hook: ${message}`,
-            attributes: { ...requestIdAttr(context?.headers) },
-        });
-        return undefined;
-    }
+            signal,
+        },
+        context
+    );
 
     const alertTypes = [
         ...new Set(
@@ -112,4 +110,26 @@ export async function runSharedTierAlertsHook({
         tier,
         alertTypes,
     };
+}
+
+/**
+ * Post-connect: best-effort {@link findSharedTierAlerts}, which logs a warning and returns undefined on failure.
+ * Returns tier, alert type names, and recommendation text for the caller to surface and attach to telemetry.
+ */
+export async function runSharedTierAlertsHook({
+    logger,
+    ...params
+}: RunSharedTierAlertsHookParams): Promise<SharedTierAlertsResult | undefined> {
+    try {
+        return await findSharedTierAlerts(params);
+    } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        logger.warning({
+            id: LogId.atlasSharedTierAlertsHookWarning,
+            context: "shared-tier-alerts-hook",
+            message: `Failed to list Atlas alerts for shared-tier hook: ${message}`,
+            attributes: { ...requestIdAttr(params.context?.headers) },
+        });
+        return undefined;
+    }
 }

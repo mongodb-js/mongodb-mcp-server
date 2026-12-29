@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { MockedFunction } from "vitest";
-import { runSharedTierAlertsHook } from "./sharedTierAlertsHook.js";
+import { findSharedTierAlerts, runSharedTierAlertsHook } from "./sharedTierAlertsHook.js";
 import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import { LogId } from "@mongodb-js/mcp-core";
 import type { ILogger, LogPayload } from "@mongodb-js/mcp-types";
@@ -173,5 +173,47 @@ describe("runSharedTierAlertsHook", () => {
         expect(result!.recommendationText).toContain("LOGICAL_SIZE");
         expect(result!.tier).toBe("Free");
         expect(result!.alertTypes).toEqual(["LOGICAL_SIZE"]);
+    });
+});
+
+describe("findSharedTierAlerts", () => {
+    const listAlerts: MockedFunction<ApiClient["listAlerts"]> = vi.fn();
+    const params = {
+        projectId: "group-1",
+        clusterName: "my-cluster",
+        instanceType: "FREE" as const,
+        apiClient: { listAlerts } as unknown as ApiClient,
+    };
+
+    beforeEach(() => {
+        listAlerts.mockReset();
+    });
+
+    it("returns the matching alerts and forwards the signal and context", async () => {
+        listAlerts.mockResolvedValue({
+            results: [
+                {
+                    id: "a1",
+                    status: "OPEN",
+                    eventTypeName: "OUTSIDE_METRIC_THRESHOLD",
+                    metricName: "LOGICAL_SIZE",
+                    clusterName: "my-cluster",
+                },
+            ],
+        } as unknown as ListAlertsResult);
+        const { signal } = new AbortController();
+        const context = { headers: { "x-request-id": "req-1" } };
+
+        const result = await findSharedTierAlerts({ ...params, signal, context });
+
+        expect(result).toMatchObject({ tier: "Free", alertTypes: ["LOGICAL_SIZE"] });
+        expect(listAlerts).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ signal }), context);
+    });
+
+    it("rejects when listAlerts rejects", async () => {
+        const error = new Error("network down");
+        listAlerts.mockRejectedValue(error);
+
+        await expect(findSharedTierAlerts(params)).rejects.toBe(error);
     });
 });
