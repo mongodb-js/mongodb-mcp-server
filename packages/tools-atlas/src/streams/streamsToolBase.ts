@@ -82,6 +82,25 @@ export abstract class StreamsToolBase extends AtlasToolBase {
 
             if (statusCode === 400) {
                 const msg = error.message;
+
+                // Atlas rejects $source and window-interval changes with this
+                // 400; the generic hint below would send the agent nowhere,
+                // so check for it first.
+                if (msg.includes("resumeFromCheckpoint")) {
+                    return {
+                        content: [
+                            {
+                                type: "text",
+                                text:
+                                    `Bad Request: ${msg}\n\n` +
+                                    `Atlas rejects modifying the $source stage or changing a window's type or interval or removing a window unless the modify sends resumeFromCheckpoint: false. ` +
+                                    `If the user agrees to lose accumulated window state, retry with \`atlas-streams-manage\` action 'modify-processor' and resumeFromCheckpoint=false.`,
+                            },
+                        ],
+                        isError: true,
+                    };
+                }
+
                 let hint =
                     "This usually indicates invalid configuration or pipeline syntax. Check the request parameters and try again.";
 
@@ -132,9 +151,8 @@ export abstract class StreamsToolBase extends AtlasToolBase {
                         type: "text",
                         text:
                             `Checkpoint conflict: ${error.message}\n\n` +
-                            `This typically occurs when a window stage interval was changed. Options:\n` +
-                            `1. Restart with resumeFromCheckpoint=false (drops accumulated window state)\n` +
-                            `2. Delete and recreate the processor if option 1 doesn't work`,
+                            `This typically occurs when the $source stage is modified or a window's type or interval is changed or a window is removed. ` +
+                            `Retry the modify with resumeFromCheckpoint=false after the user agrees to lose accumulated window state.`,
                     },
                 ],
                 isError: true,

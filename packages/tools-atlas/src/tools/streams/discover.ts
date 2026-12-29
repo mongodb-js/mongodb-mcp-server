@@ -866,7 +866,7 @@ export class StreamsDiscoverTool extends StreamsToolBase {
                 "## Recommended Actions\n" +
                     "- Check the Dead Letter Queue for failed documents\n" +
                     "- Use `atlas-streams-manage` with action 'modify-processor' to fix pipeline issues (processor must be stopped)\n" +
-                    "- Use `atlas-streams-manage` with action 'start-processor' and resumeFromCheckpoint=false to restart from the beginning"
+                    "- Use `atlas-streams-manage` with action 'modify-processor' and resumeFromCheckpoint=false when Atlas rejects a pipeline change (checkpointed source position and window state are discarded, only summary stats are kept; where the source restarts depends on its type: for example a Kafka source resumes from its consumer group's committed offsets if any, a change stream starts from its current position)"
             );
         } else if (proc?.state === "STOPPED") {
             sections.push(

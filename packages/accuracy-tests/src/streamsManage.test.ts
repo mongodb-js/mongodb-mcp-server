@@ -469,6 +469,9 @@ describeAccuracyTests(
                         workspaceName,
                         resourceName: "rollup",
                         pipeline: Matcher.anyValue,
+                        // A window-interval change is only accepted on the
+                        // modify itself, with the checkpoint dropped there.
+                        resumeFromCheckpoint: false,
                     },
                 },
                 {
@@ -478,7 +481,6 @@ describeAccuracyTests(
                         action: "start-processor",
                         workspaceName,
                         resourceName: "rollup",
-                        resumeFromCheckpoint: false,
                     },
                 },
             ],
