@@ -87,6 +87,30 @@ describeWithMongoDB({
             expect(structuredContent.insertedIds).toHaveLength(1);
             await validateDocuments("coll1", [{ prop1: "value1" }]);
         });
+        it("returns int64 ids as Extended JSON and leaves other ids unchanged", async () => {
+            const objectId = new ObjectId().toString();
+            const connectionId = await integration.connectMcpClient();
+            const response = await integration.mcpClient().callTool({
+                name: "insert-many",
+                arguments: {
+                    connectionId,
+                    database: integration.randomDbName(),
+                    collection: "coll1",
+                    documents: [
+                        { _id: { $numberLong: "9007199254740993" } },
+                        { _id: { $oid: objectId } },
+                        { _id: "a" },
+                    ],
+                },
+            });
+            const structuredContent = response.structuredContent as InsertManyOutput;
+            // The test client skips serialization, so compare the JSON that a real client receives.
+            expect(JSON.parse(JSON.stringify(structuredContent.insertedIds))).toEqual([
+                { $numberLong: "9007199254740993" },
+                objectId,
+                "a",
+            ]);
+        });
         it("returns an error when inserting duplicates", async () => {
             const { insertedIds } = await integration
                 .mongoClient()
