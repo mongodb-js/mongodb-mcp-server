@@ -139,7 +139,9 @@ export abstract class ExpressBasedHttpServer {
             return result;
         }
         if (typeof result === "object" && result) {
-            return `http://${result.address}:${result.port}`;
+            const host =
+                result.family === "IPv6" || result.address.includes(":") ? `[${result.address}]` : result.address;
+            return `http://${host}:${result.port}`;
         }
         throw new Error("Server is not started yet");
     }
