@@ -52,6 +52,8 @@ export class ApiClient {
     // (undocumented)
     createCluster(options: FetchOptions<operations["createGroupCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ClusterDescription20240805"]>;
     // (undocumented)
+    createCustomDbRole(options: FetchOptions<operations["createGroupCustomDbRoleRole"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["UserCustomDBRole"]>;
+    // (undocumented)
     createDatabaseUser(options: FetchOptions<operations["createGroupDatabaseUser"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["CloudDatabaseUser"]>;
     // (undocumented)
     createFlexCluster(options: FetchOptions<operations["createGroupFlexCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["FlexClusterDescription20241113"]>;
@@ -69,6 +71,8 @@ export class ApiClient {
     deleteAccessListEntry(options: FetchOptions<operations["deleteGroupAccessListEntry"]>, context?: ApiClientRequestContext): Promise<void>;
     // (undocumented)
     deleteCluster(options: FetchOptions<operations["deleteGroupCluster"]>, context?: ApiClientRequestContext): Promise<void>;
+    // (undocumented)
+    deleteCustomDbRole(options: FetchOptions<operations["deleteGroupCustomDbRoleRole"]>, context?: ApiClientRequestContext): Promise<void>;
     // (undocumented)
     deleteDatabaseUser(options: FetchOptions<operations["deleteGroupDatabaseUser"]>, context?: ApiClientRequestContext): Promise<void>;
     // (undocumented)
@@ -101,6 +105,8 @@ export class ApiClient {
     getAccountDetails(options: FetchOptions<operations["getGroupStreamAccountDetails"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["AccountDetails"]>;
     // (undocumented)
     getCluster(options: FetchOptions<operations["getGroupCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ClusterDescription20240805"]>;
+    // (undocumented)
+    getCustomDbRole(options: FetchOptions<operations["getGroupCustomDbRoleRole"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["UserCustomDBRole"]>;
     // (undocumented)
     getDatabaseMeasurements(options: FetchOptions<operations["getGroupProcessDatabaseMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ApiMeasurementsGeneralView_Atlas"]>;
     // (undocumented)
@@ -147,6 +153,22 @@ export class ApiClient {
     listClusterSuggestedIndexes(options: FetchOptions<operations["listGroupClusterPerformanceAdvisorSuggestedIndexes"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EnvelopedPerformanceAdvisorResponse"]>;
     // (undocumented)
     listCollStatMeasurements(options: FetchOptions<operations["listGroupClusterCollStatMeasurements"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["MeasurementsCollStatsLatencyCluster"]>;
+    // (undocumented)
+    listCustomDbRoles(options: FetchOptions<operations["listGroupCustomDbRoleRoles"]>, context?: ApiClientRequestContext): Promise<{
+        actions?: {
+            action: "FIND" | "INSERT" | "REMOVE" | "UPDATE" | "BYPASS_DOCUMENT_VALIDATION" | "USE_UUID" | "KILL_OP" | "BYPASS_DEFAULT_MAX_TIME_MS" | "CREATE_COLLECTION" | "CREATE_INDEX" | "DROP_COLLECTION" | "ENABLE_PROFILER" | "KILL_ANY_CURSOR" | "ANALYZE" | "CHANGE_STREAM" | "COLL_MOD" | "COMPACT" | "CONVERT_TO_CAPPED" | "DROP_DATABASE" | "DROP_INDEX" | "RE_INDEX" | "RENAME_COLLECTION_SAME_DB" | "SET_USER_WRITE_BLOCK" | "BYPASS_USER_WRITE_BLOCK" | "LIST_SESSIONS" | "KILL_ANY_SESSION" | "COLL_STATS" | "CONN_POOL_STATS" | "DB_HASH" | "DB_STATS" | "GET_CMD_LINE_OPTS" | "GET_LOG" | "GET_PARAMETER" | "GET_SHARD_MAP" | "HOST_INFO" | "IN_PROG" | "LIST_DATABASES" | "LIST_COLLECTIONS" | "LIST_INDEXES" | "LIST_SHARDS" | "NET_STAT" | "REPL_SET_GET_CONFIG" | "REPL_SET_GET_STATUS" | "SERVER_STATUS" | "VALIDATE" | "SHARDING_STATE" | "TOP" | "SQL_GET_SCHEMA" | "SQL_SET_SCHEMA" | "VIEW_ALL_HISTORY" | "OUT_TO_S3" | "OUT_TO_AZURE" | "OUT_TO_GCS" | "STORAGE_GET_CONFIG" | "STORAGE_SET_CONFIG" | "FLUSH_ROUTER_CONFIG" | "ENABLE_SHARDING" | "CHECK_METADATA_CONSISTENCY" | "MOVE_CHUNK" | "SPLIT_CHUNK" | "ANALYZE_SHARD_KEY" | "REFINE_COLLECTION_SHARD_KEY" | "CLEAR_JUMBO_FLAG" | "RESHARD_COLLECTION" | "SHARDED_DATA_DISTRIBUTION" | "GET_STREAM_PROCESSOR" | "CREATE_STREAM_PROCESSOR" | "PROCESS_STREAM_PROCESSOR" | "MODIFY_STREAM_PROCESSOR" | "START_STREAM_PROCESSOR" | "STOP_STREAM_PROCESSOR" | "DROP_STREAM_PROCESSOR" | "SAMPLE_STREAM_PROCESSOR" | "LIST_STREAM_PROCESSORS" | "LIST_CONNECTIONS" | "STREAM_PROCESSOR_STATS" | "CREATE_SEARCH_INDEX" | "DROP_SEARCH_INDEX" | "LIST_SEARCH_INDEXES" | "UPDATE_SEARCH_INDEX";
+            resources: {
+                cluster: boolean;
+                collection: string;
+                db: string;
+            }[];
+        }[] | undefined;
+        inheritedRoles?: {
+            db: string;
+            role: string;
+        }[] | undefined;
+        roleName: string;
+    }[]>;
     // (undocumented)
     listDatabases(options: FetchOptions<operations["listGroupProcessDatabases"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["PaginatedDatabaseView"]>;
     // (undocumented)
@@ -199,6 +221,10 @@ export class ApiClient {
     tenantUpgrade(options: FetchOptions<operations["tenantGroupFlexClusterUpgrade"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["FlexClusterDescription20241113"]>;
     // (undocumented)
     updateCluster(options: FetchOptions<operations["updateGroupCluster"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["ClusterDescription20240805"]>;
+    // (undocumented)
+    updateCustomDbRole(options: FetchOptions<operations["updateGroupCustomDbRoleRole"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["UserCustomDBRole"]>;
+    // (undocumented)
+    updateDatabaseUser(options: FetchOptions<operations["updateGroupDatabaseUser"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["CloudDatabaseUser"]>;
     // (undocumented)
     updateEncryptionAtRest(options: FetchOptions<operations["updateGroupEncryptionAtRest"]>, context?: ApiClientRequestContext): Promise<components["schemas"]["EncryptionAtRest"]>;
     // (undocumented)

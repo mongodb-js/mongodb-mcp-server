@@ -1,0 +1,108 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { assertApiClientIsAvailable, describeWithAtlas, randomId, withProject } from "./atlasHelpers.js";
+import type { CallToolResult } from "@mongodb-js/mcp-types";
+import { expectDefined } from "../../integrationHelpers.js";
+
+type RoleOutput = {
+    roleName: string;
+    privileges: { action: string; db?: string; collection?: string; cluster?: boolean }[];
+    inheritedRoles: { role: string; db: string }[];
+};
+
+describeWithAtlas("custom database roles", (integration) => {
+    withProject(integration, ({ getProjectId }) => {
+        const roleName = `mcp-role-${randomId()}`;
+
+        describe("atlas-list-custom-db-roles", () => {
+            it("should have correct metadata", async () => {
+                const { tools } = await integration.mcpClient().listTools();
+                const tool = tools.find((t) => t.name === "atlas-list-custom-db-roles");
+                expectDefined(tool);
+                expectDefined(tool.inputSchema.properties);
+                expect(tool.inputSchema.properties).toHaveProperty("projectId");
+            });
+        });
+
+        it.each([
+            ["atlas-create-custom-db-role", ["projectId", "roleName", "privileges", "inheritedRoles"]],
+            ["atlas-update-custom-db-role", ["projectId", "roleName", "privileges", "inheritedRoles"]],
+            ["atlas-delete-custom-db-role", ["projectId", "roleName"]],
+        ])("%s should have correct metadata", async (name, properties) => {
+            const { tools } = await integration.mcpClient().listTools();
+            const tool = tools.find((t) => t.name === name);
+            expectDefined(tool);
+            expectDefined(tool.inputSchema.properties);
+            for (const property of properties) {
+                expect(tool.inputSchema.properties).toHaveProperty(property);
+            }
+        });
+
+        describe("live role lifecycle", () => {
+            afterEach(async () => {
+                const projectId = getProjectId();
+                if (!projectId) {
+                    return;
+                }
+                const server = integration.mcpServer();
+                assertApiClientIsAvailable(server);
+                // The role may not exist if the test failed before creating it.
+                await server.apiClient
+                    .deleteCustomDbRole({ params: { path: { groupId: projectId, roleName } } })
+                    .catch(() => undefined);
+            });
+
+            it("creates, lists, updates inheritedRoles only, and deletes a role", async () => {
+                const projectId = getProjectId();
+                const call = (name: string, args: Record<string, unknown> = {}): Promise<CallToolResult> =>
+                    integration.mcpClient().callTool({ name, arguments: { projectId, roleName, ...args } });
+
+                const created = await call("atlas-create-custom-db-role", {
+                    privileges: [
+                        { action: "FIND", db: "mcp_test", collection: "items" },
+                        { action: "INSERT", db: "mcp_test" },
+                        { action: "LIST_COLLECTIONS", db: "" },
+                    ],
+                });
+                expect(created.isError).toBeFalsy();
+
+                const listed = await integration
+                    .mcpClient()
+                    .callTool({ name: "atlas-list-custom-db-roles", arguments: { projectId } });
+                const listedRole = (listed.structuredContent as { roles: RoleOutput[] }).roles.find(
+                    (r) => r.roleName === roleName
+                );
+                expect(listedRole?.privileges).toEqual(
+                    expect.arrayContaining([
+                        { action: "FIND", db: "mcp_test", collection: "items" },
+                        { action: "INSERT", db: "mcp_test" },
+                        { action: "LIST_COLLECTIONS", db: "" },
+                    ])
+                );
+
+                const updated = await call("atlas-update-custom-db-role", {
+                    inheritedRoles: [{ role: "read", db: "mcp_test" }],
+                });
+                expect(updated.isError).toBeFalsy();
+                const updatedRole = (updated.structuredContent as { role: RoleOutput }).role;
+                expect(updatedRole.inheritedRoles).toEqual([{ role: "read", db: "mcp_test" }]);
+                expect(updatedRole.privileges).toEqual(
+                    expect.arrayContaining([
+                        { action: "FIND", db: "mcp_test", collection: "items" },
+                        { action: "INSERT", db: "mcp_test" },
+                        { action: "LIST_COLLECTIONS", db: "" },
+                    ])
+                );
+
+                const deleted = await call("atlas-delete-custom-db-role");
+                expect(deleted.isError).toBeFalsy();
+                expect(deleted.structuredContent).toEqual({ projectId, roleName, deleted: true });
+
+                const after = await integration
+                    .mcpClient()
+                    .callTool({ name: "atlas-list-custom-db-roles", arguments: { projectId } });
+                const names = (after.structuredContent as { roles: RoleOutput[] }).roles.map((r) => r.roleName);
+                expect(names).not.toContain(roleName);
+            });
+        });
+    });
+});

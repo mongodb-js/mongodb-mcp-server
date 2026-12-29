@@ -3,6 +3,9 @@ import { z, type ZodString } from "zod";
 const ASCII_ONLY_NON_CC_REGEX = /^[\x20-\x7E]*$/;
 export const ASCII_ONLY_NON_CC_ERROR = "String cannot contain control characters or non-ASCII characters";
 
+export const NO_CONTROL_CHARACTERS_REGEX = /^\P{Cc}*$/u;
+export const NO_CONTROL_CHARACTERS_ERROR = "Must not contain control characters";
+
 /**
  * Metadata for an object schema that accepts any extra fields, such as `.loose()`, `.passthrough()` or
  * `z.record(z.string(), z.unknown())`. Zod advertises those extra fields as the empty schema
@@ -20,6 +23,19 @@ export const ANY_ARRAY_ITEMS = { items: undefined } as const;
 
 export const CommonArgs = {
     asciiOnlyString: (): ZodString => z.string().regex(ASCII_ONLY_NON_CC_REGEX, ASCII_ONLY_NON_CC_ERROR),
+
+    // The control-character check runs at validation time but is left out of the advertised JSON Schema.
+    databaseName: (): ZodString =>
+        z
+            .string()
+            .regex(NO_CONTROL_CHARACTERS_REGEX, "Database name must not contain control characters")
+            .meta({ pattern: undefined }),
+
+    collectionName: (): ZodString =>
+        z
+            .string()
+            .regex(NO_CONTROL_CHARACTERS_REGEX, "Collection name must not contain control characters")
+            .meta({ pattern: undefined }),
 
     objectId: (fieldName: string): z.ZodString =>
         z
