@@ -39,6 +39,115 @@ describeWithStreams("atlas-streams-manage", (integration) => {
     });
 
     withWorkspace(integration, ({ getProjectId, getWorkspaceName, getClusterConnectionName }) => {
+        describe("workspace max tier", () => {
+            it("creates a workspace with a cap, updates it wrong then right, then clears the cap", async () => {
+                const projectId = getProjectId();
+                const workspaceName = `maxtier${randomId().slice(0, 10)}`;
+                const session = integration.mcpServer();
+                assertApiClientIsAvailable(session);
+                const mcp = integration.mcpClient();
+
+                // The test owns this workspace end to end (created here,
+                // deleted in the finally), so it never disturbs the shared
+                // workspace the other tests use.
+                const inspectCap = async (): Promise<string | undefined> => {
+                    const inspect = await mcp.callTool({
+                        name: "atlas-streams-discover",
+                        arguments: { projectId, action: "inspect-workspace", workspaceName },
+                    });
+                    return (inspect.structuredContent as { workspace?: { maxTier?: string } })?.workspace?.maxTier;
+                };
+
+                try {
+                    const created = await mcp.callTool({
+                        name: "atlas-streams-build",
+                        arguments: {
+                            projectId,
+                            resource: "workspace",
+                            workspaceName,
+                            cloudProvider: "AWS",
+                            region: "VIRGINIA_USA",
+                            tier: "SP10",
+                            maxTierSize: "SP30",
+                            includeSampleData: false,
+                        },
+                    });
+                    expect(created.isError, "workspace create failed").toBeFalsy();
+                    await expect.poll(inspectCap).toBe("SP30");
+
+                    // An update that drops the cap below the tier is rejected
+                    // by the tool before the API call and changes nothing.
+                    const wrong = await mcp.callTool({
+                        name: "atlas-streams-manage",
+                        arguments: {
+                            projectId,
+                            action: "update-workspace",
+                            workspaceName,
+                            newMaxTierSize: "SP2",
+                        },
+                    });
+                    expect(wrong.isError).toBe(true);
+                    expect((wrong.content[0] as { text: string }).text).toContain("maximum tier of 'SP2'");
+                    await expect.poll(inspectCap).toBe("SP30");
+
+                    // The correct path: raise the cap.
+                    const raised = await mcp.callTool({
+                        name: "atlas-streams-manage",
+                        arguments: {
+                            projectId,
+                            action: "update-workspace",
+                            workspaceName,
+                            newMaxTierSize: "SP50",
+                        },
+                    });
+                    expect(raised.isError, "cap raise failed").toBeFalsy();
+                    await expect.poll(inspectCap).toBe("SP50");
+
+                    // A tier-only update must carry the cap back: the API
+                    // reads an omitted maxTierSize as "clear it".
+                    const tierOnly = await mcp.callTool({
+                        name: "atlas-streams-manage",
+                        arguments: {
+                            projectId,
+                            action: "update-workspace",
+                            workspaceName,
+                            newTier: "SP5",
+                        },
+                    });
+                    expect(tierOnly.isError, "tier-only update failed").toBeFalsy();
+                    await expect.poll(inspectCap).toBe("SP50");
+
+                    // Clear the cap. On a deployment that no longer clears
+                    // (the backend fix), the tool must say so instead of
+                    // claiming success.
+                    const cleared = await mcp.callTool({
+                        name: "atlas-streams-manage",
+                        arguments: {
+                            projectId,
+                            action: "update-workspace",
+                            workspaceName,
+                            newMaxTierSize: null,
+                        },
+                    });
+                    const capAfterClear = await inspectCap();
+                    if (cleared.isError) {
+                        expect((cleared.content[0] as { text: string }).text).toContain(
+                            "does not support removing the cap"
+                        );
+                        expect(capAfterClear, "cap must survive a declined clear").toBe("SP50");
+                    } else {
+                        expect(capAfterClear, "cap must be gone after a clear").toBeUndefined();
+                    }
+                } finally {
+                    // The workspace has no connections (no sample data), so
+                    // the delete lands directly.
+                    await session.apiClient.deleteStreamWorkspace({
+                        params: { path: { groupId: projectId, tenantName: workspaceName } },
+                    });
+                }
+            }, 240_000);
+        });
+
         for (const { provider, env, settingsKey, secretField, authentication } of catalogFixtures) {
             const rawFixture = process.env[env];
             it.skipIf(!rawFixture)(

@@ -8,6 +8,10 @@ export const StreamsTier = z.enum(["SP2", "SP5", "SP10", "SP30", "SP50"]);
 
 export type StreamsTierValue = z.infer<typeof StreamsTier>;
 
+/** True when `tier` ranks strictly above `cap` in the Streams tier ordering. */
+export const tierExceeds = (tier: StreamsTierValue, cap: StreamsTierValue): boolean =>
+    StreamsTier.options.indexOf(tier) > StreamsTier.options.indexOf(cap);
+
 export const DataCatalogProvider = z.enum(["DATABRICKS_UNITY", "SNOWFLAKE_HORIZON"]);
 export type DataCatalogProviderValue = z.infer<typeof DataCatalogProvider>;
 

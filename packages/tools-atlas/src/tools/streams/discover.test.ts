@@ -180,7 +180,7 @@ describe("StreamsDiscoverTool", () => {
                     name: "ws1",
                     region: "AWS/VIRGINIA_USA",
                     tier: "SP10",
-                    maxTier: "unknown",
+                    maxTier: "none set",
                     connectionCount: 1,
                 },
             });
