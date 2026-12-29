@@ -3,6 +3,7 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/server";
 import { CompositeLogger, Elicitation, Keychain, LoggerBase } from "@mongodb-js/mcp-core";
 import type { LogLevel, LogPayload } from "@mongodb-js/mcp-types";
+import { MongoDBTools } from "@mongodb-js/mcp-tools-mongodb";
 import type {
     ConnectionRegistry,
     ExportsManager,
@@ -12,7 +13,9 @@ import type {
 import type { ApiClient } from "@mongodb-js/mcp-atlas-api-client";
 import type { AtlasTelemetry } from "@mongodb-js/mcp-atlas-telemetry";
 import type { IMetrics, DefaultMetricDefinitions } from "@mongodb-js/mcp-types";
-import { CliServer } from "./cliServer.js";
+import type { AnyToolBase } from "@mongodb-js/mcp-core";
+import type { CallToolResult } from "@mongodb-js/mcp-types";
+import { CliServer, type ToolRegistry } from "./cliServer.js";
 import { validateAppConfig } from "./createServerServices.js";
 import { UserConfigSchema, type UserConfig } from "./config/userConfig.js";
 
@@ -58,7 +61,8 @@ function makeServer(
     {
         connectionRegistry = {} as unknown as ConnectionRegistry,
         exports = { exportsRegistry: {} as unknown as ExportsRegistry },
-    }: { connectionRegistry?: ConnectionRegistry; exports?: ExportsOptions } = {}
+        tools = [],
+    }: { connectionRegistry?: ConnectionRegistry; exports?: ExportsOptions; tools?: ToolRegistry } = {}
 ): CliServer {
     const mcpServer = new McpServer({ name: "test-server", version: "1.0.0" });
     // `register()` wraps the SDK's existing `tools/call` handler, which a tool's
@@ -78,8 +82,8 @@ function makeServer(
         mcpServer,
         telemetry: {} as unknown as AtlasTelemetry,
         elicitation: new Elicitation({ server: mcpServer.server }),
-        metrics: {} as unknown as IMetrics<DefaultMetricDefinitions>,
-        tools: [],
+        metrics: { labels: {} } as unknown as IMetrics<DefaultMetricDefinitions>,
+        tools,
         resources: [],
         serverMetadata,
     });
@@ -97,6 +101,159 @@ describe("CliServer config validation", () => {
         await expect(server.register()).resolves.toBeUndefined();
 
         expect(validateAuthConfig).not.toHaveBeenCalled();
+    });
+});
+
+describe("CliServer deprecated tools", () => {
+    type Handler = (request: unknown, ctx: unknown) => Promise<{ content?: { text: string }[] }>;
+
+    /**
+     * Calls the tools/call handler with a fake update-collection tool. The SDK does not know the fake tool, so it
+     * ends with an unknown-tool error naming the tool that the call was routed to. `normalizedArgs` are the
+     * arguments the wrapper handed to that tool.
+     */
+    async function callTool(
+        name: string,
+        args: Record<string, unknown>,
+        { withUpdateCollection, enabled = true }: { withUpdateCollection: boolean; enabled?: boolean }
+    ): Promise<{ error: string; normalizedArgs: unknown[] }> {
+        const { apiClient } = makeApiClient();
+        const server = makeServer(makeConfig(), apiClient);
+        await server.register();
+        const normalizeRawArgs = vi.fn((a: unknown) => ({ ...(a as object), normalized: true }));
+        if (withUpdateCollection) {
+            server.tools.push({
+                name: "update-collection",
+                normalizeRawArgs,
+                isEnabled: () => enabled,
+            } as unknown as AnyToolBase);
+        }
+        const handlers = (server as unknown as { mcpServer: McpServer }).mcpServer.server["_requestHandlers"] as Map<
+            string,
+            Handler
+        >;
+        const handler = handlers.get("tools/call") as Handler;
+        const outcome = await handler(
+            { method: "tools/call", params: { name, arguments: args } },
+            { mcpReq: { requestState: () => undefined } }
+        ).then(
+            (result) => result.content?.[0]?.text ?? "",
+            (error: unknown) => String((error as Error).message)
+        );
+        return { error: outcome, normalizedArgs: normalizeRawArgs.mock.calls.map(([a]) => a) };
+    }
+
+    const renameArgs = { connectionId: "c", database: "db", collection: "a", newName: "b" };
+
+    it("registers update-collection from MongoDBTools, but not the deprecated rename-collection", async () => {
+        const { apiClient } = makeApiClient();
+        const server = makeServer(makeConfig(), apiClient, { tools: MongoDBTools });
+
+        await server.register();
+
+        const names = server.tools.map((tool) => tool.name);
+        expect(names).toContain("update-collection");
+        expect(names).not.toContain("rename-collection");
+    });
+
+    it("redirects a rename-collection call to update-collection when it is registered", async () => {
+        const { error, normalizedArgs } = await callTool("rename-collection", renameArgs, {
+            withUpdateCollection: true,
+        });
+        expect(error).toContain("Tool update-collection not found");
+        expect(normalizedArgs).toEqual([
+            {
+                connectionId: "c",
+                database: "db",
+                collection: "a",
+                update: [{ type: "rename", newName: "b" }],
+            },
+        ]);
+    });
+
+    /** Calls rename-collection when the fake update-collection tool returns `replacementResult`. */
+    async function callRedirected(replacementResult: CallToolResult): Promise<CallToolResult | undefined> {
+        const { apiClient } = makeApiClient();
+        const server = makeServer(makeConfig(), apiClient);
+        const { mcpServer } = server as unknown as { mcpServer: McpServer };
+        mcpServer.registerTool("update-collection", { inputSchema: z.object({}).loose() }, () =>
+            Promise.resolve(replacementResult)
+        );
+        await server.register();
+        server.tools.push({
+            name: "update-collection",
+            normalizeRawArgs: (a: unknown) => a,
+            isEnabled: () => true,
+        } as unknown as AnyToolBase);
+        const handlers = mcpServer.server["_requestHandlers"] as Map<
+            string,
+            (request: unknown, ctx: unknown) => Promise<CallToolResult>
+        >;
+
+        return handlers.get("tools/call")?.(
+            { method: "tools/call", params: { name: "rename-collection", arguments: renameArgs } },
+            { mcpReq: { requestState: () => undefined } }
+        );
+    }
+
+    it.each([
+        ["a successful", false],
+        ["a failed", true],
+    ])("returns the rename-collection output shape for %s redirected call", async (_name, failed) => {
+        const result = await callRedirected({
+            content: [{ type: "text", text: "text" }],
+            isError: failed,
+            structuredContent: {
+                database: "db",
+                collection: "a",
+                update: { type: "rename", newName: "b", renamed: !failed },
+            },
+        });
+
+        expect(result?.isError).toBe(failed);
+        expect(result?.structuredContent).toEqual({
+            database: "db",
+            oldCollection: "a",
+            newCollection: "b",
+            renamed: !failed,
+        });
+    });
+
+    it("passes a result without structured content through unchanged", async () => {
+        const replacementResult: CallToolResult = { content: [{ type: "text", text: "declined" }], isError: true };
+
+        const result = await callRedirected(replacementResult);
+
+        expect(result).toEqual(replacementResult);
+    });
+
+    it("passes dropTarget on", async () => {
+        const { normalizedArgs } = await callTool(
+            "rename-collection",
+            { ...renameArgs, dropTarget: true },
+            { withUpdateCollection: true }
+        );
+        expect(normalizedArgs[0]).toMatchObject({ update: [{ type: "rename", newName: "b", dropTarget: true }] });
+    });
+
+    it("leaves the call alone when update-collection is not registered", async () => {
+        const { error } = await callTool("rename-collection", renameArgs, { withUpdateCollection: false });
+        expect(error).toContain("Tool rename-collection not found");
+    });
+
+    it("leaves the call alone when update-collection is registered but disabled", async () => {
+        const { error, normalizedArgs } = await callTool("rename-collection", renameArgs, {
+            withUpdateCollection: true,
+            enabled: false,
+        });
+        expect(error).toContain("Tool rename-collection not found");
+        expect(normalizedArgs).toEqual([]);
+    });
+
+    it("does not treat names inherited from Object.prototype as deprecated tools", async () => {
+        const { error, normalizedArgs } = await callTool("constructor", renameArgs, { withUpdateCollection: true });
+        expect(error).not.toContain("update-collection");
+        expect(normalizedArgs).toEqual([]);
     });
 });
 

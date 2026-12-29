@@ -271,6 +271,22 @@ describe("Config Overrides via HTTP", () => {
     });
 
     describe("merge behavior", () => {
+        it("should add update-collection next to rename-collection in a disabledTools header", async () => {
+            await startRunner({
+                ...defaultTestConfig,
+                httpPort: 0,
+                allowRequestOverrides: true,
+            });
+
+            await connectClient({
+                ["x-mongodb-mcp-disabled-tools"]: "rename-collection",
+            });
+
+            const { tools } = await client.listTools();
+            expect(tools.map((tool) => tool.name)).not.toContain("update-collection");
+            expect(tools.map((tool) => tool.name)).toContain("find");
+        });
+
         it("should merge disabledTools with header", async () => {
             await startRunner({
                 ...defaultTestConfig,

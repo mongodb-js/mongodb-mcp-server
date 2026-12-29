@@ -1,6 +1,6 @@
 import {
     getResponseContent,
-    databaseCollectionParameters,
+    databaseParameters,
     validateToolMetadata,
     validateThrowsForInvalidArguments,
     databaseCollectionInvalidArgs,
@@ -8,6 +8,24 @@ import {
 import { describeWithMongoDB, validateAutoConnectBehavior } from "../../../mongodbHelpers.js";
 import type { CreateCollectionOutput } from "@mongodb-js/mcp-tools-mongodb";
 import { describe, expect, it } from "vitest";
+const viewOnDescription =
+    "Set only to create a view: the source collection or view in the same database (name only, no 'db.' prefix). Leave unset to create a collection.";
+
+const pipelineDescription =
+    "Only with viewOn: the aggregation pipeline that defines the view. Defaults to [], which mirrors the source. $out and $merge are not allowed. If the view will back a Search or Vector Search index, use only $addFields, $set and $match (with $expr). The definition is visible to anyone who can list collections.";
+
+const collationDescription = `Default collation for the collection or view, passed to MongoDB as is. A view doesn't inherit its source's collation, and it can't be changed later.
+Keys:
+- locale (required): the ICU locale, e.g. "en" or "fr".
+- strength: 1 ignores case and diacritics, 2 ignores case, 3 (default) compares both.
+- caseLevel: boolean, whether to compare case at strength 1 or 2.
+- caseFirst: "upper", "lower" or "off".
+- numericOrdering: boolean, if true "10" sorts after "9".
+- alternate: "non-ignorable" or "shifted".
+- maxVariable: "punct" or "space".
+- backwards: boolean, compare secondary differences from the end of the string.
+- normalization: boolean.`;
+
 describeWithMongoDB({
     name: "createCollection tool",
     fn: (integration) => {
@@ -15,14 +33,30 @@ describeWithMongoDB({
             integration,
             name: "create-collection",
             description:
-                "Creates a new collection in a database. If the database doesn't exist, it will be created automatically.",
+                "Creates a collection or a view in a database. If the database doesn't exist, it will be created automatically. Without viewOn, it creates a collection; with viewOn, it creates a view on that source, defined by pipeline.",
             operationType: "create",
-            parameters: databaseCollectionParameters,
+            parameters: [
+                ...databaseParameters,
+                {
+                    name: "collection",
+                    type: "string",
+                    description: "Name of the collection or view to create.",
+                    required: true,
+                },
+                { name: "viewOn", type: "string", description: viewOnDescription, required: false },
+                { name: "pipeline", type: "array", description: pipelineDescription, required: false },
+                { name: "collation", type: "object", description: collationDescription, required: false },
+            ],
         });
         validateThrowsForInvalidArguments({
             integration,
             name: "create-collection",
-            args: databaseCollectionInvalidArgs,
+            args: [
+                ...databaseCollectionInvalidArgs,
+                { database: "test", collection: "v", viewOn: 123 },
+                { database: "test", collection: "v", viewOn: "src", pipeline: "not-an-array" },
+                { database: "test", collection: "v", viewOn: "src", collation: "en" },
+            ],
         });
         describe("with non-existent database", () => {
             it("creates a new collection", async () => {

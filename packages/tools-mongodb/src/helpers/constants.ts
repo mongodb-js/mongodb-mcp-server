@@ -51,3 +51,6 @@ export const CURSOR_LIMITS_TO_LLM_TEXT = {
     "config.maxBytesPerQuery": "the server's configured maximum response size",
     "tool.responseBytesLimit": "the responseBytesLimit parameter",
 } as const satisfies Record<CursorLimitKey, string>;
+
+/** Server error code (Location40602) for a stage that is only valid as the first stage in a pipeline. */
+export const MUST_BE_FIRST_STAGE_ERROR_CODE = 40602;

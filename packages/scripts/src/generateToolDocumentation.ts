@@ -40,6 +40,11 @@ function extractToolInformation(): ToolInfo[] {
     const metrics = new PrometheusMetrics({ definitions: createDefaultMetrics() });
 
     for (const ToolClass of AllTools) {
+        // Deprecated tools are never registered, so they are not documented.
+        if ("deprecatedReplacement" in ToolClass) {
+            continue;
+        }
+
         // Create a minimal instance to access instance properties.
         // Tool constructors now receive `{ server, transportRequest }` (name,
         // category and operationType are read from the class statics), so only

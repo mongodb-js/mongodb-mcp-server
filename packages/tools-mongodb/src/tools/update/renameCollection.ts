@@ -8,6 +8,8 @@ import {
 import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { ErrorCodes, MongoDBError } from "../../common/errors.js";
+import type { DeprecatedToolRedirect } from "../deprecatedTools.js";
+import { UpdateCollectionTool, type UpdateCollectionOutput } from "./updateCollection.js";
 
 const RenameCollectionOutputSchema = {
     database: z.string(),
@@ -24,8 +26,38 @@ const RenameCollectionArgsShapeVariants = connectionScopedArgsShape({
     dropTarget: z.boolean().optional().default(false).describe("If true, drops the target collection if it exists"),
 });
 
+/**
+ * @deprecated Replaced by `update-collection` with a "rename" update. This class stays in `MongoDBTools` for
+ * compatibility, but the server never registers it: calls to `rename-collection` are redirected to
+ * `update-collection` as described by `deprecatedReplacement`, which `DeprecatedMongoDBTools` is built from.
+ */
 export class RenameCollectionTool extends MongoDBToolBase {
     static toolName = "rename-collection";
+    static deprecatedReplacement: DeprecatedToolRedirect = {
+        replacement: UpdateCollectionTool.toolName,
+        mapArguments: ({ newName, dropTarget, ...rest }) => ({
+            ...rest,
+            // update-collection defaults an undefined dropTarget to false.
+            update: [{ type: "rename", newName, dropTarget }],
+        }),
+        mapResult: (result) => {
+            // Without structured content (e.g. a declined confirmation) there is nothing to convert.
+            if (!result.structuredContent) {
+                return result;
+            }
+            const { database, collection, update } = result.structuredContent as UpdateCollectionOutput;
+            if (update?.type !== "rename") {
+                return result;
+            }
+            const structuredContent: RenameCollectionOutput = {
+                database,
+                oldCollection: collection,
+                newCollection: update.newName,
+                renamed: update.renamed,
+            };
+            return { ...result, structuredContent };
+        },
+    };
     public title = "Rename Collection";
     public description = "Renames a collection in a MongoDB database";
     public override outputSchema(): typeof RenameCollectionOutputSchema {
