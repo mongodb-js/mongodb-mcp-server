@@ -14,6 +14,7 @@ import { AggregateArgs, AggregateTool, NestedAggregateArgs } from "./aggregate.j
 import { FindArgs } from "./find.js";
 import { CountArgs } from "./count.js";
 import { assertNoWriteStages } from "../../helpers/mqlGuards.js";
+import { bsonToJson } from "../../helpers/bsonToJson.js";
 
 const verbosityEnum = z.enum(["queryPlanner", "queryPlannerExtended", "executionStats", "allPlansExecution"]);
 
@@ -142,14 +143,17 @@ export class ExplainTool extends MongoDBToolBase {
             }
         }
 
+        // A plan can hold an int64 (a `Long`), which plain JSON.stringify mangles.
+        const plan = bsonToJson(result);
+
         return {
             content: formatUntrustedData(
                 this.server.config,
                 `Here is some information about the winning plan chosen by the query optimizer for running the given \`${method.name}\` operation on the requested namespace. The execution plan was run with the following verbosity: "${verbosity}". This information can be used to understand how the query was executed and to optimize the query performance.`,
-                JSON.stringify({ database, collection, plan: result })
+                JSON.stringify({ database, collection, plan })
             ),
             structuredContent: {
-                explainResult: result,
+                explainResult: plan,
                 method: method.name,
                 verbosity,
             },

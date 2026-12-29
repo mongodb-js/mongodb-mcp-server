@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { MongoBulkWriteError, type WriteError } from "mongodb";
+import { Long, MongoBulkWriteError, type WriteError } from "mongodb";
 import { CollOperationArgs, connectionScopedArgsShape, MongoDBToolBase } from "../../mongodbTool.js";
 import { ANY_ARRAY_ITEMS, type ToolArgs, formatUntrustedData, type ToolResult } from "@mongodb-js/mcp-core";
 import type { CallToolResult, OperationType } from "@mongodb-js/mcp-types";
 import { zEJSON } from "../../args.js";
+import { bsonToJson } from "../../helpers/bsonToJson.js";
 
 /** Cap the per-index failure list so a large batch of failures can't blow up the response. */
 const MAX_REPORTED_WRITE_ERRORS = 10;
@@ -67,7 +68,8 @@ export class InsertManyTool extends MongoDBToolBase {
                 database,
                 collection,
                 insertedCount: result.insertedCount,
-                insertedIds,
+                // Only int64 ids need converting: plain JSON.stringify mangles a `Long`.
+                insertedIds: insertedIds.map((id: unknown) => (Long.isLong(id) ? bsonToJson(id) : id)),
             },
         };
     }

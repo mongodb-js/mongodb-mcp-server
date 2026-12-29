@@ -236,6 +236,35 @@ describeWithMongoDB({
                     }
                 });
             }
+            it.each([
+                { name: "find", arguments: { filter: { accountId: { $numberLong: "9007199254740993" } } } },
+                {
+                    name: "aggregate",
+                    arguments: { pipeline: [{ $match: { accountId: { $numberLong: "9007199254740993" } } }] },
+                },
+                { name: "count", arguments: { query: { accountId: { $numberLong: "9007199254740993" } } } },
+            ])("should show an int64 in the plan as Extended JSON for $name", async (method) => {
+                await integration
+                    .mongoClient()
+                    .db(integration.randomDbName())
+                    .collection("people")
+                    .insertOne({ name: "Alice" });
+                const connectionId = await integration.connectMcpClient();
+                const response = await integration.mcpClient().callTool({
+                    name: "explain",
+                    arguments: {
+                        connectionId,
+                        database: integration.randomDbName(),
+                        collection: "people",
+                        method: [method],
+                    },
+                });
+                const parsedQuery = { accountId: { $eq: { $numberLong: "9007199254740993" } } };
+                const content = getResponseElements(response.content);
+                expect(content[1]?.text).toContain(`"parsedQuery":${JSON.stringify(parsedQuery)}`);
+                const structuredContent = response.structuredContent as ExplainOutput;
+                expect(structuredContent.explainResult).toHaveProperty("queryPlanner.parsedQuery", parsedQuery);
+            });
             it("should return the explain plan for an empty aggregation pipeline", async () => {
                 await integration
                     .mongoClient()
