@@ -42,7 +42,8 @@ describe("SetupTelemetry", () => {
         expect(mock.emitted).toHaveLength(1);
         expect(mock.emitted[0]!.properties.component).toBe("setup");
         expect(mock.emitted[0]!.properties.category).toBe("setup");
-        expect(mock.emitted[0]!.source).toBe("mdbmcp");
+        // Writers leave `source` to the telemetry pipeline, which stamps it on emit.
+        expect(mock.emitted[0]).not.toHaveProperty("source");
     });
 
     it("should assign a stable setup_session_id across a run", () => {

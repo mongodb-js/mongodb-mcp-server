@@ -110,6 +110,8 @@ describe("tool telemetry delivery", () => {
                 (e) => e.properties.command === "deferred-metadata-tool",
                 EVENT_TIMEOUT_MS
             );
+            // The tool does not set a source; the real pipeline stamps it on the wire.
+            expect(event.source).toBe("mdbmcp");
             expect(event.properties).toMatchObject({
                 component: "tool",
                 result: "success",

@@ -58,8 +58,10 @@ export {
 export { AtlasTelemetry, EventCache } from "@mongodb-js/mcp-atlas-telemetry";
 export type {
     TelemetryEvent,
+    TelemetryEventInput,
     TelemetryCommonProperties,
     TelemetryBaseEvent,
+    TelemetryBaseEventInput,
     TelemetryEvents,
     TelemetryConfig,
 } from "@mongodb-js/mcp-atlas-telemetry";

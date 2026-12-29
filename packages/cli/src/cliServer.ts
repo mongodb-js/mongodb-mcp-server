@@ -388,7 +388,6 @@ export class CliServer<TMetrics extends DefaultMetricDefinitions = DefaultMetric
     }): void {
         const event: TelemetryServerEvent = {
             timestamp: new Date().toISOString(),
-            source: "mdbmcp",
             properties: {
                 result: "success",
                 duration_ms: commandDuration,
