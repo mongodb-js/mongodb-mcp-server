@@ -186,6 +186,25 @@ export class ConfirmingTool extends ToolBase {
     }
 }
 
+/** Tool whose telemetry metadata resolution always fails. */
+export class ThrowingTelemetryMetadataTool extends ToolBase<TestServer, DefaultPrometheusMetricDefinitions> {
+    static toolName = "throwing-telemetry-metadata-tool";
+    static category: ToolCategory = "mongodb";
+    static operationType: OperationType = "read";
+    public description = "A tool whose telemetry metadata cannot be resolved";
+    public argsShape(): typeof EmptyArgsShape {
+        return EmptyArgsShape;
+    }
+
+    protected execute(): Promise<CallToolResult> {
+        return Promise.resolve({ content: [{ type: "text", text: "ok" }], isError: true });
+    }
+
+    protected resolveTelemetryMetadata(): TelemetryToolMetadata {
+        throw new TypeError("Cannot read properties of undefined (reading 'connectionId')");
+    }
+}
+
 /** No-op tool used for session / lifecycle tests that don't need tool logic. */
 export class NoopTool extends ToolBase<TestServer, DefaultPrometheusMetricDefinitions> {
     static toolName = "noop-tool";

@@ -122,6 +122,8 @@ export type ToolEventProperties = {
     error_code?: string;
     error_type?: string;
     is_atlas?: boolean;
+    /** `"true"` when resolving the tool's telemetry metadata threw; the tool's own metadata is then absent. */
+    telemetry_metadata_error?: TelemetryBoolSet;
     /** The MCP client that issued the request, per-request (see {@link TelemetryCommonProperties}). */
     mcp_client_name?: string;
     mcp_client_version?: string;
