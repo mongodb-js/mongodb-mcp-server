@@ -58,8 +58,9 @@ function declaredLabelNames(metric: unknown): readonly string[] {
  * needed to support the SDK's elicitation shim.
  */
 export class SessionStore<T extends CloseableTransport = CloseableTransport> implements ISessionStore<T> {
-    private sessions: {
-        [sessionId: string]: {
+    private readonly sessions = new Map<
+        string,
+        {
             logger: ILogger;
             transport: T;
             abortTimeout: ManagedTimeout;
@@ -68,8 +69,8 @@ export class SessionStore<T extends CloseableTransport = CloseableTransport> imp
             lastUsedAt: number;
             /** Metrics this session's lifecycle series are recorded through. */
             metrics: IMetrics<DefaultMetricDefinitions>;
-        };
-    } = {};
+        }
+    >();
 
     private readonly idleTimeoutMS: number;
     private readonly notificationTimeoutMS: number;
@@ -107,7 +108,7 @@ export class SessionStore<T extends CloseableTransport = CloseableTransport> imp
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     async getSession(sessionId: string, _headers?: Record<string, unknown>): Promise<T | undefined> {
         this.resetTimeout(sessionId);
-        return Promise.resolve(this.sessions[sessionId]?.transport);
+        return Promise.resolve(this.sessions.get(sessionId)?.transport);
     }
 
     /**
@@ -119,11 +120,11 @@ export class SessionStore<T extends CloseableTransport = CloseableTransport> imp
      * session's lifetime.
      */
     hasSession(sessionId: string): boolean {
-        return this.sessions[sessionId] !== undefined;
+        return this.sessions.has(sessionId);
     }
 
     private resetTimeout(sessionId: string): void {
-        const session = this.sessions[sessionId];
+        const session = this.sessions.get(sessionId);
         if (!session) {
             return;
         }
@@ -136,7 +137,7 @@ export class SessionStore<T extends CloseableTransport = CloseableTransport> imp
         const now = Date.now();
         let oldestId: string | undefined;
         let oldestLastUsedAt = Infinity;
-        for (const [id, session] of Object.entries(this.sessions)) {
+        for (const [id, session] of this.sessions.entries()) {
             if (session.lastUsedAt < oldestLastUsedAt) {
                 oldestLastUsedAt = session.lastUsedAt;
                 oldestId = id;
@@ -149,7 +150,7 @@ export class SessionStore<T extends CloseableTransport = CloseableTransport> imp
     }
 
     private sendNotification(sessionId: string): void {
-        const session = this.sessions[sessionId];
+        const session = this.sessions.get(sessionId);
         if (!session) {
             this.logger.warning({
                 id: LogId.sessionCloseNotificationFailure,
@@ -177,10 +178,10 @@ export class SessionStore<T extends CloseableTransport = CloseableTransport> imp
         const { sessionId, transport, logger } = params;
         const metrics = params.metrics ?? this.metrics;
         this.assertLabelsMatch(metrics);
-        if (this.sessions[sessionId]) {
+        if (this.sessions.has(sessionId)) {
             throw new Error(`Session ${sessionId} already exists`);
         }
-        if (Object.keys(this.sessions).length >= this.maxSessions) {
+        if (this.sessions.size >= this.maxSessions) {
             // At capacity: rather than hard-rejecting, evict the least-recently-used
             // session if it has been idle at least evictionIdleGraceMS — a local-only
             // close that frees a slot while the evicted client can transparently
@@ -205,8 +206,9 @@ export class SessionStore<T extends CloseableTransport = CloseableTransport> imp
             });
         }
         const abortTimeout = setManagedTimeout(async () => {
-            if (this.sessions[sessionId]) {
-                this.sessions[sessionId].logger.info({
+            const activeSession = this.sessions.get(sessionId);
+            if (activeSession) {
+                activeSession.logger.info({
                     id: LogId.sessionCloseNotification,
                     context: "sessionStore",
                     message: "Session closed due to inactivity",
@@ -218,14 +220,14 @@ export class SessionStore<T extends CloseableTransport = CloseableTransport> imp
             () => this.sendNotification(sessionId),
             this.notificationTimeoutMS
         );
-        this.sessions[sessionId] = {
+        this.sessions.set(sessionId, {
             transport,
             abortTimeout,
             notificationTimeout,
             logger,
             lastUsedAt: Date.now(),
             metrics,
-        };
+        });
         // Track session created metric
         metrics.get("sessionCreated").inc(metrics.labels);
         metrics.get("sessionsActive").inc(metrics.labels);
@@ -239,7 +241,7 @@ export class SessionStore<T extends CloseableTransport = CloseableTransport> imp
         sessionId: string;
         reason?: SessionCloseReason;
     }): Promise<void> {
-        const session = this.sessions[sessionId];
+        const session = this.sessions.get(sessionId);
         if (!session) {
             throw new Error(`Session ${sessionId} not found`);
         }
@@ -247,7 +249,7 @@ export class SessionStore<T extends CloseableTransport = CloseableTransport> imp
         // Remove from map before closing transport so that a re-entrant
         // onsessionclosed callback (fired by transport.close()) sees the
         // session as already gone and doesn't double-count metrics.
-        delete this.sessions[sessionId];
+        this.sessions.delete(sessionId);
 
         // Recorded on removal so the metrics track store membership even while
         // transport.close() is pending, e.g. for a session evicted by addSession.
@@ -294,7 +296,7 @@ export class SessionStore<T extends CloseableTransport = CloseableTransport> imp
 
     async closeAllSessions(): Promise<void> {
         await Promise.all(
-            Object.keys(this.sessions).map((sessionId) => this.closeSession({ sessionId, reason: "server_stop" }))
+            Array.from(this.sessions.keys(), (sessionId) => this.closeSession({ sessionId, reason: "server_stop" }))
         );
     }
 
