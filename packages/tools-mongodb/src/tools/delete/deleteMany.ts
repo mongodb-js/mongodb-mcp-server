@@ -8,7 +8,7 @@ import type { ToolArgs, ToolResult } from "@mongodb-js/mcp-core";
 import type { OperationType, ToolExecutionContext } from "@mongodb-js/mcp-types";
 import { checkIndexUsage } from "../../helpers/indexCheck.js";
 import { escapeMarkdown } from "../../helpers/escapeMarkdown.js";
-import { EJSON } from "bson";
+import { bsonToJson } from "../../helpers/bsonToJson.js";
 import { zEJSON } from "../../args.js";
 import { z } from "zod";
 
@@ -105,9 +105,11 @@ export class DeleteManyTool extends MongoDBToolBase {
         // The filter is untrusted (model-supplied). It is not rendered inside a markdown code fence
         // because fences/code-spans cannot be escaped with backslashes — a backtick sequence in the
         // payload would break out. Rendering it as escapeMarkdown'd plain text neutralizes backticks too.
+        // The filter holds BSON values. Relaxed EJSON (the `EJSON.stringify` default) rounds an int64
+        // beyond 2^53, so the user would confirm a different value from the one that gets deleted.
         const filterDescription =
             filter && Object.keys(filter).length > 0
-                ? `- **Filter**: ${escapeMarkdown(`{ "filter": ${EJSON.stringify(filter)} }`)}\n\n`
+                ? `- **Filter**: ${escapeMarkdown(`{ "filter": ${JSON.stringify(bsonToJson(filter))} }`)}\n\n`
                 : "- **All documents** (No filter)\n\n";
         return (
             `You are about to delete documents from the **${escapeMarkdown(collection)}** collection in the **${escapeMarkdown(database)}** database:\n\n` +

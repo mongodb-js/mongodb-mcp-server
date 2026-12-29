@@ -161,7 +161,8 @@ export class CollectionIndexesTool extends MongoDBToolBase {
         return indexes.map((index) => {
             const details: IndexStatus = {
                 name: index["name"] as string,
-                key: index["key"] as Record<string, unknown>,
+                // An index key can hold an int64 (a `Long`), which plain JSON.stringify mangles.
+                key: bsonToJson(index["key"] as Record<string, unknown>),
             };
             // Legacy index specs can store these flags as numbers, e.g. `sparse: 1`.
             for (const flag of ["unique", "sparse", "hidden"] as const) {

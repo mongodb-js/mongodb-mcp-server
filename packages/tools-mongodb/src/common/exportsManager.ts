@@ -11,6 +11,7 @@ import { Transform } from "stream";
 import { pipeline } from "stream/promises";
 import { LogId, type LoggerBase } from "@mongodb-js/mcp-core";
 import type { MongoLogId } from "@mongodb-js/mcp-types";
+import { stringifyRelaxedEJSON } from "../helpers/stringifyRelaxedEJSON.js";
 
 /** Options for `ExportsManager`, including the resolved per-session export directory. */
 export type ExportsManagerOptions = {
@@ -551,7 +552,10 @@ export class ExportsManager extends EventEmitter<ExportsManagerEvents> {
                 // eslint-disable-next-line max-params -- Node stream Transform callback signature
                 transform(chunk: unknown, encoding, callback): void {
                     try {
-                        const doc = EJSON.stringify(chunk, undefined, undefined, ejsonOptions);
+                        const doc =
+                            ejsonOptions?.relaxed === false
+                                ? EJSON.stringify(chunk, undefined, undefined, ejsonOptions)
+                                : stringifyRelaxedEJSON(chunk);
                         if (docsTransformed === 0) {
                             this.push("[" + doc);
                         } else {

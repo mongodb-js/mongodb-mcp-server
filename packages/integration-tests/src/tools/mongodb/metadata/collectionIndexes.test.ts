@@ -1,4 +1,4 @@
-import { MongoServerError, type Collection, type IndexDirection } from "mongodb";
+import { Long, MongoServerError, type Collection, type IndexDirection } from "mongodb";
 import type { CollectionIndexesOutput } from "@mongodb-js/mcp-tools-mongodb";
 import {
     databaseCollectionParameters,
@@ -158,6 +158,24 @@ describeWithMongoDB({
                 expect(indexDefinitions).toContainEqual(expectedIndex);
                 expect(structuredContent.classicIndexes).toContainEqual(expectedIndex);
             }
+        });
+        it("returns index keys stored as int64 as Extended JSON", async () => {
+            // Some drivers and tools store the key direction as an int64, which the service
+            // provider returns as a Long because it reads with promoteLongs: false.
+            const people = integration.mongoClient().db(integration.randomDbName()).collection("people");
+            await people.createIndex({ score: Long.fromNumber(1) } as unknown as Record<string, IndexDirection>, {
+                name: "score_long",
+            });
+            const connectionId = await integration.connectMcpClient();
+            const response = await integration.mcpClient().callTool({
+                name: "collection-indexes",
+                arguments: { connectionId, database: integration.randomDbName(), collection: "people" },
+            });
+            const expectedIndex = { name: "score_long", key: { score: { $numberLong: "1" } } };
+            const elements = getResponseElements(response.content);
+            const structuredContent = response.structuredContent as CollectionIndexesOutput;
+            expect(getIndexesFromContent(elements[1]?.text)).toContainEqual(expectedIndex);
+            expect(structuredContent.classicIndexes).toContainEqual(expectedIndex);
         });
         validateAutoConnectBehavior({
             integration,
