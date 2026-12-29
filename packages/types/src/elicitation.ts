@@ -58,6 +58,27 @@ export interface IElicitation {
     supportsElicitation(request: ElicitationRequestContext): boolean;
 
     /**
+     * Whether the client can answer a form-mode elicitation request. An empty
+     * `elicitation` capability declaration means form support (legacy clients).
+     */
+    supportsFormElicitation(request: ElicitationRequestContext): boolean;
+
+    /** Whether the client can answer a URL-mode elicitation request. */
+    supportsUrlElicitation(request: ElicitationRequestContext): boolean;
+
+    /**
+     * Builds an `inputRequired` result with a URL-mode request (for credential entry) and,
+     * optionally, a form-mode confirmation. `state` is echoed back on retry.
+     */
+    urlRequired(params: {
+        key: string;
+        url: string;
+        message: string;
+        state: string;
+        confirmationMessage?: string;
+    }): InputRequiredResult;
+
+    /**
      * Builds the `inputRequired` result asking the user to confirm an
      * operation. The handler returns it on the first entry; on re-entry the
      * answers are read back with {@link IElicitation.readConfirmation}.

@@ -507,6 +507,15 @@ export class Elicitation implements IElicitation {
     readConfirmation(inputResponses: ElicitationInputResponses): boolean | undefined;
     readInput(inputResponses: ElicitationInputResponses, key: string): ElicitedInputResult | undefined;
     supportsElicitation(request: ElicitationRequestContext): boolean;
+    supportsFormElicitation(request: ElicitationRequestContext): boolean;
+    supportsUrlElicitation(request: ElicitationRequestContext): boolean;
+    urlRequired(input: {
+        key: string;
+        url: string;
+        message: string;
+        state: string;
+        confirmationMessage?: string;
+    }): InputRequiredResult;
 }
 
 // @public (undocumented)
@@ -881,6 +890,7 @@ export type ToolRequest<TConfig extends IToolConfig = IToolConfig> = {
     id?: string | number;
     sendNotification?: (notification: unknown) => Promise<void>;
     inputResponses?: ElicitationInputResponses;
+    requestState?: <T>() => T | undefined;
     elicitationDurationMs?: number;
     clientInfo?: {
         name?: string;

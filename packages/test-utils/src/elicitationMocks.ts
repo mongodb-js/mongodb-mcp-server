@@ -110,6 +110,11 @@ export function createMockGetClientCapabilities(): MockedFunction<() => MockClie
 export function createMockElicitation(overrides: Partial<IElicitation> = {}): IElicitation {
     return {
         supportsElicitation: (): boolean => true,
+        supportsFormElicitation: (): boolean => true,
+        supportsUrlElicitation: (): boolean => false,
+        urlRequired: (): never => {
+            throw new Error("not implemented");
+        },
         readConfirmation: (): boolean | undefined => undefined,
         confirmationRequired: (): never => {
             throw new Error("not implemented");

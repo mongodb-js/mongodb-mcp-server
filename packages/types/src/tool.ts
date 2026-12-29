@@ -142,6 +142,8 @@ export type ToolRequest<TConfig extends IToolConfig = IToolConfig> = {
      * untrusted client input.
      */
     inputResponses?: ElicitationInputResponses;
+    /** The echoed `requestState` accessor for multi-round-trip requests. */
+    requestState?: <T>() => T | undefined;
     /**
      * Total time spent waiting for the user to answer elicitation requests
      * raised while handling this call. Accumulated by

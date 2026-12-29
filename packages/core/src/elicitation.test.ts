@@ -156,6 +156,50 @@ describe("Elicitation (multi-round-trip builders/readers)", () => {
         });
     });
 
+    describe("elicitation modes", () => {
+        function modernRequest(elicitationCapabilities: Record<string, unknown>): ElicitationRequestContext {
+            return {
+                raw: {
+                    envelope: { [CLIENT_CAPABILITIES_META_KEY]: { elicitation: elicitationCapabilities } },
+                } as never,
+            };
+        }
+
+        it("treats an empty capability as form-only support", () => {
+            expect(elicitation.supportsFormElicitation(modernRequest({}))).toBe(true);
+            expect(elicitation.supportsUrlElicitation(modernRequest({}))).toBe(false);
+        });
+
+        it("detects each declared mode independently", () => {
+            const capabilities = { form: {}, url: {} };
+            expect(elicitation.supportsFormElicitation(modernRequest(capabilities))).toBe(true);
+            expect(elicitation.supportsUrlElicitation(modernRequest(capabilities))).toBe(true);
+            expect(elicitation.supportsFormElicitation(modernRequest({ url: {} }))).toBe(false);
+            expect(elicitation.supportsUrlElicitation(modernRequest({ form: {} }))).toBe(false);
+        });
+
+        it("returns false when the client declares no elicitation capability", () => {
+            expect(elicitation.supportsFormElicitation({})).toBe(false);
+            expect(elicitation.supportsUrlElicitation({})).toBe(false);
+        });
+
+        it("builds a URL-mode request with confirmation and echoed state", () => {
+            const result = elicitation.urlRequired({
+                key: "password-url",
+                url: "https://example.com/form?token=abc",
+                message: "Enter a password",
+                state: "abc",
+                confirmationMessage: "Confirm?",
+            });
+
+            expect(result.resultType).toBe("input_required");
+            expect(result.requestState).toBe("abc");
+            const url = result.inputRequests?.["password-url"]?.params as { mode: string; url: string };
+            expect(url).toMatchObject({ mode: "url", url: "https://example.com/form?token=abc" });
+            expect(result.inputRequests?.[CONFIRMATION_INPUT_KEY]).toBeDefined();
+        });
+    });
+
     describe("inputRequired", () => {
         const testMessage = "Please provide connection details.";
         const testSchema = {

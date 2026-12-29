@@ -21,6 +21,10 @@ import {
     UserFacingError,
     requestIdAttr,
     SessionStore,
+    URL_PASSWORD_FORM_PATH,
+    renderPasswordForm,
+    passwordFormResultPage,
+    submitPasswordForm,
 } from "@mongodb-js/mcp-core";
 import { ExpressBasedHttpServer } from "./expressBasedHttpServer.js";
 import { LegacyMcpHttpHandler, type LegacyMcpHandler, type LegacySessionOptions } from "./legacyMcpHttpHandler.js";
@@ -204,6 +208,7 @@ export abstract class MCPHttpServer<
     // eslint-disable-next-line @typescript-eslint/require-await -- Required for override signature
     protected override async setupRoutes(): Promise<void> {
         this.app.use(express.json({ limit: this.httpOptions.bodyLimit ?? 1024 * 1024 }));
+        this.app.use(express.urlencoded({ extended: false }));
 
         const headers = this.httpOptions.headers;
         if (headers && Object.keys(headers).length > 0) {
@@ -251,6 +256,21 @@ export abstract class MCPHttpServer<
             "/mcp",
             this.withErrorHandling((req, res) => this.legacyHandler.handle(req, res))
         );
+
+        const tokenFromQuery = (value: unknown): string => (typeof value === "string" ? value : "");
+        this.app.get(URL_PASSWORD_FORM_PATH, (req, res) => {
+            res.set("cache-control", "no-store")
+                .type("html")
+                .send(renderPasswordForm(tokenFromQuery(req.query.token)));
+        });
+        this.app.post(URL_PASSWORD_FORM_PATH, (req, res) => {
+            const body = req.body as { password?: unknown } | undefined;
+            const submitted = submitPasswordForm(
+                tokenFromQuery(req.query.token),
+                typeof body?.password === "string" ? body.password : ""
+            );
+            res.set("cache-control", "no-store").type("html").send(passwordFormResultPage(submitted));
+        });
     }
 
     private withErrorHandling(

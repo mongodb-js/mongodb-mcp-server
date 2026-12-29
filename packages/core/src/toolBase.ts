@@ -70,6 +70,7 @@ export function toToolExecutionContext<TConfig extends IToolConfig = IToolConfig
             id: mcpReq?.id,
             _meta: mcpReq?._meta,
             inputResponses: mcpReq?.inputResponses,
+            requestState: mcpReq?.requestState,
             headers: ctx.http?.req ? headers : undefined,
             sendNotification: mcpReq?.notify
                 ? (notification: unknown): Promise<void> => mcpReq.notify(notification as Notification)

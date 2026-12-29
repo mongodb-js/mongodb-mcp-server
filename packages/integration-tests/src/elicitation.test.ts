@@ -119,8 +119,8 @@ describe("Elicitation Integration Tests", () => {
                         }) as never
                     );
                 });
-                it("should request confirmation for create-db-user tool", async () => {
-                    mockElicitInput.confirmYes();
+                it("should request a one-time password form for create-db-user tool", async () => {
+                    mockElicitInput.cancel();
                     await integration.mcpClient().callTool({
                         name: "atlas-create-db-user",
                         arguments: {
@@ -129,12 +129,17 @@ describe("Elicitation Integration Tests", () => {
                             roles: [{ roleName: "read", databaseName: "test-db" }],
                         },
                     });
-                    expect(mockElicitInput.mock).toHaveBeenCalledTimes(1);
+                    expect(mockElicitInput.mock).toHaveBeenCalledTimes(2);
                     expect(mockElicitInput.mock).toHaveBeenCalledWith(
                         expect.objectContaining({
-                            message: expect.stringContaining("You are about to create a database user"),
-                            requestedSchema: expect.objectContaining(Elicitation.CONFIRMATION_SCHEMA),
+                            mode: "url",
+                            message: expect.stringContaining("Open this link"),
+                        }) as never
+                    );
+                    expect(mockElicitInput.mock).toHaveBeenCalledWith(
+                        expect.objectContaining({
                             mode: "form",
+                            message: expect.stringContaining("You are about to create a database user"),
                         }) as never
                     );
                 });
@@ -187,6 +192,7 @@ describe("Elicitation Integration Tests", () => {
         config: {
             getUserConfig: () => createTestConfig(),
             getMockElicitationInput: () => mockElicitInput,
+            getClientCapabilities: () => ({ elicitation: { form: {}, url: {} } }),
         },
     });
     describeWithMongoDB({
