@@ -260,6 +260,67 @@ describeWithMongoDB({
                 expect(structuredContent.method).toBe("aggregate");
                 expect(structuredContent.explainResult).toHaveProperty("queryPlanner");
             });
+            describe("with a regular expression", () => {
+                // MongoDB accepts PCRE-only syntax such as an inline `(?i)`, which JavaScript cannot compile.
+                const pcrePattern = "^abc(?i)def";
+                const regexTestCases = [
+                    { method: "find", arguments: { filter: { name: { $regex: pcrePattern } } } },
+                    { method: "aggregate", arguments: { pipeline: [{ $match: { name: { $regex: pcrePattern } } }] } },
+                    { method: "count", arguments: { query: { name: { $regex: pcrePattern } } } },
+                ];
+
+                beforeEach(async () => {
+                    await integration
+                        .mongoClient()
+                        .db(integration.randomDbName())
+                        .collection("people")
+                        .insertMany([{ name: "abcDEF" }, { name: "xyz" }]);
+                });
+
+                for (const testCase of regexTestCases) {
+                    it(`should return the explain plan for ${testCase.method} when the regular expression is PCRE-only`, async () => {
+                        const connectionId = await integration.connectMcpClient();
+                        const response = await integration.mcpClient().callTool({
+                            name: "explain",
+                            arguments: {
+                                connectionId,
+                                database: integration.randomDbName(),
+                                collection: "people",
+                                method: [{ name: testCase.method, arguments: testCase.arguments }],
+                            },
+                        });
+
+                        expect(response.isError).toBeFalsy();
+                        const content = getResponseElements(response.content);
+                        expect(content).toHaveLength(2);
+                        expect(content[1]?.text).toContain("winningPlan");
+                        expect(content[1]?.text).toContain(pcrePattern);
+                        const structuredContent = response.structuredContent as ExplainOutput;
+                        expect(structuredContent.method).toBe(testCase.method);
+                        expect(structuredContent.explainResult).toHaveProperty("queryPlanner");
+                    });
+                }
+
+                it("should keep the pattern and options of a regular expression in the explained command", async () => {
+                    const connectionId = await integration.connectMcpClient();
+                    const response = await integration.mcpClient().callTool({
+                        name: "explain",
+                        arguments: {
+                            connectionId,
+                            database: integration.randomDbName(),
+                            collection: "people",
+                            method: [
+                                { name: "find", arguments: { filter: { name: { $regex: "abc", $options: "i" } } } },
+                            ],
+                        },
+                    });
+
+                    expect(response.isError).toBeFalsy();
+                    const content = getResponseElements(response.content);
+                    expect(content[1]?.text).toContain('"pattern":"abc"');
+                    expect(content[1]?.text).toContain('"options":"i"');
+                });
+            });
         });
         validateAutoConnectBehavior({
             integration,
