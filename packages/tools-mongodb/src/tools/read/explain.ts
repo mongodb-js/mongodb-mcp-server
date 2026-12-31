@@ -17,6 +17,11 @@ import { assertNoWriteStages } from "../../helpers/mqlGuards.js";
 
 const verbosityEnum = z.enum(["queryPlanner", "queryPlannerExtended", "executionStats", "allPlansExecution"]);
 
+// The explain reply echoes the explained command back, including any regular expression it contains. MongoDB
+// accepts PCRE-only syntax (such as an inline `(?i)`) that JavaScript cannot compile, so by default the driver
+// throws a SyntaxError while reading the reply. Keeping regular expressions as BSON avoids that.
+const READ_REGEXES_AS_BSON = { bsonRegExp: true } as const;
+
 const ExplainOutputSchema = {
     explainResult: z.record(z.string(), z.unknown()).meta(ANY_ADDITIONAL_PROPERTIES),
     method: z.enum(["aggregate", "find", "count"]),
@@ -107,6 +112,7 @@ export class ExplainTool extends MongoDBToolBase {
                         pipeline,
                         {
                             ...operationOptions,
+                            ...READ_REGEXES_AS_BSON,
                         },
                         {
                             // `{}` rather than `undefined`: the provider caches databases by
@@ -126,6 +132,7 @@ export class ExplainTool extends MongoDBToolBase {
                     .find(database, collection, filter, {
                         ...rest,
                         ...operationOptions,
+                        ...READ_REGEXES_AS_BSON,
                     })
                     .explain(verbosity);
                 break;
@@ -136,7 +143,7 @@ export class ExplainTool extends MongoDBToolBase {
                 result = await provider.runCommandWithCheck(
                     database,
                     this.withTimeLimit({ explain: { count: collection, query }, verbosity }, operationOptions),
-                    { signal: operationOptions.signal }
+                    { signal: operationOptions.signal, ...READ_REGEXES_AS_BSON }
                 );
                 break;
             }
